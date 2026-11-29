@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.55 — shrink the taskbar overlay window
+
+- Size the taskbar overlay window to the rendered metrics width and anchor it next to the notification area, so the invisible part no longer covers pinned taskbar icons.
+- Reposition the overlay when metrics refresh in the background.
+
 ## 0.1.54 — compact taskbar LLM model name
 
 - Limit the model name in the taskbar LLM item to 15 characters, using an ellipsis when truncated.

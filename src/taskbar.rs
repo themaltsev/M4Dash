@@ -20,10 +20,10 @@ use windows::{
         Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM},
         Graphics::Gdi::{
             AddFontResourceExW, BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, DrawTextW,
-            EndPaint, FillRect, InvalidateRect, SelectObject, SetBkMode, SetTextColor,
-            UpdateWindow, BACKGROUND_MODE, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_QUALITY,
-            DT_CALCRECT, DT_LEFT, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, FR_PRIVATE, FW_BOLD,
-            OUT_DEFAULT_PRECIS, TRANSPARENT, VARIABLE_PITCH,
+            EndPaint, FillRect, GetDC, InvalidateRect, ReleaseDC, SelectObject, SetBkMode,
+            SetTextColor, UpdateWindow, BACKGROUND_MODE, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
+            DEFAULT_QUALITY, DT_CALCRECT, DT_LEFT, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER,
+            FR_PRIVATE, FW_BOLD, OUT_DEFAULT_PRECIS, TRANSPARENT, VARIABLE_PITCH,
         },
         System::LibraryLoader::GetModuleHandleW,
         UI::WindowsAndMessaging::{
@@ -155,6 +155,9 @@ pub fn refresh_text_overlay(
             return;
         }
         if style_changed || data_changed {
+            if let Ok(taskbar) = taskbar_hwnd() {
+                position_child(taskbar, child);
+            }
             let _ = InvalidateRect(Some(child), None, true);
             let _ = UpdateWindow(child);
         }
@@ -410,12 +413,22 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
     // On current Win11 builds the composition-hosted pinned buttons extend a
     // little past the legacy task-list HWND's reported rectangle. Keep a
     // 180-DPI-unit gutter after that HWND so labels do not cover pinned icons.
-    let left = controls_right
+    let anchor_left = controls_right
         .saturating_add(180)
         .max(start_right)
         .clamp(0, width.saturating_sub(240));
-    let right = notify_left.clamp(left + 1, width);
-    let child_width = (right - left).max(1);
+    let right = notify_left.clamp(anchor_left + 1, width);
+    // Shrink the layered window to the actual rendered content and anchor it
+    // on the right edge next to the tray. A wider invisible region left of the
+    // text swallows clicks meant for pinned taskbar icons.
+    let available = (right - anchor_left).max(1);
+    let content_width = measure_overlay_width(child);
+    let child_width = if content_width > 0 {
+        (content_width + 16).min(available)
+    } else {
+        available
+    };
+    let left = right - child_width;
     if !POSITION_LOGGED.swap(true, Ordering::Relaxed) {
         diagnostic(&format!(
             "taskbar metric bounds: controls_right={controls_right}, notify_left={notify_left}, left={left}, width={child_width}"
@@ -431,6 +444,58 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
         height,
         SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
     );
+}
+
+/// Measure the exact pixel width of all taskbar columns with the configured
+/// font, mirroring the WM_PAINT layout so the window can hug its content.
+fn measure_overlay_width(hwnd: HWND) -> i32 {
+    let Ok(columns) = DRAW_COLUMNS.lock() else {
+        return 0;
+    };
+    if columns.is_empty() {
+        return 0;
+    }
+    let point_size = f32::from_bits(FONT_SIZE_BITS.load(Ordering::Relaxed));
+    let height = -((point_size * 96.0 / 72.0).round() as i32).max(8);
+    let face = FONT_NAME
+        .lock()
+        .map(|s| s.clone())
+        .unwrap_or_else(|_| "Segoe UI".to_string());
+    let face_wide: Vec<u16> = format!("{face}\0").encode_utf16().collect();
+    let hdc = unsafe { GetDC(Some(hwnd)) };
+    if hdc.is_invalid() {
+        return 0;
+    }
+    let font = unsafe {
+        CreateFontW(
+            height,
+            0,
+            0,
+            0,
+            FW_BOLD.0 as i32,
+            0,
+            0,
+            0,
+            DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS,
+            CLIP_DEFAULT_PRECIS,
+            DEFAULT_QUALITY,
+            VARIABLE_PITCH.0 as u32,
+            PCWSTR(face_wide.as_ptr()),
+        )
+    };
+    let old_font = unsafe { SelectObject(hdc, font.into()) };
+    let spacing = COLUMN_SPACING_PX.load(Ordering::Relaxed) as i32;
+    let widths: Vec<i32> = columns
+        .iter()
+        .map(|(_, _, width)| unsafe { measure_text(hdc, &"0".repeat(usize::from(*width))) })
+        .collect();
+    unsafe {
+        let _ = SelectObject(hdc, old_font);
+        let _ = DeleteObject(font.into());
+        let _ = ReleaseDC(Some(hwnd), hdc);
+    }
+    widths.iter().sum::<i32>() + spacing * widths.len().saturating_sub(1) as i32
 }
 
 unsafe extern "system" fn taskbar_wnd_proc(
