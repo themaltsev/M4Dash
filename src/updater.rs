@@ -294,7 +294,7 @@ fn ps_quote(value: &Path) -> String {
 
 fn launch_installer_after_exit(setup: &Path, install_dir: &Path) -> anyhow::Result<()> {
     let script =
-        std::env::temp_dir().join(format!("M4PCMonitor-Update-{}.ps1", std::process::id()));
+        std::env::temp_dir().join(format!("M4Dash-Update-{}.ps1", std::process::id()));
     let script_contents = format!(
         r#"$ErrorActionPreference = 'Stop'
 $pidToWait = {pid}

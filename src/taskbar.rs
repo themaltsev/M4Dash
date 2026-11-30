@@ -38,7 +38,7 @@ use windows::{
     },
 };
 
-const CLASS_NAME: &str = "M4PCMonitor.NativeTaskbarMetrics";
+const CLASS_NAME: &str = "M4Dash.NativeTaskbarMetrics";
 static REGISTER_CLASS: Once = Once::new();
 static CHILD: AtomicIsize = AtomicIsize::new(0);
 static FONT_SIZE_BITS: AtomicU32 = AtomicU32::new(14.0f32.to_bits());

@@ -23,7 +23,7 @@ fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive("m4_pc_monitor=info".parse()?),
+                .add_directive("M4Dash=info".parse()?),
         )
         .with_target(false)
         .init();

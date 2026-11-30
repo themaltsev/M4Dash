@@ -170,6 +170,16 @@ pub fn start(
         .expect("spawn hardware collector");
 }
 
+#[cfg(not(windows))]
+fn start_lhm_provider(
+    _out: Arc<RwLock<ExtraSnapshot>>,
+    _shutdown: Arc<std::sync::atomic::AtomicBool>,
+) {
+    // LibreHardwareMonitor sidecar exists only on Windows; other platforms
+    // simply never receive board sensor samples.
+}
+
+#[cfg(windows)]
 fn start_lhm_provider(
     out: Arc<RwLock<ExtraSnapshot>>,
     shutdown: Arc<std::sync::atomic::AtomicBool>,

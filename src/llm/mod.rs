@@ -24,6 +24,8 @@ pub struct LlmSnapshot {
     pub progress_pct: Option<f32>,
     pub speed_tps: Option<f32>,
     pub final_speed_tps: Option<f32>,
+    pub tokens_prompt: Option<u64>,
+    pub tokens_decoded: Option<u64>,
 }
 
 pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
@@ -161,9 +163,7 @@ fn strata_snapshot_from_models(root: serde_json::Value) -> Option<LlmSnapshot> {
         server_available: true,
         model: Some(model),
         phase: LlmPhase::Idle,
-        progress_pct: None,
-        speed_tps: None,
-        final_speed_tps: None,
+        ..Default::default()
     })
 }
 
@@ -240,6 +240,8 @@ fn strata_snapshot_from_stats(
         progress_pct: None,
         speed_tps,
         final_speed_tps,
+        tokens_prompt: None,
+        tokens_decoded: None,
     }
 }
 
@@ -261,11 +263,8 @@ fn publish_selected(
         LlmProvider::LmStudio => fallback,
         LlmProvider::RustingStrata => preferred.unwrap_or(LlmSnapshot {
             server_available: false,
-            model: None,
             phase: LlmPhase::Offline,
-            progress_pct: None,
-            speed_tps: None,
-            final_speed_tps: None,
+            ..Default::default()
         }),
     };
     if let Ok(mut current) = out.write() {

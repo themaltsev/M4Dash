@@ -12,8 +12,8 @@ ManifestDPIAware true
 !define APP_EXE "M4Dash.exe"
 !define APP_STAGE "artifacts\M4Dash-Portable-v${APP_VERSION}-x64"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\M4PCMonitor"
-!define MUI_ICON "assets\M4PCMonitor.ico"
-!define MUI_UNICON "assets\M4PCMonitor.ico"
+!define MUI_ICON "assets\M4Dash.ico"
+!define MUI_UNICON "assets\M4Dash.ico"
 LangString DesktopShortcutSection 1033 "Create a desktop shortcut"
 LangString DesktopShortcutSection 1049 "Создать ярлык на рабочем столе"
 LangString DesktopShortcutDescription 1033 "Add or remove the M4Dash shortcut on the desktop."
@@ -75,7 +75,7 @@ Section "M4Dash" SEC_MAIN
   ${EndIf}
   SetOutPath "$INSTDIR"
   File "${APP_STAGE}\M4Dash.exe"
-  File "${APP_STAGE}\M4PCMonitor.ico"
+  File "${APP_STAGE}\M4Dash.ico"
   File "${APP_STAGE}\hardware-sensors.ps1"
   File "${APP_STAGE}\LibreHardwareMonitorLib.dll"
   File "${APP_STAGE}\LICENSE-LibreHardwareMonitor.txt"
@@ -95,19 +95,21 @@ Section "M4Dash" SEC_MAIN
     ${EndIf}
   ${EndIf}
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  WriteRegStr HKCU "Software\M4Dash" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "Software\M4PCMonitor" "InstallDir" "$INSTDIR"
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "M4PCMonitor"
   StrCmp $0 "" skip_autostart_migration
-  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "M4PCMonitor" "$\"$INSTDIR\${APP_EXE}$\" --background"
+  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "M4Dash" "$\"$INSTDIR\${APP_EXE}$\" --background"
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "M4PCMonitor"
 skip_autostart_migration:
   Delete "$DESKTOP\M4 PC Monitor.lnk"
   Delete "$DESKTOP\M4Dash.lnk"
   Delete "$SMPROGRAMS\M4 PC Monitor\M4 PC Monitor.lnk"
   RMDir "$SMPROGRAMS\M4 PC Monitor"
   CreateDirectory "$SMPROGRAMS\M4Dash"
-  CreateShortcut "$SMPROGRAMS\M4Dash\M4Dash.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\M4PCMonitor.ico"
+  CreateShortcut "$SMPROGRAMS\M4Dash\M4Dash.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\M4Dash.ico"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayName" "${APP_NAME}"
-  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\M4PCMonitor.ico"
+  WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayIcon" "$INSTDIR\M4Dash.ico"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "DisplayVersion" "${APP_VERSION}"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "Publisher" "M4"
   WriteRegStr HKCU "${UNINSTALL_KEY}" "InstallLocation" "$INSTDIR"
@@ -117,7 +119,7 @@ skip_autostart_migration:
 SectionEnd
 
 Section "$(DesktopShortcutSection)" SEC_DESKTOP
-  CreateShortcut "$DESKTOP\M4Dash.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\M4PCMonitor.ico"
+  CreateShortcut "$DESKTOP\M4Dash.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\M4Dash.ico"
 SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
@@ -135,6 +137,7 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\M4Dash"
   Delete "$INSTDIR\${APP_EXE}"
   Delete "$INSTDIR\M4PCMonitor.exe"
+  Delete "$INSTDIR\M4Dash.ico"
   Delete "$INSTDIR\M4PCMonitor.ico"
   Delete "$INSTDIR\hardware-sensors.ps1"
   Delete "$INSTDIR\LibreHardwareMonitorLib.dll"
@@ -145,6 +148,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR\fonts"
   RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNINSTALL_KEY}"
+  DeleteRegKey HKCU "Software\M4Dash"
   DeleteRegKey HKCU "Software\M4PCMonitor"
   IfFileExists "$LegacyInstallDir\M4PCMonitor.exe" 0 +2
   RMDir /r "$LegacyInstallDir"

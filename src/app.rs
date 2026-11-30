@@ -6,6 +6,7 @@ use crate::{
 use eframe::egui;
 use std::os::windows::ffi::OsStringExt;
 use std::{
+    collections::VecDeque,
     path::{Path, PathBuf},
     sync::{Arc, RwLock},
     time::Duration,
@@ -16,6 +17,491 @@ static TASKBAR_ACTION: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8
 pub(crate) fn taskbar_menu_action(action: u8) {
     TASKBAR_ACTION.fetch_or(action, std::sync::atomic::Ordering::Release);
     wake_native_window();
+}
+
+// ---------------------------------------------------------------------------
+// M4Dash — Obsidian Amber design system
+// Premium dark UI, bento grid, glassmorphism, amber accent.
+// ---------------------------------------------------------------------------
+
+// Accent palette
+const ACCENT: egui::Color32 = egui::Color32::from_rgb(255, 138, 0);
+const ACCENT_LIGHT: egui::Color32 = egui::Color32::from_rgb(255, 180, 84);
+const ACCENT_DARK: egui::Color32 = egui::Color32::from_rgb(184, 91, 8);
+
+// Dark theme tokens
+const DARK_BG: egui::Color32 = egui::Color32::from_rgb(16, 16, 20);
+const DARK_SECONDARY: egui::Color32 = egui::Color32::from_rgb(21, 21, 27);
+const DARK_CARD: egui::Color32 = egui::Color32::from_rgb(28, 28, 35);
+const DARK_CARD_TOP: egui::Color32 = egui::Color32::from_rgb(37, 37, 45);
+const DARK_INPUT: egui::Color32 = egui::Color32::from_rgb(34, 34, 40);
+const DARK_TEXT: egui::Color32 = egui::Color32::from_rgb(244, 244, 245);
+const DARK_TEXT_DIM: egui::Color32 = egui::Color32::from_rgb(181, 181, 191);
+const DARK_TEXT_MUTED: egui::Color32 = egui::Color32::from_rgb(119, 119, 129);
+const DARK_TRACK: egui::Color32 = egui::Color32::from_rgb(46, 47, 54);
+const DARK_BORDER: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
+
+// Light theme tokens
+const LIGHT_BG: egui::Color32 = egui::Color32::from_rgb(240, 240, 243);
+const LIGHT_SECONDARY: egui::Color32 = egui::Color32::from_rgb(232, 232, 236);
+const LIGHT_CARD: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
+const LIGHT_INPUT: egui::Color32 = egui::Color32::from_rgb(245, 245, 248);
+const LIGHT_TEXT: egui::Color32 = egui::Color32::from_rgb(24, 24, 28);
+const LIGHT_TEXT_DIM: egui::Color32 = egui::Color32::from_rgb(110, 112, 122);
+const LIGHT_TRACK: egui::Color32 = egui::Color32::from_rgb(228, 229, 233);
+const LIGHT_BORDER: egui::Color32 = egui::Color32::from_rgb(214, 215, 220);
+
+// Status colors
+const STATUS_OK: egui::Color32 = egui::Color32::from_rgb(50, 199, 107);
+const STATUS_WARN: egui::Color32 = egui::Color32::from_rgb(255, 176, 32);
+const STATUS_ERR: egui::Color32 = egui::Color32::from_rgb(255, 82, 82);
+
+fn accent_dim(dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(255, 138, 0, if dark { 38 } else { 30 })
+}
+
+fn accent_dim_light(dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(255, 180, 84, if dark { 25 } else { 20 })
+}
+
+fn card_frame(dark: bool) -> egui::Frame {
+    egui::Frame::new()
+        .fill(if dark { DARK_CARD } else { LIGHT_CARD })
+        .stroke(egui::Stroke::new(
+            1.0_f32,
+            if dark { DARK_BORDER.gamma_multiply(0.1) } else { LIGHT_BORDER },
+        ))
+        .corner_radius(egui::CornerRadius::same(18))
+        .inner_margin(egui::Margin::same(22))
+        .shadow(egui::epaint::Shadow {
+            offset: [0, 2],
+            blur: 12u8,
+            spread: 0u8,
+            color: if dark {
+                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 60)
+            } else {
+                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 15)
+            },
+        })
+}
+
+fn dim_color(dark: bool) -> egui::Color32 {
+    if dark {
+        DARK_TEXT_DIM
+    } else {
+        LIGHT_TEXT_DIM
+    }
+}
+
+fn muted_color(dark: bool) -> egui::Color32 {
+    if dark {
+        DARK_TEXT_MUTED
+    } else {
+        LIGHT_TEXT_DIM
+    }
+}
+
+fn accent_text(dark: bool) -> egui::Color32 {
+    if dark {
+        ACCENT_LIGHT
+    } else {
+        ACCENT_DARK
+    }
+}
+
+fn badge(ui: &mut egui::Ui, dark: bool, text: &str) {
+    egui::Frame::new()
+        .fill(accent_dim(dark))
+        .corner_radius(egui::CornerRadius::same(6))
+        .inner_margin(egui::Margin::symmetric(8, 3))
+        .show(ui, |ui| {
+            ui.label(
+                egui::RichText::new(text)
+                    .color(ACCENT)
+                    .size(12.0)
+                    .strong(),
+            );
+        });
+}
+
+fn progress_bar(ui: &mut egui::Ui, dark: bool, fraction: f32, height: f32) {
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+    let radius = egui::CornerRadius::same((height / 2.0).round() as u8);
+    ui.painter().rect_filled(
+        rect,
+        radius,
+        if dark { DARK_TRACK } else { LIGHT_TRACK },
+    );
+    let fraction = fraction.clamp(0.0, 1.0);
+    if fraction > 0.0 {
+        let fill = egui::Rect::from_min_size(
+            rect.min,
+            egui::vec2((rect.width() * fraction).max(height), rect.height()),
+        );
+        ui.painter().rect_filled(fill, radius, ACCENT);
+    }
+}
+
+fn progress_bar_gradient(ui: &mut egui::Ui, dark: bool, fraction: f32, height: f32) {
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+    let radius = egui::CornerRadius::same((height / 2.0).round() as u8);
+    ui.painter().rect_filled(
+        rect,
+        radius,
+        if dark { DARK_TRACK } else { LIGHT_TRACK },
+    );
+    let fraction = fraction.clamp(0.0, 1.0);
+    if fraction > 0.0 {
+        let fill_width = (rect.width() * fraction).max(height);
+        let fill = egui::Rect::from_min_size(rect.min, egui::vec2(fill_width, rect.height()));
+        // Gradient fill: ACCENT_LIGHT -> ACCENT -> ACCENT_DARK
+        let grad = egui::Color32::from_rgb(255, 180, 84);
+        ui.painter().rect_filled(fill, radius, grad);
+    }
+}
+
+fn sparkline(
+    ui: &mut egui::Ui,
+    data: &VecDeque<f32>,
+    height: f32,
+    floor_max: f32,
+) {
+    let width = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
+    if data.len() < 2 || rect.width() < 8.0 {
+        return;
+    }
+    let max = data
+        .iter()
+        .fold(floor_max.max(0.0001), |acc, &v| acc.max(v));
+    let n = data.len();
+    let step = rect.width() / (n - 1) as f32;
+    let points: Vec<egui::Pos2> = data
+        .iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let t = (*v / max).clamp(0.0, 1.0);
+            egui::pos2(
+                rect.left() + i as f32 * step,
+                rect.bottom() - t * (rect.height() - 3.0) - 1.5,
+            )
+        })
+        .collect();
+    let mut fill_points = points.clone();
+    fill_points.push(egui::pos2(rect.right(), rect.bottom()));
+    fill_points.push(egui::pos2(rect.left(), rect.bottom()));
+    ui.painter().add(egui::Shape::Path(egui::epaint::PathShape {
+        points: fill_points,
+        closed: true,
+        fill: ACCENT.gamma_multiply(0.12),
+        stroke: egui::epaint::PathStroke::NONE,
+    }));
+    ui.painter()
+        .add(egui::Shape::line(points, egui::Stroke::new(1.2_f32, ACCENT)));
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum IconKind {
+    Cpu,
+    Gpu,
+    Ram,
+    Board,
+    Fan,
+    Disk,
+    Network,
+    Llm,
+    Pulse,
+    Grid,
+    Gear,
+    Thermo,
+}
+
+fn draw_icon(painter: &egui::Painter, rect: egui::Rect, kind: IconKind, color: egui::Color32) {
+    let c = rect.center();
+    let stroke = egui::Stroke::new(1.5_f32, color);
+    let r = rect.width().min(rect.height()) * 0.32;
+    match kind {
+        IconKind::Cpu => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 1.5, r * 1.5)),
+                egui::CornerRadius::same(2),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.rect_filled(
+                egui::Rect::from_center_size(c, egui::vec2(r * 0.6, r * 0.6)),
+                egui::CornerRadius::same(1),
+                color,
+            );
+            for i in [-1.0_f32, 0.0, 1.0] {
+                let dx = i * r * 0.55;
+                let dy = i * r * 0.55;
+                painter.line_segment(
+                    [egui::pos2(c.x + dx, c.y - r * 1.15), egui::pos2(c.x + dx, c.y - r * 0.75)],
+                    stroke,
+                );
+                painter.line_segment(
+                    [egui::pos2(c.x + dx, c.y + r * 0.75), egui::pos2(c.x + dx, c.y + r * 1.15)],
+                    stroke,
+                );
+                painter.line_segment(
+                    [egui::pos2(c.x - r * 1.15, c.y + dy), egui::pos2(c.x - r * 0.75, c.y + dy)],
+                    stroke,
+                );
+                painter.line_segment(
+                    [egui::pos2(c.x + r * 0.75, c.y + dy), egui::pos2(c.x + r * 1.15, c.y + dy)],
+                    stroke,
+                );
+            }
+        }
+        IconKind::Gpu => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 2.0, r * 1.2)),
+                egui::CornerRadius::same(2),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.circle_stroke(egui::pos2(c.x - r * 0.35, c.y), r * 0.38, stroke);
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.35, c.y - r * 0.25), egui::pos2(c.x + r * 0.75, c.y - r * 0.25)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.35, c.y + r * 0.25), egui::pos2(c.x + r * 0.75, c.y + r * 0.25)],
+                stroke,
+            );
+        }
+        IconKind::Ram => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 1.9, r * 1.1)),
+                egui::CornerRadius::same(2),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            for i in [-1.0_f32, 0.0, 1.0] {
+                let dx = i * r * 0.5;
+                painter.line_segment(
+                    [egui::pos2(c.x + dx, c.y - r * 0.45), egui::pos2(c.x + dx, c.y + r * 0.1)],
+                    stroke,
+                );
+            }
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.95, c.y + r * 0.75), egui::pos2(c.x + r * 0.95, c.y + r * 0.75)],
+                stroke,
+            );
+        }
+        IconKind::Board => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 1.8, r * 1.8)),
+                egui::CornerRadius::same(2),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 0.8, r * 0.8)),
+                egui::CornerRadius::same(1),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.9, c.y), egui::pos2(c.x - r * 0.4, c.y)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.4, c.y), egui::pos2(c.x + r * 0.9, c.y)],
+                stroke,
+            );
+        }
+        IconKind::Fan => {
+            painter.circle_stroke(c, r * 0.95, stroke);
+            for i in 0..3 {
+                let angle = i as f32 * std::f32::consts::TAU / 3.0 + 0.5;
+                let dir = egui::vec2(angle.cos(), angle.sin());
+                painter.line_segment([c, c + dir * r * 0.85], stroke);
+            }
+            painter.circle_filled(c, r * 0.2, color);
+        }
+        IconKind::Disk => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(c, egui::vec2(r * 1.9, r * 1.3)),
+                egui::CornerRadius::same(3),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.9, c.y + r * 0.15), egui::pos2(c.x + r * 0.9, c.y + r * 0.15)],
+                stroke,
+            );
+            painter.circle_filled(egui::pos2(c.x + r * 0.55, c.y + r * 0.45), r * 0.12, color);
+        }
+        IconKind::Network => {
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.45, c.y - r * 0.8), egui::pos2(c.x - r * 0.45, c.y + r * 0.8)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.45, c.y + r * 0.8), egui::pos2(c.x - r * 0.8, c.y + r * 0.4)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r * 0.45, c.y + r * 0.8), egui::pos2(c.x - r * 0.1, c.y + r * 0.4)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.45, c.y + r * 0.8), egui::pos2(c.x + r * 0.45, c.y - r * 0.8)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.45, c.y - r * 0.8), egui::pos2(c.x + r * 0.1, c.y - r * 0.4)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + r * 0.45, c.y - r * 0.8), egui::pos2(c.x + r * 0.8, c.y - r * 0.4)],
+                stroke,
+            );
+        }
+        IconKind::Llm => {
+            painter.line_segment(
+                [egui::pos2(c.x, c.y - r), egui::pos2(c.x, c.y + r)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x - r, c.y), egui::pos2(c.x + r, c.y)],
+                stroke,
+            );
+            let d = r * 0.55;
+            painter.line_segment(
+                [egui::pos2(c.x - d, c.y - d), egui::pos2(c.x + d, c.y + d)],
+                stroke,
+            );
+            painter.line_segment(
+                [egui::pos2(c.x + d, c.y - d), egui::pos2(c.x - d, c.y + d)],
+                stroke,
+            );
+        }
+        IconKind::Pulse => {
+            let pts = [
+                egui::pos2(c.x - r, c.y),
+                egui::pos2(c.x - r * 0.4, c.y),
+                egui::pos2(c.x - r * 0.15, c.y - r * 0.7),
+                egui::pos2(c.x + r * 0.15, c.y + r * 0.7),
+                egui::pos2(c.x + r * 0.4, c.y),
+                egui::pos2(c.x + r, c.y),
+            ];
+            painter.add(egui::Shape::line(pts.to_vec(), stroke));
+        }
+        IconKind::Grid => {
+            for dx in [-1.0_f32, 1.0] {
+                for dy in [-1.0_f32, 1.0] {
+                    painter.rect_stroke(
+                        egui::Rect::from_center_size(
+                            egui::pos2(c.x + dx * r * 0.55, c.y + dy * r * 0.55),
+                            egui::vec2(r * 0.8, r * 0.8),
+                        ),
+                        egui::CornerRadius::same(2),
+                        stroke,
+                        egui::StrokeKind::Inside,
+                    );
+                }
+            }
+        }
+        IconKind::Gear => {
+            painter.circle_stroke(c, r * 0.55, stroke);
+            for i in 0..6 {
+                let angle = i as f32 * std::f32::consts::TAU / 6.0;
+                let dir = egui::vec2(angle.cos(), angle.sin());
+                painter.line_segment([c + dir * r * 0.7, c + dir * r * 1.05], stroke);
+            }
+        }
+        IconKind::Thermo => {
+            painter.rect_stroke(
+                egui::Rect::from_center_size(
+                    egui::pos2(c.x, c.y - r * 0.25),
+                    egui::vec2(r * 0.5, r * 1.1),
+                ),
+                egui::CornerRadius::same(3),
+                stroke,
+                egui::StrokeKind::Inside,
+            );
+            painter.circle_filled(egui::pos2(c.x, c.y + r * 0.55), r * 0.42, color);
+        }
+    }
+}
+
+fn icon_box(ui: &mut egui::Ui, dark: bool, kind: IconKind) {
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::hover());
+    ui.painter()
+        .rect_filled(rect, egui::CornerRadius::same(12), accent_dim(dark));
+    draw_icon(ui.painter(), rect, kind, ACCENT);
+}
+
+fn temp_badge(ui: &mut egui::Ui, dark: bool, text: String) {
+    egui::Frame::new()
+        .fill(if dark {
+            egui::Color32::from_rgb(36, 30, 24)
+        } else {
+            egui::Color32::from_rgb(252, 240, 228)
+        })
+        .corner_radius(egui::CornerRadius::same(10))
+        .inner_margin(egui::Margin::symmetric(10, 6))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 5.0;
+                let (rect, _) =
+                    ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
+                draw_icon(ui.painter(), rect, IconKind::Thermo, ACCENT);
+                ui.label(egui::RichText::new(text).color(ACCENT).size(14.0).strong());
+            });
+        });
+}
+
+const HISTORY_CAP: usize = 120;
+
+#[derive(Default)]
+struct MetricHistory {
+    cpu: VecDeque<f32>,
+    gpu: VecDeque<f32>,
+    net_rx: VecDeque<f32>,
+    net_tx: VecDeque<f32>,
+    llm_tps: VecDeque<f32>,
+    last_push: Option<std::time::Instant>,
+}
+
+impl MetricHistory {
+    fn push(&mut self, s: &Snapshot, l: &LlmSnapshot) {
+        if self
+            .last_push
+            .is_some_and(|t| t.elapsed() < Duration::from_millis(200))
+        {
+            return;
+        }
+        self.last_push = Some(std::time::Instant::now());
+        fn cap(q: &mut VecDeque<f32>, v: f32) {
+            q.push_back(v);
+            while q.len() > HISTORY_CAP {
+                q.pop_front();
+            }
+        }
+        cap(&mut self.cpu, s.cpu_usage);
+        cap(
+            &mut self.gpu,
+            s.gpu_utilization_pct.map(|v| v as f32).unwrap_or(0.0),
+        );
+        let (rx, tx) = s
+            .networks
+            .iter()
+            .fold((0_u64, 0_u64), |(rx, tx), n| {
+                (
+                    rx.saturating_add(n.received_bytes_per_sec),
+                    tx.saturating_add(n.sent_bytes_per_sec),
+                )
+            });
+        cap(&mut self.net_rx, rx as f32 / 1_048_576.0);
+        cap(&mut self.net_tx, tx as f32 / 1_048_576.0);
+        cap(&mut self.llm_tps, l.speed_tps.unwrap_or(0.0));
+    }
 }
 
 pub struct MonitorApp {
@@ -41,8 +527,10 @@ pub struct MonitorApp {
     settings_save_deadline: Option<std::time::Instant>,
     system_theme_dark: bool,
     system_theme_checked_at: std::time::Instant,
-    system_accent_color: [u8; 3],
     applied_titlebar_dark: Option<bool>,
+    history: MetricHistory,
+    renaming: Option<String>,
+    show_gui_event: Option<windows::Win32::Foundation::HANDLE>,
 }
 
 impl MonitorApp {
@@ -57,7 +545,6 @@ impl MonitorApp {
     ) -> Self {
         crate::updater::start_check();
         let system_theme_dark = crate::config::system_prefers_dark_theme();
-        let system_accent_color = crate::config::system_accent_color().unwrap_or([0, 120, 215]);
         let overlay_settings = Arc::new(RwLock::new(settings.clone()));
         start_taskbar_refresh(
             overlay_settings.clone(),
@@ -90,10 +577,18 @@ impl MonitorApp {
             });
         let launch_at_login = crate::startup::is_enabled();
         // Refresh the existing Run entry so installations created by earlier
-        // versions also pass the background-only startup argument.
+        // versions also pass the background-only startup argument and drop the
+        // pre-rename value name.
         if launch_at_login {
             let _ = crate::startup::set_enabled(true);
         }
+        // Second instances signal this event when the user asks for the GUI
+        // (desktop shortcut) while we are already running in the background.
+        let show_gui_event = {
+            use windows::{core::PCWSTR, Win32::System::Threading::CreateEventW};
+            let name: Vec<u16> = "Local\\M4DashShowGui\0".encode_utf16().collect();
+            unsafe { CreateEventW(None, true, false, PCWSTR(name.as_ptr())) }.ok()
+        };
         Self {
             settings,
             hardware,
@@ -117,8 +612,10 @@ impl MonitorApp {
             settings_save_deadline: None,
             system_theme_dark,
             system_theme_checked_at: std::time::Instant::now(),
-            system_accent_color,
             applied_titlebar_dark: None,
+            history: MetricHistory::default(),
+            renaming: None,
+            show_gui_event,
         }
     }
     fn save(&mut self) {
@@ -161,18 +658,50 @@ impl MonitorApp {
             .cloned()
             .unwrap_or_else(|| fallback.into())
     }
-    fn edit_name(&mut self, ui: &mut egui::Ui, key: &str, fallback: &str) {
-        let value = self.settings.custom_names.entry(key.into()).or_default();
-        ui.add(
-            egui::TextEdit::singleline(value)
-                .hint_text(fallback)
-                .desired_width(150.0),
-        );
+    fn name_editor(
+        &mut self,
+        ui: &mut egui::Ui,
+        dark: bool,
+        key: &str,
+        fallback: &str,
+        size: f32,
+    ) {
+        let language = self.settings.language;
+        if self.renaming.as_deref() == Some(key) {
+            let value = self.settings.custom_names.entry(key.into()).or_default();
+            let response = ui.add(
+                egui::TextEdit::singleline(value)
+                    .hint_text(fallback)
+                    .desired_width(160.0),
+            );
+            if response.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                self.renaming = None;
+            }
+        } else {
+            let text = self.name(key, fallback);
+            let response = ui.add(
+                egui::Label::new(egui::RichText::new(text).size(size).strong())
+                    .sense(egui::Sense::click()),
+            );
+            if response.double_clicked() {
+                self.renaming = Some(key.into());
+            }
+            response.on_hover_text(crate::i18n::tr(
+                language,
+                "Двойной клик — переименовать",
+            ));
+            let _ = dark;
+        }
     }
 }
 
 impl Drop for MonitorApp {
     fn drop(&mut self) {
+        if let Some(event) = self.show_gui_event.take() {
+            unsafe {
+                let _ = windows::Win32::Foundation::CloseHandle(event);
+            }
+        }
         if let Err(error) = self.settings.save() {
             tracing::warn!("Could not save portable settings on exit: {error}");
         }
@@ -242,8 +771,28 @@ impl eframe::App for MonitorApp {
         }
         if self.initial_visibility_pending {
             self.initial_visibility_pending = false;
-            if self.launch_in_background && self.tray.is_some() {
+            // Background start (Windows logon) must never flash the GUI; the
+            // tray icon is the way back. Manual launches pass no flag and show
+            // the window normally.
+            if self.launch_in_background {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
+            }
+        }
+        // A second instance launched from the desktop shortcut asks us to show
+        // the GUI through this event; egui then performs the visibility change
+        // itself, which keeps winit state consistent.
+        if let Some(event) = self.show_gui_event {
+            use windows::Win32::System::Threading::{ResetEvent, WaitForSingleObject};
+            const WAIT_OBJECT_0: u32 = 0x00000000;
+            use windows::Win32::Foundation::WAIT_EVENT;
+            let signaled = unsafe { WaitForSingleObject(event, 0) } == WAIT_EVENT(WAIT_OBJECT_0);
+            if signaled {
+                unsafe {
+                    let _ = ResetEvent(event);
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
         }
         let actions =
@@ -271,8 +820,6 @@ impl eframe::App for MonitorApp {
             if self.settings.theme_mode == ThemeMode::System {
                 self.system_theme_dark = crate::config::system_prefers_dark_theme();
             }
-            self.system_accent_color =
-                crate::config::system_accent_color().unwrap_or([0, 120, 215]);
             self.system_theme_checked_at = std::time::Instant::now();
         }
         if self.active_language != Some(language) {
@@ -282,6 +829,7 @@ impl eframe::App for MonitorApp {
         let s = self.hardware.read().map(|v| v.clone()).unwrap_or_default();
         let x = self.extra.read().map(|v| v.clone()).unwrap_or_default();
         let l = self.llm.read().map(|v| v.clone()).unwrap_or_default();
+        self.history.push(&s, &l);
         let items = grouped_items(&self.settings, taskbar_items(&self.settings, &s, &x, &l));
         let order = ordered_keys(&mut self.settings.taskbar_order, &items);
         let visible: Vec<(String, u16)> = order
@@ -319,38 +867,159 @@ impl eframe::App for MonitorApp {
         } else {
             crate::taskbar::hide_text_overlay();
         }
-        egui::TopBottomPanel::top("header").show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.heading("M4Dash");
-                ui.label("Windows 11 x64");
-            });
-            ui.separator();
-            ui.horizontal_wrapped(|ui| {
-                for (i, title) in ["Датчики", "Расположение", "LLM", "Общие"]
-                    .iter()
-                    .enumerate()
-                {
-                    if ui
-                        .selectable_label(self.tab == i, crate::i18n::tr(language, title))
-                        .clicked()
-                    {
-                        self.tab = i;
+
+        let dark = self.settings.theme_mode.is_dark(self.system_theme_dark);
+        let panel_frame = egui::Frame::new().fill(if dark { DARK_BG } else { LIGHT_BG });
+        egui::TopBottomPanel::top("header")
+            .frame(
+                egui::Frame::new()
+                    .fill(if dark { DARK_BG } else { LIGHT_BG })
+                    .inner_margin(egui::Margin::symmetric(24, 12)),
+            )
+            .show(ctx, |ui| {
+                // Top row: logo + title + version
+                ui.horizontal(|ui| {
+                    let (rect, _) =
+                        ui.allocate_exact_size(egui::vec2(36.0, 36.0), egui::Sense::hover());
+                    ui.painter()
+                        .rect_filled(rect, egui::CornerRadius::same(10), ACCENT);
+                    draw_icon(
+                        ui.painter(),
+                        rect.shrink(7.0),
+                        IconKind::Pulse,
+                        egui::Color32::from_rgb(20, 16, 12),
+                    );
+                    ui.add_space(10.0);
+                    ui.label(egui::RichText::new("M4Dash").size(24.0).strong());
+                    ui.add_space(8.0);
+                    ui.label(
+                        egui::RichText::new("Windows 11 x64")
+                            .size(13.0)
+                            .color(muted_color(dark)),
+                    );
+                });
+                ui.add_space(10.0);
+                // Navigation tabs
+                ui.horizontal(|ui| {
+                    ui.spacing_mut().item_spacing.x = 8.0;
+                    let tabs = [
+                        (IconKind::Pulse, "Датчики"),
+                        (IconKind::Grid, "Расположение"),
+                        (IconKind::Llm, "LLM"),
+                        (IconKind::Gear, "Общие"),
+                    ];
+                    for (i, (icon, title)) in tabs.iter().enumerate() {
+                        let active = self.tab == i;
+                        let text = crate::i18n::tr(language, title);
+                        let galley = ui.painter().layout_no_wrap(
+                            text.to_owned(),
+                            egui::FontId::proportional(14.0),
+                            if active {
+                                egui::Color32::from_rgb(24, 18, 12)
+                            } else {
+                                dim_color(dark)
+                            },
+                        );
+                        let width = galley.size().x + 52.0;
+                        let (rect, response) = ui.allocate_exact_size(
+                            egui::vec2(width, 36.0),
+                            egui::Sense::click(),
+                        );
+                        if response.clicked() {
+                            self.tab = i;
+                        }
+                        let fill = if active {
+                            ACCENT
+                        } else if response.hovered() {
+                            accent_dim(dark)
+                        } else {
+                            egui::Color32::TRANSPARENT
+                        };
+                        ui.painter().rect_filled(rect, egui::CornerRadius::same(11), fill);
+                        let icon_rect = egui::Rect::from_center_size(
+                            egui::pos2(rect.left() + 20.0, rect.center().y),
+                            egui::vec2(16.0, 16.0),
+                        );
+                        draw_icon(
+                            ui.painter(),
+                            icon_rect,
+                            *icon,
+                            if active {
+                                egui::Color32::from_rgb(24, 18, 12)
+                            } else {
+                                dim_color(dark)
+                            },
+                        );
+                        ui.painter().galley(
+                            egui::pos2(rect.left() + 36.0, rect.center().y - galley.size().y / 2.0),
+                            galley,
+                            if active {
+                                egui::Color32::from_rgb(24, 18, 12)
+                            } else {
+                                dim_color(dark)
+                            },
+                        );
                     }
-                }
+                });
             });
-        });
-        egui::CentralPanel::default().show(ctx, |ui| {
+        egui::CentralPanel::default().frame(panel_frame).show(ctx, |ui| {
+            // Decorative background: subtle radial glow (static, no extra redraw)
+            let rect = ui.available_rect_before_wrap();
+            if dark {
+                // Soft amber glow top-right (very subtle, max ~6% opacity)
+                let glow_center = egui::pos2(rect.right() - 100.0, rect.top() + 100.0);
+                let max_radius = 300.0;
+                let mut mesh = egui::Mesh::default();
+                mesh.add_colored_triangle(
+                    [egui::pos2(rect.left(), rect.top()), glow_center, egui::pos2(rect.right(), rect.top())],
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                );
+                mesh.add_colored_triangle(
+                    [egui::pos2(rect.left(), rect.top()), glow_center, egui::pos2(rect.left(), rect.bottom())],
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                );
+                ui.painter().mesh(mesh);
+                // Very subtle bottom-center glow
+                let bottom_glow = egui::pos2(rect.center().x, rect.bottom() - 80.0);
+                let mut mesh2 = egui::Mesh::default();
+                mesh2.add_colored_triangle(
+                    [egui::pos2(rect.left(), rect.bottom()), bottom_glow, egui::pos2(rect.right(), rect.bottom())],
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 5),
+                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
+                );
+                ui.painter().mesh(mesh2);
+            } else {
+                // Light theme: subtle warm edge tint
+                let edge_alpha = 8u8;
+                ui.painter().rect_filled(
+                    egui::Rect::from_min_size(rect.min, egui::vec2(40.0, rect.height())),
+                    egui::CornerRadius::same(0),
+                    egui::Color32::from_rgba_unmultiplied(255, 180, 84, edge_alpha),
+                );
+                ui.painter().rect_filled(
+                    egui::Rect::from_min_size(egui::pos2(rect.right() - 40.0, rect.top()), egui::vec2(40.0, rect.height())),
+                    egui::CornerRadius::same(0),
+                    egui::Color32::from_rgba_unmultiplied(255, 180, 84, edge_alpha),
+                );
+            }
             egui::ScrollArea::vertical().show(ui, |ui| {
+                ui.add_space(6.0);
                 match self.tab {
-                    0 => self.sensor_page(ui, &s, &x, &l),
-                    1 => self.layout_page(ui, &s, &x),
-                    2 => self.llm_page(ui),
-                    _ => self.general_page(ui),
+                    0 => self.sensor_page(ui, &s, &x, &l, dark),
+                    1 => self.layout_page(ui, &s, &x, dark),
+                    2 => self.llm_page(ui, &l, dark),
+                    _ => self.general_page(ui, dark),
                 }
-                ui.separator();
                 if !self.status.is_empty() {
-                    ui.label(&self.status);
+                    ui.add_space(8.0);
+                    ui.label(egui::RichText::new(&self.status).color(dim_color(dark)));
                 }
+                ui.add_space(10.0);
             });
         });
         if self.settings != previous_settings {
@@ -364,16 +1033,58 @@ impl eframe::App for MonitorApp {
             self.settings_save_deadline = None;
             self.save();
         }
-        let dark_theme = self.settings.theme_mode.is_dark(self.system_theme_dark);
-        if self.applied_titlebar_dark != Some(dark_theme) && set_windows_titlebar_theme(dark_theme)
-        {
-            self.applied_titlebar_dark = Some(dark_theme);
+        if self.applied_titlebar_dark != Some(dark) && set_windows_titlebar_theme(dark) {
+            self.applied_titlebar_dark = Some(dark);
         }
-        let visuals = windows_visuals(dark_theme, self.system_accent_color);
+        let visuals = m4_visuals(dark);
         if ctx.style().visuals != visuals {
             ctx.set_visuals(visuals);
         }
     }
+}
+
+fn m4_visuals(dark: bool) -> egui::Visuals {
+    let mut visuals = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    let (background, control, border, foreground, dim) = if dark {
+        (DARK_BG, DARK_CARD, DARK_BORDER.gamma_multiply(0.1), DARK_TEXT, DARK_TEXT_DIM)
+    } else {
+        (LIGHT_BG, LIGHT_CARD, LIGHT_BORDER, LIGHT_TEXT, LIGHT_TEXT_DIM)
+    };
+    visuals.window_fill = background;
+    visuals.panel_fill = background;
+    visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
+    visuals.override_text_color = Some(foreground);
+    visuals.extreme_bg_color = control;
+    visuals.code_bg_color = control;
+    visuals.faint_bg_color = if dark {
+        egui::Color32::from_rgb(22, 23, 28)
+    } else {
+        egui::Color32::from_rgb(247, 247, 249)
+    };
+    visuals.hyperlink_color = ACCENT;
+    visuals.selection.bg_fill = ACCENT;
+    visuals.selection.stroke = egui::Stroke::new(1.0_f32, foreground);
+    visuals.widgets.noninteractive.bg_fill = background;
+    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, border);
+    visuals.widgets.noninteractive.fg_stroke.color = foreground;
+    visuals.widgets.inactive.bg_fill = control;
+    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
+    visuals.widgets.inactive.fg_stroke.color = foreground;
+    visuals.widgets.hovered.bg_fill = accent_dim(dark);
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.hovered.fg_stroke.color = foreground;
+    visuals.widgets.active.bg_fill = accent_dim(dark);
+    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.active.fg_stroke.color = foreground;
+    visuals.widgets.open.bg_fill = control;
+    visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.open.fg_stroke.color = foreground;
+    let _ = dim;
+    visuals
 }
 
 fn set_windows_titlebar_theme(dark: bool) -> bool {
@@ -394,9 +1105,9 @@ fn set_windows_titlebar_theme(dark: bool) -> bool {
         return false;
     };
     let (caption_rgb, text_rgb) = if dark {
-        ([31, 32, 35], [245, 245, 245])
+        ([16, 16, 20], [244, 244, 245])
     } else {
-        ([240, 240, 240], [20, 20, 20])
+        ([240, 240, 243], [24, 24, 28])
     };
     let to_colorref =
         |rgb: [u8; 3]| COLORREF(rgb[0] as u32 | ((rgb[1] as u32) << 8) | ((rgb[2] as u32) << 16));
@@ -426,77 +1137,6 @@ fn set_windows_titlebar_theme(dark: bool) -> bool {
         );
     }
     true
-}
-
-fn windows_visuals(dark: bool, accent_rgb: [u8; 3]) -> egui::Visuals {
-    let mut visuals = if dark {
-        egui::Visuals::dark()
-    } else {
-        egui::Visuals::light()
-    };
-    let accent = egui::Color32::from_rgb(accent_rgb[0], accent_rgb[1], accent_rgb[2]);
-    let accent_soft = egui::Color32::from_rgba_unmultiplied(
-        accent_rgb[0],
-        accent_rgb[1],
-        accent_rgb[2],
-        if dark { 52 } else { 34 },
-    );
-    let (background, control, border) = if dark {
-        (
-            egui::Color32::from_rgb(31, 32, 35),
-            egui::Color32::from_rgb(41, 42, 46),
-            egui::Color32::from_rgb(86, 88, 94),
-        )
-    } else {
-        (
-            egui::Color32::from_rgb(240, 240, 240),
-            egui::Color32::WHITE,
-            egui::Color32::from_rgb(130, 132, 136),
-        )
-    };
-    let foreground = if dark {
-        egui::Color32::from_rgb(245, 245, 245)
-    } else {
-        egui::Color32::from_rgb(20, 20, 20)
-    };
-
-    visuals.window_fill = background;
-    visuals.panel_fill = background;
-    visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
-    visuals.override_text_color = Some(foreground);
-    visuals.extreme_bg_color = control;
-    visuals.code_bg_color = control;
-    visuals.faint_bg_color = if dark {
-        egui::Color32::from_rgb(38, 39, 43)
-    } else {
-        egui::Color32::from_rgb(247, 247, 247)
-    };
-    visuals.hyperlink_color = accent;
-    visuals.selection.bg_fill = accent;
-    visuals.selection.stroke = egui::Stroke::new(
-        1.0_f32,
-        if dark {
-            egui::Color32::WHITE
-        } else {
-            egui::Color32::from_rgb(20, 20, 20)
-        },
-    );
-    visuals.widgets.noninteractive.bg_fill = background;
-    visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, border);
-    visuals.widgets.noninteractive.fg_stroke.color = foreground;
-    visuals.widgets.inactive.bg_fill = control;
-    visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
-    visuals.widgets.inactive.fg_stroke.color = foreground;
-    visuals.widgets.hovered.bg_fill = accent_soft;
-    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, accent);
-    visuals.widgets.hovered.fg_stroke.color = foreground;
-    visuals.widgets.active.bg_fill = accent_soft;
-    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, accent);
-    visuals.widgets.active.fg_stroke.color = foreground;
-    visuals.widgets.open.bg_fill = control;
-    visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, accent);
-    visuals.widgets.open.fg_stroke.color = foreground;
-    visuals
 }
 
 fn wake_native_window() {
@@ -545,17 +1185,18 @@ fn apply_windows_ui_style(ctx: &egui::Context, language: crate::config::Language
 
     let mut style = (*ctx.style()).clone();
     for (text_style, size) in [
-        (egui::TextStyle::Body, 16.0),
-        (egui::TextStyle::Button, 16.0),
-        (egui::TextStyle::Small, 13.0),
-        (egui::TextStyle::Heading, 21.0),
-        (egui::TextStyle::Monospace, 16.0),
-        (egui::TextStyle::Name("Heading".into()), 25.0),
+        (egui::TextStyle::Body, 15.0),
+        (egui::TextStyle::Button, 15.0),
+        (egui::TextStyle::Small, 12.5),
+        (egui::TextStyle::Heading, 20.0),
+        (egui::TextStyle::Monospace, 15.0),
+        (egui::TextStyle::Name("Heading".into()), 24.0),
     ] {
         style
             .text_styles
             .insert(text_style, egui::FontId::proportional(size));
     }
+    style.spacing.item_spacing = egui::vec2(8.0, 6.0);
     ctx.set_style(style);
 }
 
@@ -679,559 +1320,1169 @@ fn choose_font_file(language: crate::config::Language) -> anyhow::Result<Option<
 }
 
 impl MonitorApp {
-    fn sensor_page(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot, l: &LlmSnapshot) {
+    fn page_title(&self, ui: &mut egui::Ui, dark: bool, title: &str, badge_text: Option<&str>) {
         let language = self.settings.language;
-        ui.heading(crate::i18n::tr(
-            language,
-            "Датчики и обнаруженное оборудование",
-        ));
-        ui.label(crate::i18n::tr(language, "Оборудование определяется автоматически; выберите блоки и устройства для панели задач."));
-        ui.separator();
+        // SAFETY: tr() returns &'static str; the lifetime is valid for the entire program.
+        let title_str: &'static str = unsafe { std::mem::transmute(title) };
+        let title_str = crate::i18n::tr(language, title_str);
         ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_cpu, "");
-            self.edit_name(ui, "cpu", "CPU");
-        });
-        ui.label(crate::i18n::tr_format(
-            language,
-            "{} · {} потоков · {:.0}% · {} MHz · температура {}",
-            &[
-                s.cpu_name.clone(),
-                s.cpu_threads.to_string(),
-                format!("{:.0}", s.cpu_usage),
-                s.cpu_frequency_mhz.to_string(),
-                x.cpu_temperature_c
-                    .map(|v| format!("{v:.0}°C"))
-                    .unwrap_or_else(|| "N/A".into()),
-            ],
-        ));
-        if let Some(error) = &x.provider_error {
-            ui.colored_label(
-                egui::Color32::LIGHT_RED,
-                format!(
-                    "{}: {error}",
-                    crate::i18n::tr(language, "Провайдер датчиков")
-                ),
-            );
-        } else {
-            ui.weak(crate::i18n::tr_format(
-                language,
-                "Источник температуры: {}",
-                &[x.cpu_temperature_sensor
-                    .as_deref()
-                    .unwrap_or(crate::i18n::tr(language, "ожидание данных"))
-                    .to_owned()],
-            ));
-        }
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_gpu, "");
-            self.edit_name(ui, "gpu", "NVIDIA GPU");
-        });
-        ui.label(crate::i18n::tr_format(
-            language,
-            "{} · загрузка {} · VRAM {}/{} MiB · температура {}",
-            &[
-                s.gpu_name.as_deref().unwrap_or("N/A").to_owned(),
-                opt(s.gpu_utilization_pct),
-                opt(s.vram_used_mib),
-                opt(s.vram_total_mib),
-                s.gpu_temp_c
-                    .map(|v| format!("{v}°C"))
-                    .unwrap_or_else(|| "N/A".into()),
-            ],
-        ));
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_ram, "");
-            self.edit_name(ui, "ram", "RAM");
-        });
-        ui.label(format!(
-            "{} {}{:.1}/{:.1} GiB {}",
-            x.memory_type.as_deref().unwrap_or("RAM"),
-            x.memory_speed_mhz
-                .map(|mhz| format!("{:.1}GHz ", mhz as f64 / 1000.0))
-                .unwrap_or_default(),
-            s.ram_used_bytes as f64 / 1073741824.0,
-            s.ram_total_bytes as f64 / 1073741824.0,
-            ram_usage_percent(s)
-        ));
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_motherboard, "");
-            self.edit_name(ui, "motherboard", "MBR");
-        });
-        ui.label(
-            x.motherboard_name
-                .as_deref()
-                .unwrap_or(crate::i18n::tr(language, "Материнская плата не обнаружена")),
-        );
-        for sensor in &x.motherboard_sensors {
-            let key = board_sensor_key(sensor);
-            let mut selected = self
-                .settings
-                .motherboard_sensor_visibility
-                .get(&key)
-                .copied()
-                .unwrap_or(false);
-            let default_name = format!("{} {}", sensor.kind, sensor.name);
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut selected, "");
-                self.edit_name(ui, &key, &default_name);
-                ui.label(format!(
-                    "{:.0}{}",
-                    sensor.value,
-                    board_sensor_unit(&sensor.kind)
-                ));
-            });
-            self.settings
-                .motherboard_sensor_visibility
-                .insert(key, selected);
-        }
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_disks, "");
-            ui.label(crate::i18n::tr(language, "Диски"));
-        });
-        for d in &s.disks {
-            let id = format!("disk:{}", d.id);
-            let mut selected_unit = self
-                .settings
-                .disk_speed_units
-                .get(&d.id)
-                .copied()
-                .unwrap_or_default();
-            let mut visible = self
-                .settings
-                .disk_visibility
-                .get(&d.id)
-                .copied()
-                .unwrap_or(true);
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut visible, "");
-                self.edit_name(ui, &id, &d.name);
-                speed_unit_selector(ui, &format!("disk-speed-unit-{}", d.id), &mut selected_unit);
-            });
-            self.settings.disk_visibility.insert(d.id.clone(), visible);
-            self.settings
-                .disk_speed_units
-                .insert(d.id.clone(), selected_unit);
-            ui.label(crate::i18n::tr_format(
-                language,
-                "{} · {:.1} GiB · чтение {:.2} {} · запись {:.2} {}",
-                &[
-                    d.kind.clone(),
-                    format!("{:.1}", d.total_bytes as f64 / 1073741824.0),
-                    format!("{:.2}", selected_unit.value(d.read_bytes_per_sec)),
-                    selected_unit.label().into(),
-                    format!("{:.2}", selected_unit.value(d.written_bytes_per_sec)),
-                    selected_unit.label().into(),
-                ],
-            ));
-        }
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_network, "");
-            ui.label(crate::i18n::tr(language, "Сеть (суммарно)"));
-        });
-        ui.horizontal(|ui| {
-            ui.label(crate::i18n::tr(language, "Скорость суммы:"));
-            speed_unit_selector(
-                ui,
-                "aggregate-network-speed-unit",
-                &mut self.settings.network_speed_unit,
-            );
-        });
-        for n in &s.networks {
-            let mut visible = self
-                .settings
-                .network_visibility
-                .get(&n.name)
-                .copied()
-                .unwrap_or(true);
-            ui.horizontal(|ui| {
-                ui.checkbox(&mut visible, &n.name);
-            });
-            self.settings
-                .network_visibility
-                .insert(n.name.clone(), visible);
-            ui.label(format!(
-                "↓ {:.2} {} · ↑ {:.2} {}",
-                self.settings
-                    .network_speed_unit
-                    .value(n.received_bytes_per_sec),
-                self.settings.network_speed_unit.label(),
-                self.settings.network_speed_unit.value(n.sent_bytes_per_sec),
-                self.settings.network_speed_unit.label()
-            ));
-        }
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.settings.show_llm, "");
-            ui.label(crate::i18n::tr(language, "Название блока"));
-            let name = self
-                .settings
-                .custom_names
-                .entry("llm".into())
-                .or_insert_with(|| "LLM".into());
-            if name.trim().is_empty() {
-                *name = "LLM".into();
+            ui.label(egui::RichText::new(title_str).size(22.0).strong());
+            if let Some(text) = badge_text {
+                // SAFETY: tr() returns &'static str; the lifetime is valid for the entire program.
+                let badge_str: &'static str = unsafe { std::mem::transmute(text) };
+                let badge_str = crate::i18n::tr(language, badge_str);
+                badge(ui, dark, badge_str);
             }
-            ui.add(egui::TextEdit::singleline(name).desired_width(150.0));
         });
-        ui.label(format!(
-            "{} · {} · {}",
-            l.model
-                .as_deref()
-                .unwrap_or(crate::i18n::tr(language, "Модель не обнаружена")),
-            phase_name(l.phase, language),
-            l.speed_tps
-                .map(|v| format!("{v:.2} {}", crate::i18n::tr(language, "токен/с")))
-                .unwrap_or_default()
-        ));
     }
-    fn layout_page(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot) {
+
+    fn sensor_page(
+        &mut self,
+        ui: &mut egui::Ui,
+        s: &Snapshot,
+        x: &ExtraSnapshot,
+        l: &LlmSnapshot,
+        dark: bool,
+    ) {
         let language = self.settings.language;
-        ui.heading(crate::i18n::tr(
-            language,
-            "Порядок показателей в панели задач",
-        ));
-        ui.label(crate::i18n::tr(
-            language,
-            "Здесь показаны только включённые блоки и устройства. Порядок сохраняется рядом с EXE.",
-        ));
-        ui.add(
-            egui::Slider::new(&mut self.settings.column_spacing_px, 0..=100)
-                .text(crate::i18n::tr(language, "Отступ между колонками"))
-                .suffix(" px"),
+        self.page_title(
+            ui,
+            dark,
+            "Датчики и обнаруженное оборудование",
+            Some("Автообнаружение"),
         );
-        ui.separator();
-        ui.heading(crate::i18n::tr(language, "Пользовательские группы"));
-        ui.label(crate::i18n::tr(
-            language,
-            "В каждой группе выберите верхнюю и нижнюю строку из включённых датчиков.",
-        ));
-        let mut choices: Vec<(String, String)> = Vec::new();
-        for (enabled, key, label) in [
-            (
-                self.settings.show_network,
-                "network:rx",
-                crate::i18n::tr(language, "Сеть ↓"),
-            ),
-            (
-                self.settings.show_network,
-                "network:tx",
-                crate::i18n::tr(language, "Сеть ↑"),
-            ),
-            (self.settings.show_cpu, "cpu", "CPU"),
-            (self.settings.show_ram, "ram", "RAM"),
-            (self.settings.show_gpu, "gpu", "GPU"),
-            (self.settings.show_llm, "llm", "LLM"),
-            (self.settings.show_motherboard, "motherboard", "MBR"),
-        ] {
-            if enabled {
-                choices.push((key.into(), label.into()));
-            }
-        }
-        if self.settings.show_disks {
-            for disk in &s.disks {
-                if self
-                    .settings
-                    .disk_visibility
-                    .get(&disk.id)
-                    .copied()
-                    .unwrap_or(true)
-                {
-                    let id = format!("disk:{}", disk.id);
-                    choices.push((id.clone(), self.name(&id, &disk.name)));
+        ui.label(
+            egui::RichText::new(crate::i18n::tr(
+                language,
+                "Оборудование определяется автоматически; выберите блоки и устройства для панели задач.",
+            ))
+            .color(muted_color(dark))
+            .size(13.0),
+        );
+        ui.add_space(14.0);
+
+        let spacing = 16.0;
+        // Row 1: CPU (50%) + GPU (50%)
+        let half = (ui.available_width() - spacing) / 2.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = spacing;
+            self.cpu_card(ui, s, x, dark, half);
+            self.gpu_card(ui, s, dark, half);
+        });
+        ui.add_space(spacing);
+        // Row 2: RAM (~28%) + Motherboard (~42%) + Fans (~30%)
+        let third = (ui.available_width() - spacing * 2.0) / 3.0;
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = spacing;
+            self.ram_card(ui, s, x, dark, third);
+            self.motherboard_card(ui, x, dark, third);
+            self.fans_card(ui, x, dark, third);
+        });
+        ui.add_space(spacing);
+        // Row 3: Disks (50%) + Network (50%)
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = spacing;
+            self.disks_card(ui, s, dark, half);
+            self.network_card(ui, s, dark, half);
+        });
+        ui.add_space(spacing);
+        self.llm_card(ui, l, dark);
+    }
+
+    fn card_shell(
+        &mut self,
+        ui: &mut egui::Ui,
+        dark: bool,
+        width: f32,
+        add: impl FnOnce(&mut MonitorApp, &mut egui::Ui),
+    ) {
+        let max_h = ui.available_height().min(520.0);
+        ui.allocate_ui_with_layout(
+            egui::vec2(width, max_h),
+            egui::Layout::default().with_cross_align(egui::Align::Center),
+            |ui| {
+                card_frame(dark).show(ui, |ui| {
+                    ui.set_min_width((width - 32.0).max(80.0));
+                    add(self, ui);
+                });
+            },
+        );
+    }
+
+    fn card_header(
+        &mut self,
+        ui: &mut egui::Ui,
+        dark: bool,
+        icon: IconKind,
+        checked: &mut bool,
+        key: &str,
+        fallback: &str,
+        temp: Option<String>,
+    ) {
+        ui.horizontal(|ui| {
+            ui.checkbox(checked, "");
+            icon_box(ui, dark, icon);
+            ui.vertical(|ui| {
+                self.name_editor(ui, dark, key, fallback, 16.0);
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if let Some(temp) = temp {
+                    temp_badge(ui, dark, temp);
                 }
+            });
+        });
+    }
+
+    fn cpu_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_cpu;
+        let temp = x
+            .cpu_temperature_c
+            .map(|v| format!("{v:.0}°C"));
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Cpu, &mut show, "cpu", "CPU", temp);
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} · {} {}",
+                            s.cpu_name,
+                            s.cpu_threads,
+                            crate::i18n::tr(language, "потоков")
+                        ))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                    );
+                    ui.label(
+                        egui::RichText::new(format!("{:.0} МГц", s.cpu_frequency_mhz))
+                            .color(muted_color(dark))
+                            .size(13.0),
+                    );
+                    if let Some(error) = &x.provider_error {
+                        ui.colored_label(
+                            STATUS_ERR,
+                            format!(
+                                "{}: {error}",
+                                crate::i18n::tr(language, "Провайдер датчиков")
+                            ),
+                        );
+                    }
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(crate::i18n::tr(language, "Загрузка"))
+                                .color(muted_color(dark))
+                                .size(12.0),
+                        );
+                        ui.label(
+                            egui::RichText::new(format!("{:.0}%", s.cpu_usage))
+                                .size(28.0)
+                                .strong(),
+                        );
+                    });
+                });
+            });
+            ui.add_space(8.0);
+            progress_bar_gradient(ui, dark, s.cpu_usage / 100.0, 8.0);
+            ui.add_space(8.0);
+            let history = app_history_clone(app, HistoryKind::Cpu);
+            sparkline(ui, &history, 36.0, 100.0);
+        });
+        self.settings.show_cpu = show;
+    }
+
+    fn gpu_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_gpu;
+        let temp = s.gpu_temp_c.map(|v| format!("{v}°C"));
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Gpu, &mut show, "gpu", "NVIDIA GPU", temp);
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(
+                            language,
+                            "Загрузка {} · VRAM {}/{} МиБ",
+                        ))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(crate::i18n::tr(language, "Загрузка"))
+                                .color(muted_color(dark))
+                                .size(12.0),
+                        );
+                        let load = s.gpu_utilization_pct.map(|v| v as f32).unwrap_or(0.0);
+                        ui.label(
+                            egui::RichText::new(format!("{load:.0}%"))
+                                .size(28.0)
+                                .strong(),
+                        );
+                    });
+                });
+            });
+            ui.add_space(8.0);
+            let load = s.gpu_utilization_pct.map(|v| v as f32).unwrap_or(0.0);
+            progress_bar_gradient(ui, dark, load / 100.0, 8.0);
+            ui.add_space(8.0);
+            let history = app_history_clone(app, HistoryKind::Gpu);
+            sparkline(ui, &history, 36.0, 100.0);
+        });
+        self.settings.show_gpu = show;
+    }
+
+    fn ram_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_ram;
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Ram, &mut show, "ram", "RAM", None);
+            ui.add_space(10.0);
+            let used = s.ram_used_bytes as f64 / 1073741824.0;
+            let total = s.ram_total_bytes as f64 / 1073741824.0;
+            let subtitle = format!(
+                "{}{} · {:.1} {}",
+                x.memory_type.as_deref().unwrap_or("RAM"),
+                x.memory_speed_mhz
+                    .map(|mhz| format!(" {} МГц", mhz))
+                    .unwrap_or_default(),
+                total,
+                crate::i18n::tr(language, "ГиБ")
+            );
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(subtitle).color(muted_color(dark)).size(13.0));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.vertical(|ui| {
+                        ui.label(
+                            egui::RichText::new(ram_usage_percent(s))
+                                .size(28.0)
+                                .strong(),
+                        );
+                    });
+                });
+            });
+            ui.add_space(8.0);
+            let fraction = if s.ram_total_bytes == 0 {
+                0.0
+            } else {
+                s.ram_used_bytes as f32 / s.ram_total_bytes as f32
+            };
+            progress_bar_gradient(ui, dark, fraction, 8.0);
+            ui.add_space(6.0);
+            ui.label(
+                egui::RichText::new(format!("{used:.1} / {total:.1} {}", crate::i18n::tr(language, "ГиБ")))
+                    .color(muted_color(dark))
+                    .size(12.0),
+            );
+        });
+        self.settings.show_ram = show;
+    }
+
+    fn motherboard_card(&mut self, ui: &mut egui::Ui, x: &ExtraSnapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_motherboard;
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Board, &mut show, "motherboard", "MBR", None);
+            ui.add_space(10.0);
+            ui.label(
+                egui::RichText::new(
+                    x.motherboard_name
+                        .as_deref()
+                        .unwrap_or(crate::i18n::tr(language, "Материнская плата не обнаружена")),
+                )
+                .color(muted_color(dark))
+                .size(13.0),
+            );
+            ui.add_space(8.0);
+            ui.horizontal_wrapped(|ui| {
+                for sensor in x
+                    .motherboard_sensors
+                    .iter()
+                    .filter(|q| q.kind == "Temperature")
+                {
+                    let key = board_sensor_key(sensor);
+                    let mut selected = app
+                        .settings
+                        .motherboard_sensor_visibility
+                        .get(&key)
+                        .copied()
+                        .unwrap_or(false);
+                    let label = format!("{} {:.0}°", sensor.name, sensor.value);
+                    let response = chip(ui, dark, &label, selected);
+                    if response.clicked() {
+                        selected = !selected;
+                    }
+                    app.settings
+                        .motherboard_sensor_visibility
+                        .insert(key, selected);
+                }
+            });
+        });
+        self.settings.show_motherboard = show;
+    }
+
+    fn fans_card(&mut self, ui: &mut egui::Ui, x: &ExtraSnapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let fans: Vec<_> = x
+            .motherboard_sensors
+            .iter()
+            .filter(|q| q.kind == "Fan")
+            .cloned()
+            .collect();
+        self.card_shell(ui, dark, width, |app, ui| {
+            ui.horizontal(|ui| {
+                icon_box(ui, dark, IconKind::Fan);
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(crate::i18n::tr(language, "Вентиляторы")).size(16.0).strong());
+                });
+            });
+            ui.add_space(10.0);
+            if fans.is_empty() {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Вентиляторы не обнаружены"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
             }
-        }
-        if self.settings.show_motherboard {
-            for sensor in &x.motherboard_sensors {
-                let key = board_sensor_key(sensor);
-                if self
+            for sensor in fans {
+                let key = board_sensor_key(&sensor);
+                let mut selected = app
                     .settings
                     .motherboard_sensor_visibility
                     .get(&key)
                     .copied()
-                    .unwrap_or(false)
-                {
-                    let default_name = format!("{} {}", sensor.kind, sensor.name);
-                    choices.push((key.clone(), self.name(&key, &default_name)));
-                }
-            }
-        }
-        let mut delete = None;
-        for (index, group) in self.settings.layout_groups.iter_mut().enumerate() {
-            ui.horizontal(|ui| {
-                ui.label(crate::i18n::tr_format(
-                    language,
-                    "Группа {}",
-                    &[format!("{}", index + 1)],
-                ));
-                if ui.button(crate::i18n::tr(language, "Удалить")).clicked() {
-                    delete = Some(index);
-                }
-            });
-            ui.label(crate::i18n::tr(language, "Верхняя строка"));
-            group_row_checkboxes(ui, &mut group.first, &choices, language);
-            ui.label(crate::i18n::tr(language, "Нижняя строка"));
-            group_row_checkboxes(ui, &mut group.second, &choices, language);
-            ui.add(
-                egui::Slider::new(&mut group.width_chars, 8..=80)
-                    .text(crate::i18n::tr(language, "Ширина группы (символов)")),
-            );
-        }
-        if let Some(index) = delete {
-            self.settings.layout_groups.remove(index);
-            self.settings.taskbar_order.clear();
-        }
-        if ui
-            .button(crate::i18n::tr(language, "Добавить группу"))
-            .clicked()
-        {
-            self.settings
-                .layout_groups
-                .push(crate::config::LayoutGroup {
-                    first: String::new(),
-                    second: String::new(),
-                    width_chars: 28,
-                });
-        }
-        ui.separator();
-        let mut items: Vec<(String, String, String)> = Vec::new();
-        for (index, _) in self.settings.layout_groups.iter().enumerate() {
-            items.push((
-                format!("group:{index}"),
-                crate::i18n::tr_format(language, "Группа {}", &[format!("{}", index + 1)]),
-                String::new(),
-            ));
-        }
-        if items.is_empty() {
-            ui.weak(crate::i18n::tr(
-                language,
-                "Нет включённых блоков для панели задач.",
-            ));
-            return;
-        }
-        let keys = ordered_keys(&mut self.settings.taskbar_order, &items);
-        for i in 0..keys.len() {
-            let key = &keys[i];
-            let label = items
-                .iter()
-                .find(|x| &x.0 == key)
-                .map(|x| x.1.as_str())
-                .unwrap_or(key);
-            ui.horizontal(|ui| {
-                ui.label(label);
-                if ui.small_button("↑").clicked() && i > 0 {
-                    self.settings.taskbar_order.swap(i, i - 1);
-                }
-                if ui.small_button("↓").clicked() && i + 1 < keys.len() {
-                    self.settings.taskbar_order.swap(i, i + 1);
-                }
-            });
-        }
-    }
-    fn llm_page(&mut self, ui: &mut egui::Ui) {
-        let language = self.settings.language;
-        ui.heading(crate::i18n::tr(language, "Настройки LLM"));
-        egui::ComboBox::from_label(crate::i18n::tr(language, "Провайдер LLM"))
-            .selected_text(crate::i18n::tr(
-                language,
-                match self.settings.llm_provider {
-                    LlmProvider::Automatic => "Автоопределение",
-                    LlmProvider::LmStudio => "LM Studio",
-                    LlmProvider::RustingStrata => "RustingStrata",
-                },
-            ))
-            .show_ui(ui, |ui| {
-                ui.selectable_value(
-                    &mut self.settings.llm_provider,
-                    LlmProvider::Automatic,
-                    crate::i18n::tr(language, "Автоопределение"),
-                );
-                ui.selectable_value(
-                    &mut self.settings.llm_provider,
-                    LlmProvider::LmStudio,
-                    "LM Studio",
-                );
-                ui.selectable_value(
-                    &mut self.settings.llm_provider,
-                    LlmProvider::RustingStrata,
-                    "RustingStrata",
-                );
-            });
-        if self.settings.llm_provider != LlmProvider::RustingStrata {
-            ui.label(crate::i18n::tr(language, "Адрес API LM Studio"));
-            ui.text_edit_singleline(&mut self.settings.llm_api);
-            ui.label(crate::i18n::tr(
-                language,
-                "Путь к lms.exe (пусто — автообнаружение)",
-            ));
-            ui.text_edit_singleline(&mut self.settings.lms_path);
-        }
-        if self.settings.llm_provider != LlmProvider::LmStudio {
-            ui.label(crate::i18n::tr(language, "Адрес API RustingStrata"));
-            ui.text_edit_singleline(&mut self.settings.strata_api);
-            ui.weak(crate::i18n::tr(
-                language,
-                "В RustingStrata модель берётся из API, а скорость измеряется по счётчику генерации.",
-            ));
-        }
-        if self.settings.llm_provider == LlmProvider::Automatic {
-            ui.weak(crate::i18n::tr(
-                language,
-                "Авто: сначала RustingStrata, затем LM Studio.",
-            ));
-        }
-    }
-    fn general_page(&mut self, ui: &mut egui::Ui) {
-        let language = self.settings.language;
-        ui.heading(crate::i18n::tr(language, "Общие настройки"));
-        egui::ComboBox::from_label(crate::i18n::tr(language, "Язык"))
-            .selected_text(language.label())
-            .show_ui(ui, |ui| {
-                for option in crate::config::Language::ALL {
-                    ui.selectable_value(&mut self.settings.language, option, option.label());
-                }
-            });
-        egui::ComboBox::from_label(crate::i18n::tr(language, "Тема приложения"))
-            .selected_text(crate::i18n::tr(
-                language,
-                match self.settings.theme_mode {
-                    ThemeMode::System => "Как в системе",
-                    ThemeMode::Light => "Светлая",
-                    ThemeMode::Dark => "Тёмная",
-                },
-            ))
-            .show_ui(ui, |ui| {
-                for (mode, label) in [
-                    (ThemeMode::System, "Как в системе"),
-                    (ThemeMode::Light, "Светлая"),
-                    (ThemeMode::Dark, "Тёмная"),
-                ] {
-                    ui.selectable_value(
-                        &mut self.settings.theme_mode,
-                        mode,
-                        crate::i18n::tr(language, label),
+                    .unwrap_or(false);
+                let is_active = sensor.value > 0.0;
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut selected, "");
+                    ui.label(
+                        egui::RichText::new(&sensor.name)
+                            .size(13.5)
+                            .color(if is_active { DARK_TEXT } else { muted_color(dark) }),
                     );
-                }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!("{:.0} об/мин", sensor.value))
+                                .color(if is_active { DARK_TEXT } else { muted_color(dark) })
+                                .size(13.0),
+                        );
+                    });
+                });
+                app.settings
+                    .motherboard_sensor_visibility
+                    .insert(key, selected);
+            }
+        });
+    }
+
+    fn disks_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_disks;
+        let disks = s.disks.clone();
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Disk, &mut show, "disks-title", "Диски", None);
+            ui.label(
+                egui::RichText::new(crate::i18n::tr_format(
+                    language,
+                    "{} устройств",
+                    &[disks.len().to_string()],
+                ))
+                .color(muted_color(dark))
+                .size(13.0),
+            );
+            ui.add_space(8.0);
+            for d in &disks {
+                let id = format!("disk:{}", d.id);
+                let mut visible = app.settings.disk_visibility.get(&d.id).copied().unwrap_or(true);
+                let mut selected_unit = app
+                    .settings
+                    .disk_speed_units
+                    .get(&d.id)
+                    .copied()
+                    .unwrap_or_default();
+                egui::Frame::new()
+                    .fill(if dark {
+                        DARK_INPUT
+                    } else {
+                        LIGHT_INPUT
+                    })
+                    .corner_radius(egui::CornerRadius::same(10))
+                    .inner_margin(egui::Margin::symmetric(14, 10))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.checkbox(&mut visible, "");
+                            ui.vertical(|ui| {
+                                app.name_editor(ui, dark, &id, &d.name, 14.0);
+                                ui.label(
+                                    egui::RichText::new(format!(
+                                        "{} · {:.1} {}",
+                                        d.kind,
+                                        d.total_bytes as f64 / 1073741824.0,
+                                        crate::i18n::tr(language, "ГиБ")
+                                    ))
+                                    .color(muted_color(dark))
+                                    .size(12.0),
+                                );
+                            });
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                speed_unit_selector(ui, &format!("disk-speed-unit-{}", d.id), &mut selected_unit);
+                                ui.vertical(|ui| {
+                                    ui.label(
+                                        egui::RichText::new(format!(
+                                            "{} {:.2} {}",
+                                            crate::i18n::tr(language, "Запись"),
+                                            selected_unit.value(d.written_bytes_per_sec),
+                                            selected_unit.label()
+                                        ))
+                                        .color(muted_color(dark))
+                                        .size(12.0),
+                                    );
+                                    ui.label(
+                                        egui::RichText::new(format!(
+                                            "{} {:.2} {}",
+                                            crate::i18n::tr(language, "Чтение"),
+                                            selected_unit.value(d.read_bytes_per_sec),
+                                            selected_unit.label()
+                                        ))
+                                        .size(12.0),
+                                    );
+                                });
+                            });
+                        });
+                    });
+                ui.add_space(8.0);
+                app.settings.disk_visibility.insert(d.id.clone(), visible);
+                app.settings
+                    .disk_speed_units
+                    .insert(d.id.clone(), selected_unit);
+            }
+        });
+        self.settings.show_disks = show;
+    }
+
+    fn network_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, dark: bool, width: f32) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_network;
+        let networks = s.networks.clone();
+        self.card_shell(ui, dark, width, |app, ui| {
+            app.card_header(ui, dark, IconKind::Network, &mut show, "network-title", "Сеть", None);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr_format(
+                        language,
+                        "{} подключений",
+                        &[networks.len().to_string()],
+                    ))
+                    .color(muted_color(dark))
+                    .size(13.0),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    speed_unit_selector(
+                        ui,
+                        "aggregate-network-speed-unit",
+                        &mut app.settings.network_speed_unit,
+                    );
+                });
             });
-        egui::ComboBox::from_label(crate::i18n::tr(language, "Интервал обновления"))
-            .selected_text(format!("{} мс", self.settings.refresh_ms))
-            .show_ui(ui, |ui| {
-                for ms in [500, 1000, 2000] {
-                    ui.selectable_value(&mut self.settings.refresh_ms, ms, format!("{ms} мс"));
-                }
-            });
-        ui.checkbox(
-            &mut self.settings.show_taskbar,
-            crate::i18n::tr(language, "Показывать текстовый мониторинг в панели задач"),
-        );
-        let mut a = self.launch_at_login;
-        if ui
-            .checkbox(
-                &mut a,
-                crate::i18n::tr(language, "Запускать вместе с Windows (в фоне)"),
-            )
-            .changed()
-        {
-            self.update_autostart(a);
-        }
-        ui.label(crate::i18n::tr(
-            language,
-            "Настройки сохраняются рядом с EXE и переживают обновление Portable.",
-        ));
-        ui.separator();
-        ui.heading(crate::i18n::tr(language, "Оформление"));
-        ui.label(crate::i18n::tr(
-            language,
-            "Шрифт и размер относятся только к панели задач",
-        ));
-        egui::ComboBox::from_label(crate::i18n::tr(language, "Шрифт"))
-            .selected_text(&self.settings.font_family)
-            .show_ui(ui, |ui| {
-                for family in ["Segoe UI", "Arial", "Tahoma", "Consolas", "Cascadia Mono"] {
-                    ui.selectable_value(&mut self.settings.font_family, family.to_owned(), family);
-                }
-                for family in self.settings.custom_fonts.keys() {
-                    ui.selectable_value(&mut self.settings.font_family, family.clone(), family);
-                }
-            });
-        if ui
-            .button(crate::i18n::tr(language, "Добавить шрифт…"))
-            .clicked()
-        {
-            match choose_font_file(language) {
-                Ok(Some(path)) => match install_custom_font(&path) {
-                    Ok((family, filename)) => {
-                        self.settings.custom_fonts.insert(family.clone(), filename);
-                        self.settings.font_family = family.clone();
-                        self.status = crate::i18n::tr_format(
-                            language,
-                            "Шрифт {} добавлен в Portable и выбран",
-                            &[family],
+            ui.add_space(8.0);
+            for n in &networks {
+                let mut visible = app
+                    .settings
+                    .network_visibility
+                    .get(&n.name)
+                    .copied()
+                    .unwrap_or(true);
+                ui.horizontal(|ui| {
+                    ui.checkbox(&mut visible, "");
+                    ui.vertical(|ui| {
+                        ui.label(egui::RichText::new(&n.name).size(13.5).strong());
+                    });
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "↑ {:.2} {}",
+                                app.settings.network_speed_unit.value(n.sent_bytes_per_sec),
+                                app.settings.network_speed_unit.label()
+                            ))
+                            .color(muted_color(dark))
+                            .size(12.0),
+                        );
+                        ui.label(
+                            egui::RichText::new(format!(
+                                "↓ {:.2} {}",
+                                app.settings.network_speed_unit.value(n.received_bytes_per_sec),
+                                app.settings.network_speed_unit.label()
+                            ))
+                            .size(12.0),
+                        );
+                    });
+                });
+                app.settings
+                    .network_visibility
+                    .insert(n.name.clone(), visible);
+            }
+            ui.add_space(6.0);
+            let rx = app_history_clone(app, HistoryKind::NetRx);
+            let tx = app_history_clone(app, HistoryKind::NetTx);
+            sparkline(ui, &rx, 24.0, 0.5);
+            sparkline(ui, &tx, 24.0, 0.5);
+        });
+        self.settings.show_network = show;
+    }
+
+    fn llm_card(&mut self, ui: &mut egui::Ui, l: &LlmSnapshot, dark: bool) {
+        let language = self.settings.language;
+        let mut show = self.settings.show_llm;
+        self.card_shell(ui, dark, ui.available_width(), |app, ui| {
+            app.card_header(ui, dark, IconKind::Llm, &mut show, "llm", "LLM", None);
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(
+                            l.model
+                                .as_deref()
+                                .unwrap_or(crate::i18n::tr(language, "Модель не обнаружена")),
+                        )
+                        .color(muted_color(dark))
+                        .size(13.0),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    phase_badge(ui, dark, l.phase, language);
+                    if let Some(v) = l.speed_tps {
+                        ui.label(
+                            egui::RichText::new(format!("{v:.1} {}", crate::i18n::tr(language, "токен/с")))
+                                .size(15.0)
+                                .strong(),
                         );
                     }
+                });
+            });
+        });
+        self.settings.show_llm = show;
+    }
+
+    fn layout_page(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot, dark: bool) {
+        let language = self.settings.language;
+        self.page_title(ui, dark, "Порядок показателей в панели задач", None);
+        ui.label(
+            egui::RichText::new(crate::i18n::tr(
+                language,
+                "Здесь показаны только включённые блоки и устройства. Порядок сохраняется рядом с EXE.",
+            ))
+            .color(dim_color(dark))
+            .size(13.0),
+        );
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(crate::i18n::tr(language, "Пользовательские группы")).size(16.0).strong());
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(
+                            language,
+                            "В каждой группе выберите верхнюю и нижнюю строку из включённых датчиков.",
+                        ))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                    );
+                });
+            });
+            ui.add_space(10.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Отступ между колонками"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.add(
+                        egui::Slider::new(&mut self.settings.column_spacing_px, 0..=100)
+                            .text("")
+                            .suffix(" px"),
+                    );
+                });
+            });
+            ui.separator();
+            let mut choices: Vec<(String, String)> = Vec::new();
+            for (enabled, key, label) in [
+                (
+                    self.settings.show_network,
+                    "network:rx",
+                    crate::i18n::tr(language, "Сеть ↓"),
+                ),
+                (
+                    self.settings.show_network,
+                    "network:tx",
+                    crate::i18n::tr(language, "Сеть ↑"),
+                ),
+                (self.settings.show_cpu, "cpu", "CPU"),
+                (self.settings.show_ram, "ram", "RAM"),
+                (self.settings.show_gpu, "gpu", "GPU"),
+                (self.settings.show_llm, "llm", "LLM"),
+                (self.settings.show_motherboard, "motherboard", "MBR"),
+            ] {
+                if enabled {
+                    choices.push((key.into(), label.into()));
+                }
+            }
+            if self.settings.show_disks {
+                for disk in &s.disks {
+                    if self
+                        .settings
+                        .disk_visibility
+                        .get(&disk.id)
+                        .copied()
+                        .unwrap_or(true)
+                    {
+                        let id = format!("disk:{}", disk.id);
+                        choices.push((id.clone(), self.name(&id, &disk.name)));
+                    }
+                }
+            }
+            if self.settings.show_motherboard {
+                for sensor in &x.motherboard_sensors {
+                    let key = board_sensor_key(sensor);
+                    if self
+                        .settings
+                        .motherboard_sensor_visibility
+                        .get(&key)
+                        .copied()
+                        .unwrap_or(false)
+                    {
+                        let default_name = format!("{} {}", sensor.kind, sensor.name);
+                        choices.push((key.clone(), self.name(&key, &default_name)));
+                    }
+                }
+            }
+            let mut delete = None;
+            for (index, group) in self.settings.layout_groups.iter_mut().enumerate() {
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr_format(
+                            language,
+                            "Группа {}",
+                            &[format!("{}", index + 1)],
+                        ))
+                        .size(14.0)
+                        .strong(),
+                    );
+                    if ui.button(crate::i18n::tr(language, "Удалить")).clicked() {
+                        delete = Some(index);
+                    }
+                });
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Верхняя строка"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                group_row_checkboxes(ui, &mut group.first, &choices, language);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Нижняя строка"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                group_row_checkboxes(ui, &mut group.second, &choices, language);
+                ui.horizontal(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(language, "Ширина"))
+                            .color(muted_color(dark))
+                            .size(12.0),
+                    );
+                    ui.add(
+                        egui::Slider::new(&mut group.width_chars, 8..=80)
+                            .text("")
+                            .suffix(" симв."),
+                    );
+                });
+                ui.separator();
+            }
+            if let Some(index) = delete {
+                self.settings.layout_groups.remove(index);
+                self.settings.taskbar_order.clear();
+            }
+            if ui
+                .button(crate::i18n::tr(language, "+ Добавить группу"))
+                .clicked()
+            {
+                self.settings
+                    .layout_groups
+                    .push(crate::config::LayoutGroup {
+                        first: String::new(),
+                        second: String::new(),
+                        width_chars: 28,
+                    });
+            }
+        });
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Порядок групп")).size(16.0).strong());
+            ui.add_space(8.0);
+            let mut items: Vec<(String, String, String)> = Vec::new();
+            for (index, _) in self.settings.layout_groups.iter().enumerate() {
+                items.push((
+                    format!("group:{index}"),
+                    crate::i18n::tr_format(language, "Группа {}", &[format!("{}", index + 1)]),
+                    String::new(),
+                ));
+            }
+            if items.is_empty() {
+                ui.weak(crate::i18n::tr(
+                    language,
+                    "Нет включённых блоков для панели задач.",
+                ));
+                return;
+            }
+            let keys = ordered_keys(&mut self.settings.taskbar_order, &items);
+            for i in 0..keys.len() {
+                let key = &keys[i];
+                let label = items
+                    .iter()
+                    .find(|x| &x.0 == key)
+                    .map(|x| x.1.as_str())
+                    .unwrap_or(key);
+                ui.horizontal(|ui| {
+                    ui.label(label);
+                    if ui.small_button("↑").clicked() && i > 0 {
+                        self.settings.taskbar_order.swap(i, i - 1);
+                    }
+                    if ui.small_button("↓").clicked() && i + 1 < keys.len() {
+                        self.settings.taskbar_order.swap(i, i + 1);
+                    }
+                });
+            }
+        });
+    }
+
+    fn llm_page(&mut self, ui: &mut egui::Ui, l: &LlmSnapshot, dark: bool) {
+        let language = self.settings.language;
+        self.page_title(ui, dark, "LLM", None);
+        ui.add_space(14.0);
+        // Live status card: model, phase (Prefill/Decode/…), speed, tokens.
+        card_frame(dark).show(ui, |ui| {
+            ui.horizontal(|ui| {
+                icon_box(ui, dark, IconKind::Llm);
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(
+                            l.model
+                                .as_deref()
+                                .unwrap_or(crate::i18n::tr(language, "Модель не обнаружена")),
+                        )
+                        .size(18.0)
+                        .strong(),
+                    );
+                    ui.label(
+                        egui::RichText::new(match self.settings.llm_provider {
+                            LlmProvider::Automatic => crate::i18n::tr(language, "Автоопределение"),
+                            LlmProvider::LmStudio => "LM Studio",
+                            LlmProvider::RustingStrata => "RustingStrata",
+                        })
+                        .color(muted_color(dark))
+                        .size(13.0),
+                    );
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    phase_badge(ui, dark, l.phase, language);
+                });
+            });
+            ui.add_space(12.0);
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(language, "Скорость"))
+                            .color(muted_color(dark))
+                            .size(13.0),
+                    );
+                    let speed = l
+                        .speed_tps
+                        .map(|v| format!("{v:.1}"))
+                        .unwrap_or_else(|| "—".into());
+                    ui.label(
+                        egui::RichText::new(format!("{} {}", speed, crate::i18n::tr(language, "токен/с")))
+                            .size(30.0)
+                            .strong(),
+                    );
+                });
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(language, "Токены"))
+                            .color(muted_color(dark))
+                            .size(13.0),
+                    );
+                    let prompt = l
+                        .tokens_prompt
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "—".into());
+                    let decoded = l
+                        .tokens_decoded
+                        .map(|v| v.to_string())
+                        .unwrap_or_else(|| "—".into());
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "{} {} · {} {}",
+                            crate::i18n::tr(language, "промпт"),
+                            prompt,
+                            crate::i18n::tr(language, "генерация"),
+                            decoded
+                        ))
+                        .size(14.0),
+                    );
+                });
+                ui.vertical(|ui| {
+                    ui.label(
+                        egui::RichText::new(crate::i18n::tr(language, "Последняя генерация"))
+                            .color(muted_color(dark))
+                            .size(13.0),
+                    );
+                    let final_speed = l
+                        .final_speed_tps
+                        .map(|v| format!("{v:.1} {}", crate::i18n::tr(language, "токен/с")))
+                        .unwrap_or_else(|| "—".into());
+                    ui.label(egui::RichText::new(final_speed).size(14.0));
+                });
+            });
+            if l.phase == LlmPhase::Pp {
+                if let Some(pct) = l.progress_pct {
+                    ui.add_space(8.0);
+                    ui.label(
+                        egui::RichText::new(format!("Prefill {:.0}%", pct))
+                            .color(muted_color(dark))
+                            .size(13.0),
+                    );
+                    progress_bar_gradient(ui, dark, pct / 100.0, 8.0);
+                }
+            }
+            ui.add_space(10.0);
+            let history = self.history.llm_tps.clone();
+            sparkline(ui, &history, 42.0, 1.0);
+        });
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Настройки LLM")).size(16.0).strong());
+            ui.add_space(10.0);
+            egui::ComboBox::from_label(crate::i18n::tr(language, "Провайдер LLM"))
+                .selected_text(crate::i18n::tr(
+                    language,
+                    match self.settings.llm_provider {
+                        LlmProvider::Automatic => "Автоопределение",
+                        LlmProvider::LmStudio => "LM Studio",
+                        LlmProvider::RustingStrata => "RustingStrata",
+                    },
+                ))
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(
+                        &mut self.settings.llm_provider,
+                        LlmProvider::Automatic,
+                        crate::i18n::tr(language, "Автоопределение"),
+                    );
+                    ui.selectable_value(
+                        &mut self.settings.llm_provider,
+                        LlmProvider::LmStudio,
+                        "LM Studio",
+                    );
+                    ui.selectable_value(
+                        &mut self.settings.llm_provider,
+                        LlmProvider::RustingStrata,
+                        "RustingStrata",
+                    );
+                });
+            if self.settings.llm_provider != LlmProvider::RustingStrata {
+                ui.label(crate::i18n::tr(language, "Адрес API LM Studio"));
+                ui.text_edit_singleline(&mut self.settings.llm_api);
+                ui.label(crate::i18n::tr(
+                    language,
+                    "Путь к lms.exe (пусто — автообнаружение)",
+                ));
+                ui.text_edit_singleline(&mut self.settings.lms_path);
+            }
+            if self.settings.llm_provider != LlmProvider::LmStudio {
+                ui.label(crate::i18n::tr(language, "Адрес API RustingStrata"));
+                ui.text_edit_singleline(&mut self.settings.strata_api);
+                ui.weak(crate::i18n::tr(
+                    language,
+                    "В RustingStrata модель берётся из API, а скорость измеряется по счётчику генерации.",
+                ));
+            }
+            if self.settings.llm_provider == LlmProvider::Automatic {
+                ui.weak(crate::i18n::tr(
+                    language,
+                    "Авто: сначала RustingStrata, затем LM Studio.",
+                ));
+            }
+        });
+    }
+
+    fn general_page(&mut self, ui: &mut egui::Ui, dark: bool) {
+        let language = self.settings.language;
+        self.page_title(ui, dark, "Общие настройки", None);
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Основные настройки")).size(16.0).strong());
+            ui.add_space(10.0);
+            egui::ComboBox::from_label(crate::i18n::tr(language, "Язык"))
+                .selected_text(language.label())
+                .show_ui(ui, |ui| {
+                    for option in crate::config::Language::ALL {
+                        ui.selectable_value(&mut self.settings.language, option, option.label());
+                    }
+                });
+            egui::ComboBox::from_label(crate::i18n::tr(language, "Тема приложения"))
+                .selected_text(crate::i18n::tr(
+                    language,
+                    match self.settings.theme_mode {
+                        ThemeMode::System => "Как в системе",
+                        ThemeMode::Light => "Светлая",
+                        ThemeMode::Dark => "Тёмная",
+                    },
+                ))
+                .show_ui(ui, |ui| {
+                    for (mode, label) in [
+                        (ThemeMode::System, "Как в системе"),
+                        (ThemeMode::Light, "Светлая"),
+                        (ThemeMode::Dark, "Тёмная"),
+                    ] {
+                        ui.selectable_value(
+                            &mut self.settings.theme_mode,
+                            mode,
+                            crate::i18n::tr(language, label),
+                        );
+                    }
+                });
+            egui::ComboBox::from_label(crate::i18n::tr(language, "Интервал обновления"))
+                .selected_text(format!("{} мс", self.settings.refresh_ms))
+                .show_ui(ui, |ui| {
+                    for ms in [500, 1000, 2000] {
+                        ui.selectable_value(&mut self.settings.refresh_ms, ms, format!("{ms} мс"));
+                    }
+                });
+            ui.checkbox(
+                &mut self.settings.show_taskbar,
+                crate::i18n::tr(language, "Показывать текстовый мониторинг в панели задач"),
+            );
+            let mut a = self.launch_at_login;
+            if ui
+                .checkbox(
+                    &mut a,
+                    crate::i18n::tr(language, "Запускать вместе с Windows (в фоне)"),
+                )
+                .changed()
+            {
+                self.update_autostart(a);
+            }
+            ui.add_space(8.0);
+            ui.weak(crate::i18n::tr(
+                language,
+                "Настройки сохраняются рядом с EXE и переживают обновление Portable.",
+            ));
+        });
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Оформление")).size(16.0).strong());
+            ui.label(
+                egui::RichText::new(crate::i18n::tr(
+                    language,
+                    "Шрифт и размер относятся только к панели задач",
+                ))
+                .color(muted_color(dark))
+                .size(13.0),
+            );
+            egui::ComboBox::from_label(crate::i18n::tr(language, "Шрифт"))
+                .selected_text(&self.settings.font_family)
+                .show_ui(ui, |ui| {
+                    for family in ["Segoe UI", "Arial", "Tahoma", "Consolas", "Cascadia Mono"] {
+                        ui.selectable_value(&mut self.settings.font_family, family.to_owned(), family);
+                    }
+                    for family in self.settings.custom_fonts.keys() {
+                        ui.selectable_value(&mut self.settings.font_family, family.clone(), family);
+                    }
+                });
+            if ui
+                .button(crate::i18n::tr(language, "Добавить шрифт…"))
+                .clicked()
+            {
+                match choose_font_file(language) {
+                    Ok(Some(path)) => match install_custom_font(&path) {
+                        Ok((family, filename)) => {
+                            self.settings.custom_fonts.insert(family.clone(), filename);
+                            self.settings.font_family = family.clone();
+                            self.status = crate::i18n::tr_format(
+                                language,
+                                "Шрифт {} добавлен в Portable и выбран",
+                                &[family],
+                            );
+                        }
+                        Err(error) => {
+                            self.status = format!(
+                                "{}: {error}",
+                                crate::i18n::tr(language, "Не удалось добавить шрифт")
+                            )
+                        }
+                    },
+                    Ok(None) => {}
                     Err(error) => {
                         self.status = format!(
                             "{}: {error}",
-                            crate::i18n::tr(language, "Не удалось добавить шрифт")
+                            crate::i18n::tr(language, "Не удалось открыть выбор шрифта")
                         )
                     }
-                },
-                Ok(None) => {}
-                Err(error) => {
-                    self.status = format!(
-                        "{}: {error}",
-                        crate::i18n::tr(language, "Не удалось открыть выбор шрифта")
-                    )
                 }
             }
-        }
-        ui.add(
-            egui::Slider::new(&mut self.settings.font_size, 9.0..=24.0)
-                .text(crate::i18n::tr(language, "Размер текста")),
-        );
-        ui.color_edit_button_srgb(&mut self.settings.text_color);
-        ui.separator();
-        ui.heading(crate::i18n::tr(language, "Обновления"));
-        ui.label(crate::i18n::tr_format(
-            language,
-            "Текущая версия: {}",
-            &[env!("CARGO_PKG_VERSION").to_owned()],
-        ));
-        let update_status = crate::updater::status();
-        let update_is_busy = matches!(
-            &update_status,
-            crate::updater::UpdateStatus::Checking | crate::updater::UpdateStatus::Downloading(_)
-        );
-        if ui
-            .add_enabled(
-                !update_is_busy,
-                egui::Button::new(crate::i18n::tr(language, "Проверить обновления")),
-            )
-            .clicked()
-        {
-            crate::updater::check_now();
-        }
-        let status_text = match update_status {
-            crate::updater::UpdateStatus::Idle => {
-                crate::i18n::tr(language, "Нажмите кнопку для проверки GitHub").to_owned()
+            ui.add(
+                egui::Slider::new(&mut self.settings.font_size, 9.0..=24.0)
+                    .text(crate::i18n::tr(language, "Размер текста")),
+            );
+            ui.color_edit_button_srgb(&mut self.settings.text_color);
+        });
+        ui.add_space(14.0);
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Обновления")).size(16.0).strong());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Текущая версия"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    ui.label(
+                        egui::RichText::new(env!("CARGO_PKG_VERSION"))
+                            .size(20.0)
+                            .strong(),
+                    );
+                });
+            });
+            ui.add_space(10.0);
+            let update_status = crate::updater::status();
+            let update_is_busy = matches!(
+                &update_status,
+                crate::updater::UpdateStatus::Checking | crate::updater::UpdateStatus::Downloading(_)
+            );
+            if ui
+                .add_enabled(
+                    !update_is_busy,
+                    egui::Button::new(crate::i18n::tr(language, "Проверить обновления")),
+                )
+                .clicked()
+            {
+                crate::updater::check_now();
             }
-            crate::updater::UpdateStatus::Checking => {
-                crate::i18n::tr(language, "Проверка обновлений…").to_owned()
-            }
-            crate::updater::UpdateStatus::Available(version) => {
-                return_update_status(language, "Доступна версия {}", &version)
-            }
-            crate::updater::UpdateStatus::UpToDate => {
-                crate::i18n::tr(language, "Установлена последняя версия").to_owned()
-            }
-            crate::updater::UpdateStatus::Downloading(version) => {
-                return_update_status(language, "Скачивается версия {}…", &version)
-            }
-            crate::updater::UpdateStatus::Error => {
-                crate::i18n::tr(language, "Не удалось проверить обновления").to_owned()
-            }
-        };
-        ui.label(status_text);
+            let status_text = match update_status {
+                crate::updater::UpdateStatus::Idle => {
+                    crate::i18n::tr(language, "Нажмите кнопку для проверки GitHub").to_owned()
+                }
+                crate::updater::UpdateStatus::Checking => {
+                    crate::i18n::tr(language, "Проверка обновлений…").to_owned()
+                }
+                crate::updater::UpdateStatus::Available(version) => {
+                    return_update_status(language, "Доступна версия {}", &version)
+                }
+                crate::updater::UpdateStatus::UpToDate => {
+                    crate::i18n::tr(language, "Установлена последняя версия").to_owned()
+                }
+                crate::updater::UpdateStatus::Downloading(version) => {
+                    return_update_status(language, "Скачивается версия {}…", &version)
+                }
+                crate::updater::UpdateStatus::Error => {
+                    crate::i18n::tr(language, "Не удалось проверить обновления").to_owned()
+                }
+            };
+            ui.label(status_text);
+        });
     }
+}
+
+#[derive(Clone, Copy)]
+enum HistoryKind {
+    Cpu,
+    Gpu,
+    NetRx,
+    NetTx,
+}
+
+fn app_history_clone(app: &MonitorApp, kind: HistoryKind) -> VecDeque<f32> {
+    match kind {
+        HistoryKind::Cpu => app.history.cpu.clone(),
+        HistoryKind::Gpu => app.history.gpu.clone(),
+        HistoryKind::NetRx => app.history.net_rx.clone(),
+        HistoryKind::NetTx => app.history.net_tx.clone(),
+    }
+}
+
+fn chip(ui: &mut egui::Ui, dark: bool, label: &str, selected: bool) -> egui::Response {
+    let galley = ui.painter().layout_no_wrap(
+        label.to_owned(),
+        egui::FontId::proportional(12.0),
+        if selected { ACCENT } else { dim_color(dark) },
+    );
+    let (rect, response) = ui.allocate_exact_size(
+        egui::vec2(galley.size().x + 20.0, 28.0),
+        egui::Sense::click(),
+    );
+    let fill = if selected {
+        accent_dim(dark)
+    } else if dark {
+        egui::Color32::from_rgb(22, 23, 28)
+    } else {
+        egui::Color32::from_rgb(247, 247, 249)
+    };
+    ui.painter().rect_filled(rect, egui::CornerRadius::same(8), fill);
+    if selected {
+        ui.painter().rect_stroke(
+            rect,
+            egui::CornerRadius::same(8),
+            egui::Stroke::new(1.0_f32, ACCENT),
+            egui::StrokeKind::Inside,
+        );
+    }
+    ui.painter().galley(
+        egui::pos2(rect.center().x - galley.size().x / 2.0, rect.center().y - galley.size().y / 2.0),
+        galley,
+        if selected { ACCENT } else { dim_color(dark) },
+    );
+    response
+}
+
+fn phase_badge(ui: &mut egui::Ui, dark: bool, phase: LlmPhase, language: crate::config::Language) {
+    let (text, color) = match phase {
+        LlmPhase::Pp => ("Prefill", ACCENT),
+        LlmPhase::Tg => ("Decode", ACCENT),
+        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), ACCENT),
+        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), ACCENT),
+        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), ACCENT),
+        LlmPhase::Idle => (crate::i18n::tr(language, "Ожидание"), dim_color(dark)),
+        LlmPhase::Offline => (crate::i18n::tr(language, "LLM offline"), egui::Color32::LIGHT_RED),
+        LlmPhase::NoModel => (
+            crate::i18n::tr(language, "Нет загруженной модели"),
+            dim_color(dark),
+        ),
+        LlmPhase::Unknown => (crate::i18n::tr(language, "Статус неизвестен"), dim_color(dark)),
+    };
+    egui::Frame::new()
+        .fill(if dark {
+            egui::Color32::from_rgb(36, 30, 24)
+        } else {
+            egui::Color32::from_rgb(252, 240, 228)
+        })
+        .corner_radius(egui::CornerRadius::same(8))
+        .inner_margin(egui::Margin::symmetric(10, 5))
+        .show(ui, |ui| {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                let (rect, _) =
+                    ui.allocate_exact_size(egui::vec2(8.0, 8.0), egui::Sense::hover());
+                ui.painter().circle_filled(rect.center(), 4.0, color);
+                ui.label(egui::RichText::new(text).color(color).size(13.0).strong());
+            });
+        });
 }
 
 fn return_update_status(
@@ -1413,11 +2664,25 @@ fn taskbar_items(
         String::new()
     };
     let llm_line = if settings.show_llm {
+        let phase = match l.phase {
+            LlmPhase::Pp => " Prefill",
+            LlmPhase::Tg => " Decode",
+            LlmPhase::Loading => " Load",
+            LlmPhase::Preparing => " Prep",
+            LlmPhase::Unloading => " Unload",
+            _ => "",
+        };
+        let tokens = l
+            .tokens_decoded
+            .map(|t| format!(" · {} tok", compact_count(t)))
+            .unwrap_or_default();
         format!(
-            "{}: {} · {:.1} t/s",
+            "{}: {}{} · {:.1} t/s{}",
             name("llm", "LLM"),
             compact_model_name(l.model.as_deref().unwrap_or("NO MODEL")),
-            l.speed_tps.unwrap_or(0.0)
+            phase,
+            l.speed_tps.unwrap_or(0.0),
+            tokens
         )
     } else {
         String::new()
@@ -1479,6 +2744,16 @@ fn taskbar_items(
         ));
     }
     v
+}
+
+fn compact_count(value: u64) -> String {
+    if value >= 1_000_000 {
+        format!("{:.1}M", value as f64 / 1_000_000.0)
+    } else if value >= 1_000 {
+        format!("{:.1}k", value as f64 / 1_000.0)
+    } else {
+        value.to_string()
+    }
 }
 
 fn compact_model_name(model: &str) -> String {
@@ -1616,17 +2891,4 @@ fn ordered_keys(order: &mut Vec<String>, items: &[(String, String, String)]) -> 
 }
 fn opt<T: std::fmt::Display>(v: Option<T>) -> String {
     v.map(|x| x.to_string()).unwrap_or_else(|| "N/A".into())
-}
-fn phase_name(p: LlmPhase, language: crate::config::Language) -> &'static str {
-    match p {
-        LlmPhase::Loading => crate::i18n::tr(language, "Загрузка"),
-        LlmPhase::Preparing => crate::i18n::tr(language, "Подготовка"),
-        LlmPhase::Pp => crate::i18n::tr(language, "Prompt processing"),
-        LlmPhase::Tg => crate::i18n::tr(language, "Генерация"),
-        LlmPhase::Unloading => crate::i18n::tr(language, "Выгрузка"),
-        LlmPhase::Idle => crate::i18n::tr(language, "Ожидание"),
-        LlmPhase::Offline => crate::i18n::tr(language, "LLM offline"),
-        LlmPhase::Unknown => crate::i18n::tr(language, "Статус неизвестен"),
-        LlmPhase::NoModel => crate::i18n::tr(language, "Нет загруженной модели"),
-    }
 }

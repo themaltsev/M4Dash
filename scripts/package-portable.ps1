@@ -2,7 +2,7 @@ param([string]$Configuration = "release", [string]$TargetTriple = "x86_64-pc-win
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $exe = Join-Path $root "target\$TargetTriple\$Configuration\M4Dash.exe"
-$icon = Join-Path $root 'assets\M4PCMonitor.ico'
+$icon = Join-Path $root 'assets\M4Dash.ico'
 $readme = Join-Path $root 'README_Portable.md'
 $sensorScript = Join-Path $root 'assets\hardware-sensors.ps1'
 $sensorLibrary = Join-Path $root 'assets\vendor\LibreHardwareMonitorLib.dll'

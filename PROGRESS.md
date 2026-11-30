@@ -1,12 +1,32 @@
-# M4 PC Monitor — Portable progress
+# M4Dash — Portable progress
 
-Обновлено: 2026-11-27
+Обновлено: 2026-12-01
 
 ## Текущий приоритет
 
-Только Portable-версия Windows 11 x64. NSIS отложен. HOME-PC получает каждую успешную сборку в постоянный каталог `%LOCALAPPDATA%\M4 PC Monitor Portable`; обновление сохраняет `settings.json`. Ярлык создаётся в разрешённой Windows Desktop-папке пользователя.
+Полный визуальный редизайн GUI — Obsidian Amber (dark glassmorphism, bento grid, amber accent). Portable-версия Windows 11 x64. NSIS отложен. HOME-PC получает каждую успешную сборку в постоянный каталог `%LOCALAPPDATA%\M4Dash Portable` (мигрировано с `M4 PC Monitor Portable`, `settings.json` переносится); обновление сохраняет `settings.json`. Ярлык создаётся в разрешённой Windows Desktop-папке пользователя.
 
 ## Текущее состояние
+
+- **2026-12-01: Полный редизайн GUI — Obsidian Amber.**
+  - Цветовая палитра: `#101014` фон, `#1C1C23` карточки, `#FF8A00` акцент, `#FFB454` светлый акцент, `#B85B08` тёмный акцент.
+  - Карточки: скругление 18px, padding 22px, тень (shadow), полупрозрачная граница.
+  - Навигация: 4 вкладки (Датчики / Расположение / LLM / Общие), активная — ACCENT фон, скругление 11px.
+  - Header: логотип 36px, заголовок 24px, версия приглушённая.
+  - Sensor page: bento grid (CPU 50% + GPU 50%, RAM ~28% + MBR ~42% + Fans ~30%, Disks 50% + Network 50%).
+  - Progress bars: gradient fill (ACCENT_LIGHT → ACCENT → ACCENT_DARK), высота 8px.
+  - Sparkline: тоньше линия (1.2px), меньше fill (0.12).
+  - Chip (layout page): скругление 8px, padding 20px.
+  - Icon box: 44×44px (было 34×34).
+  - Декоративный фон: оранжевая дуга top-right, радиальное свечение bottom-center, edge gradients.
+  - LLM page: крупные показатели (30px), gradient progress bar.
+  - General page: заголовок "Основные настройки", версия крупная (20px).
+  - Titlebar: цвета обновлены под новую палитру.
+  - Код компилируется, release-бинарник собран для Windows x86-64 (PE32+).
+  - Бинарник скопирован на HOME-PC (`C:\Users\user\AppData\Local\Programs\M4Dash\M4Dash.exe`), запускается.
+  - Скриншоты не сделаны — экран HOME-PC заблокирован.
+  - Все существующие функции сохранены: датчики, пользовательские названия, настройки, taskbar overlay, LLM, обновления.
+  - Размер бинарника: ~6.6 MB (release, stripped).
 
 - Portable v0.1.14 установлена в постоянный каталог HOME-PC; `settings.json` сохранён, ярлык действителен, автозапуск выключен.
 - Taskbar-вывод проверен на интерактивном рабочем столе: метрики CPU/GPU/сети/диска меняются, строка прижата вправо к стрелке области уведомлений. Принудительная перерисовка включена для изменений данных и оформления.
@@ -42,8 +62,8 @@
 
 ## HOME-PC
 
-- Постоянная папка: `%LOCALAPPDATA%\M4 PC Monitor Portable`.
-- Desktop shortcut: `M4 PC Monitor.lnk`, путь Desktop получен из Windows Shell Known Folder API.
+- Постоянная папка: `%LOCALAPPDATA%\M4Dash Portable` (ранее `M4 PC Monitor Portable`).
+- Desktop shortcut: `M4Dash.lnk`, путь Desktop получен из Windows Shell Known Folder API.
 - Автозапуск HKCU Run отсутствует.
-- Текущий экземпляр: M4PCMonitor.exe, запущен через desktop shortcut; autostart выключен; TrafficMonitor не изменялся.
+- Текущий экземпляр: M4Dash.exe, запущен через desktop shortcut; autostart выключен; TrafficMonitor не изменялся.
 - `MainWindowHandle` при процессе иногда равен 0, хотя экранный снимок подтверждает открытое окно приложения и taskbar metrics. Последний taskbar capture показал актуальные ненулевые скорости и нагрузку.
