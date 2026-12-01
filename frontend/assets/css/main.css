@@ -1,0 +1,276 @@
+/* M4Dash Design System — Obsidian Glass */
+/* Base tokens: #101014 bg, #1C1C23 surface, #FF8A00 accent */
+
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* Colors */
+    --m4-bg: #101014;
+    --m4-surface: #1C1C23;
+    --m4-surface-light: #252530;
+    --m4-accent: #FF8A00;
+    --m4-accent-light: #FFB454;
+    --m4-accent-dark: #B85B08;
+    --m4-text: #F4F4F5;
+    --m4-text-dim: #B5B5BF;
+    --m4-text-muted: #777781;
+    --m4-border: rgba(255, 255, 255, 0.08);
+    --m4-border-hover: rgba(255, 138, 0, 0.3);
+    --m4-success: #32C76B;
+    --m4-warning: #FFB020;
+    --m4-error: #FF5252;
+
+    /* Spacing */
+    --m4-radius: 18px;
+    --m4-radius-sm: 10px;
+    --m4-radius-xs: 6px;
+    --m4-padding: 20px;
+    --m4-padding-sm: 14px;
+    --m4-gap: 16px;
+
+    /* Effects */
+    --m4-blur: 12px;
+    --m4-glass-opacity: 0.85;
+    --m4-glass-intensity: 0.5;
+    --m4-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+    --m4-glow: 0 0 20px rgba(255, 138, 0, 0.15);
+
+    /* Transitions */
+    --m4-transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  html {
+    background: var(--m4-bg);
+    color: var(--m4-text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: var(--m4-bg);
+  }
+
+  /* Glass card */
+  .glass-card {
+    background: var(--m4-surface);
+    border: 1px solid var(--m4-border);
+    border-radius: var(--m4-radius);
+    padding: var(--m4-padding);
+    backdrop-filter: blur(var(--m4-blur));
+    -webkit-backdrop-filter: blur(var(--m4-blur));
+    box-shadow: var(--m4-shadow);
+    transition: border-color var(--m4-transition), box-shadow var(--m4-transition);
+  }
+
+  .glass-card:hover {
+    border-color: var(--m4-border-hover);
+    box-shadow: var(--m4-shadow), var(--m4-glow);
+  }
+
+  /* Accent text */
+  .text-accent {
+    color: var(--m4-accent);
+  }
+
+  .text-accent-light {
+    color: var(--m4-accent-light);
+  }
+
+  .text-accent-dark {
+    color: var(--m4-accent-dark);
+  }
+
+  /* Accent button */
+  .btn-accent {
+    background: var(--m4-accent);
+    color: #000;
+    border: none;
+    border-radius: var(--m4-radius-sm);
+    padding: 10px 20px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all var(--m4-transition);
+  }
+
+  .btn-accent:hover {
+    background: var(--m4-accent-light);
+    box-shadow: var(--m4-glow);
+  }
+
+  /* Sparkline container */
+  .sparkline {
+    width: 100%;
+    height: 40px;
+  }
+
+  /* Bento grid */
+  .bento-grid {
+    display: grid;
+    gap: var(--m4-gap);
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+
+  .bento-grid-2 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .bento-grid-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--m4-border);
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--m4-accent-dark);
+  }
+}
+
+@layer components {
+  /* GlassCard component */
+  .glass-card {
+    @apply bg-[var(--m4-surface)] border border-[var(--m4-border)] rounded-[var(--m4-radius)] p-[var(--m4-padding)] backdrop-blur-[var(--m4-blur)] shadow-[var(--m4-shadow)] transition-all duration-[var(--m4-transition)];
+  }
+
+  .glass-card:hover {
+    @apply border-[var(--m4-border-hover)] shadow-[var(--m4-shadow),var(--m4-glow)];
+  }
+
+  /* MetricCard component */
+  .metric-card {
+    @apply glass-card flex flex-col gap-2;
+  }
+
+  .metric-card .metric-value {
+    @apply text-3xl font-bold text-[var(--m4-text)];
+  }
+
+  .metric-card .metric-label {
+    @apply text-sm text-[var(--m4-text-dim)];
+  }
+
+  .metric-card .metric-change {
+    @apply text-xs font-medium;
+  }
+
+  .metric-card .metric-change.positive {
+    @apply text-[var(--m4-success)];
+  }
+
+  .metric-card .metric-change.negative {
+    @apply text-[var(--m4-error)];
+  }
+
+  /* StatusBadge component */
+  .status-badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .status-badge.active {
+    @apply bg-[var(--m4-success)]/20 text-[var(--m4-success)];
+  }
+
+  .status-badge.idle {
+    @apply bg-[var(--m4-warning)]/20 text-[var(--m4-warning)];
+  }
+
+  .status-badge.error {
+    @apply bg-[var(--m4-error)]/20 text-[var(--m4-error)];
+  }
+
+  /* ProgressBar component */
+  .progress-bar {
+    @apply w-full h-2 rounded-full bg-[var(--m4-surface-light)] overflow-hidden;
+  }
+
+  .progress-bar .fill {
+    @apply h-full rounded-full bg-gradient-to-r from-[var(--m4-accent-light)] via-[var(--m4-accent)] to-[var(--m4-accent-dark)] transition-all duration-300;
+  }
+
+  /* GlassButton component */
+  .glass-button {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2 rounded-[var(--m4-radius-sm)] border border-[var(--m4-border)] bg-[var(--m4-surface)] text-[var(--m4-text)] text-sm font-medium transition-all duration-[var(--m4-transition)] hover:border-[var(--m4-border-hover)] hover:bg-[var(--m4-surface-light)];
+  }
+
+  /* GlassInput component */
+  .glass-input {
+    @apply w-full px-4 py-2 rounded-[var(--m4-radius-sm)] border border-[var(--m4-border)] bg-[var(--m4-surface)] text-[var(--m4-text)] text-sm focus:outline-none focus:border-[var(--m4-accent)] focus:ring-1 focus:ring-[var(--m4-accent)]/30 transition-all duration-[var(--m4-transition)];
+  }
+
+  /* GlassToggle component */
+  .glass-toggle {
+    @apply relative inline-flex h-6 w-11 items-center rounded-full bg-[var(--m4-surface-light)] cursor-pointer transition-colors duration-[var(--m4-transition)];
+  }
+
+  .glass-toggle.active {
+    @apply bg-[var(--m4-accent)];
+  }
+
+  .glass-toggle .knob {
+    @apply absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform duration-[var(--m4-transition)];
+  }
+
+  .glass-toggle.active .knob {
+    @apply translate-x-5;
+  }
+
+  /* GlassSlider component */
+  .glass-slider {
+    @apply w-full h-2 rounded-full bg-[var(--m4-surface-light)] appearance-none cursor-pointer;
+  }
+
+  .glass-slider::-webkit-slider-thumb {
+    @apply w-4 h-4 rounded-full bg-[var(--m4-accent)] cursor-pointer;
+  }
+
+  /* GlassModal component */
+  .glass-modal-overlay {
+    @apply fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm;
+  }
+
+  .glass-modal {
+    @apply glass-card w-full max-w-lg max-h-[80vh] overflow-y-auto;
+  }
+
+  /* AccentPicker component */
+  .accent-picker {
+    @apply flex gap-2 flex-wrap;
+  }
+
+  .accent-picker .swatch {
+    @apply w-8 h-8 rounded-full cursor-pointer border-2 border-transparent transition-all duration-[var(--m4-transition)] hover:scale-110;
+  }
+
+  .accent-picker .swatch.active {
+    @apply border-white scale-110;
+  }
+
+  /* TaskbarPreview component */
+  .taskbar-preview {
+    @apply flex items-center gap-3 p-3 rounded-[var(--m4-radius-sm)] bg-[var(--m4-surface)] border border-[var(--m4-border)];
+  }
+
+  .taskbar-preview .taskbar-item {
+    @apply flex items-center gap-2 text-xs text-[var(--m4-text-dim)];
+  }
+
+  .taskbar-preview .taskbar-item .dot {
+    @apply w-2 h-2 rounded-full;
+  }
+}
