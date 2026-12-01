@@ -81,19 +81,6 @@ fn glass_border(dark: bool) -> egui::Color32 {
     }
 }
 
-fn glass_shadow(dark: bool) -> egui::epaint::Shadow {
-    egui::epaint::Shadow {
-        offset: [0, 2],
-        blur: 12u8,
-        spread: 0u8,
-        color: if dark {
-            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 60)
-        } else {
-            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 15)
-        },
-    }
-}
-
 fn card_frame(dark: bool, accent: [u8; 3], surface_opacity: f32, glass_intensity: f32) -> egui::Frame {
     card_frame_with_settings(dark, accent, surface_opacity, glass_intensity)
 }
@@ -116,7 +103,7 @@ fn card_frame_with_settings(dark: bool, accent: [u8; 3], surface_opacity: f32, g
         .stroke(egui::Stroke::new(1.0_f32, border))
         .corner_radius(egui::CornerRadius::same(18))
         .inner_margin(egui::Margin::same(22))
-        .shadow(glass_shadow(dark))
+        // shadow removed — Native Blur will handle blur on GPU
 }
 
 fn dim_color(dark: bool) -> egui::Color32 {
