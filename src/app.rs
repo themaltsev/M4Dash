@@ -60,13 +60,58 @@ const STATUS_OK: egui::Color32 = egui::Color32::from_rgb(50, 199, 107);
 const STATUS_WARN: egui::Color32 = egui::Color32::from_rgb(255, 176, 32);
 const STATUS_ERR: egui::Color32 = egui::Color32::from_rgb(255, 82, 82);
 
+// Theme Engine — centralized color management (future: dynamic switching)
+#[derive(Clone, Copy)]
+pub struct Theme {
+    pub dark: bool,
+    pub accent: [u8; 3],
+    pub surface_opacity: f32,
+    pub glass_intensity: f32,
+}
+
+impl Theme {
+    pub fn from_settings(s: &Settings) -> Self {
+        Self {
+            dark: s.theme_mode == ThemeMode::Dark,
+            accent: s.accent_color,
+            surface_opacity: s.surface_opacity,
+            glass_intensity: s.glass_intensity,
+        }
+    }
+    pub fn accent(&self) -> egui::Color32 {
+        egui::Color32::from_rgb(self.accent[0], self.accent[1], self.accent[2])
+    }
+    pub fn accent_dim(&self) -> egui::Color32 {
+        let a = self.accent;
+        let alpha = if self.dark { 38u8 } else { 30u8 };
+        egui::Color32::from_rgba_unmultiplied(a[0], a[1], a[2], alpha)
+    }
+    pub fn glass_fill(&self) -> egui::Color32 {
+        let glass_alpha = (255.0 - (1.0 - self.surface_opacity) * 255.0 * self.glass_intensity) as u8;
+        if self.dark {
+            egui::Color32::from_rgba_unmultiplied(28, 28, 35, glass_alpha.min(255))
+        } else {
+            egui::Color32::from_rgba_unmultiplied(255, 255, 255, glass_alpha.min(255))
+        }
+    }
+    pub fn glass_border(&self) -> egui::Color32 {
+        let border_alpha = (35.0 * self.glass_intensity) as u8;
+        if self.dark {
+            egui::Color32::from_rgba_unmultiplied(255, 255, 255, border_alpha.max(15))
+        } else {
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, (25.0 * self.glass_intensity).max(10.0) as u8)
+        }
+    }
+}
+
 // Accent color helpers — all take the current accent from Settings
 fn accent_color(accent: [u8; 3], dark: bool) -> egui::Color32 {
     egui::Color32::from_rgb(accent[0], accent[1], accent[2])
 }
 
 fn accent_dim(accent: [u8; 3], dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgba_unmultiplied(accent[0], accent[1], accent[2], if dark { 38 } else { 30 })
+    let alpha = if dark { 38u8 } else { 30u8 };
+    egui::Color32::from_rgba_unmultiplied(accent[0], accent[1], accent[2], alpha)
 }
 
 fn glass_fill(dark: bool) -> egui::Color32 {
