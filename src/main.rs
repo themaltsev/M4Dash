@@ -105,7 +105,8 @@ fn main() -> Result<()> {
             .with_active(!launch_in_background)
             .with_inner_size([900.0, 640.0])
             .with_min_inner_size([760.0, 520.0])
-            .with_icon(std::sync::Arc::new(app::icon_data())),
+            .with_icon(std::sync::Arc::new(app::icon_data()))
+            .with_transparent(true),
         ..Default::default()
     };
     let result = eframe::run_native(

@@ -788,6 +788,11 @@ pub fn icon_data() -> egui::IconData {
 }
 
 impl eframe::App for MonitorApp {
+    fn clear_color(&self, _visuals: &egui::Visuals) -> [f32; 4] {
+        // Fully transparent for Acrylic/Mica backdrop.
+        // egui expects sRGB gamma-space 0-1 floats.
+        [0.0, 0.0, 0.0, 0.0]
+    }
     fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         use std::sync::atomic::Ordering;
         let language = self.settings.language;
@@ -938,11 +943,12 @@ impl eframe::App for MonitorApp {
         }
 
         let dark = self.settings.theme_mode.is_dark(self.system_theme_dark);
-        let panel_frame = egui::Frame::new().fill(if dark { DARK_BG } else { LIGHT_BG });
+        // Semi-transparent panels for Acrylic backdrop
+        let panel_frame = egui::Frame::new().fill(if dark { DARK_BG.gamma_multiply(0.85) } else { LIGHT_BG.gamma_multiply(0.85) });
         egui::TopBottomPanel::top("header")
             .frame(
                 egui::Frame::new()
-                    .fill(if dark { DARK_BG } else { LIGHT_BG })
+                    .fill(if dark { DARK_BG.gamma_multiply(0.85) } else { LIGHT_BG.gamma_multiply(0.85) })
                     .inner_margin(egui::Margin::symmetric(24, 12)),
             )
             .show(ctx, |ui| {
@@ -1032,39 +1038,7 @@ impl eframe::App for MonitorApp {
                 });
             });
         egui::CentralPanel::default().frame(panel_frame).show(ctx, |ui| {
-            // Decorative background: subtle radial glow (static, no extra redraw)
-            let rect = ui.available_rect_before_wrap();
-            if dark {
-                // Soft amber glow top-right (very subtle, ~2.4% opacity)
-                let glow_center = egui::pos2(rect.right() - 100.0, rect.top() + 100.0);
-                let mut mesh = egui::Mesh::default();
-                mesh.colored_vertex(egui::pos2(rect.left(), rect.top()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
-                mesh.colored_vertex(glow_center, egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6));
-                mesh.colored_vertex(egui::pos2(rect.right(), rect.top()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
-                mesh.add_triangle(0, 1, 2);
-                ui.painter().add(mesh);
-                // Very subtle bottom-center glow
-                let bottom_glow = egui::pos2(rect.center().x, rect.bottom() - 80.0);
-                let mut mesh2 = egui::Mesh::default();
-                mesh2.colored_vertex(egui::pos2(rect.left(), rect.bottom()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
-                mesh2.colored_vertex(bottom_glow, egui::Color32::from_rgba_unmultiplied(255, 138, 0, 5));
-                mesh2.colored_vertex(egui::pos2(rect.right(), rect.bottom()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
-                mesh2.add_triangle(0, 1, 2);
-                ui.painter().add(mesh2);
-            } else {
-                // Light theme: subtle warm edge tint
-                let edge_alpha = 8u8;
-                ui.painter().rect_filled(
-                    egui::Rect::from_min_size(rect.min, egui::vec2(40.0, rect.height())),
-                    egui::CornerRadius::same(0),
-                    egui::Color32::from_rgba_unmultiplied(255, 180, 84, edge_alpha),
-                );
-                ui.painter().rect_filled(
-                    egui::Rect::from_min_size(egui::pos2(rect.right() - 40.0, rect.top()), egui::vec2(40.0, rect.height())),
-                    egui::CornerRadius::same(0),
-                    egui::Color32::from_rgba_unmultiplied(255, 180, 84, edge_alpha),
-                );
-            }
+            // No decorative background — Acrylic/Mica backdrop handles the visual effect.
             egui::ScrollArea::vertical().show(ui, |ui| {
                 ui.add_space(6.0);
                 match self.tab {
@@ -1126,8 +1100,10 @@ fn m4_visuals(dark: bool, accent: [u8; 3]) -> egui::Visuals {
     } else {
         (LIGHT_BG, LIGHT_CARD, LIGHT_BORDER, LIGHT_TEXT, LIGHT_TEXT_DIM)
     };
-    visuals.window_fill = background;
-    visuals.panel_fill = background;
+    // For Acrylic: semi-transparent fills so backdrop shows through.
+    // Text/icons remain opaque via override_text_color.
+    visuals.window_fill = background.gamma_multiply(0.85);
+    visuals.panel_fill = background.gamma_multiply(0.85);
     visuals.window_stroke = egui::Stroke::new(1.0_f32, border);
     visuals.override_text_color = Some(foreground);
     visuals.extreme_bg_color = control;
@@ -1217,10 +1193,12 @@ fn apply_backdrop(hwnd: windows::Win32::Foundation::HWND, backdrop: crate::confi
     use windows::{
         core::PCWSTR,
         Win32::Graphics::Dwm::{
-            DwmSetWindowAttribute, DWMWA_SYSTEMBACKDROP_TYPE,
+            DwmExtendFrameIntoClientArea, DwmGetWindowAttribute, DwmSetWindowAttribute,
+            DWMWA_EXTENDED_FRAME_BOUNDS, DWMWA_SYSTEMBACKDROP_TYPE,
             DWMSBT_AUTO, DWMSBT_MAINWINDOW, DWMSBT_NONE, DWMSBT_TABBEDWINDOW, DWMSBT_TRANSIENTWINDOW,
         },
         Win32::UI::WindowsAndMessaging::FindWindowW,
+        Win32::UI::Controls::MARGINS,
     };
 
     // If we already have an HWND, use it; otherwise find by title.
@@ -1244,13 +1222,36 @@ fn apply_backdrop(hwnd: windows::Win32::Foundation::HWND, backdrop: crate::confi
     };
 
     unsafe {
+        // Apply backdrop type
         let result = DwmSetWindowAttribute(
             target_hwnd,
             DWMWA_SYSTEMBACKDROP_TYPE,
             (&backdrop_type as *const i32).cast(),
             std::mem::size_of::<i32>() as u32,
         );
-        result.is_ok()
+        if result.is_err() {
+            return false;
+        }
+
+        // Verify the value was applied
+        let mut current_backdrop: i32 = 0;
+        let verify = DwmGetWindowAttribute(
+            target_hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            (&mut current_backdrop as *mut i32).cast(),
+            std::mem::size_of::<i32>() as u32,
+        );
+        if verify.is_err() || current_backdrop != backdrop_type {
+            // Backdrop not supported (e.g. Windows 10 without updates)
+            // Fall back to semi-transparent window fill handled by egui.
+            return false;
+        }
+
+        // Extend frame into client area for titlebar blending
+        let margins = MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 };
+        let _ = DwmExtendFrameIntoClientArea(target_hwnd, &margins);
+
+        true
     }
 }
 
