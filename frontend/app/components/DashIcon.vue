@@ -26,6 +26,10 @@ const paths: Record<string, string> = {
   refresh: "M20 8a8 8 0 1 0 0 8 M20 3v5h-5",
   clock: "M12 3a9 9 0 1 0 .01 0 M12 7v5l3 2",
   check: "M5 12l4 4L19 6",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3 M5 5l2 2 M17 17l2 2 M19 5l-2 2 M7 17l-2 2",
+  moon: "M20 15a8 8 0 1 1-11-11 7 7 0 0 0 11 11z",
+  volume: "M3 9h4l5-4v14l-5-4H3z M15 9a4 4 0 0 1 0 6 M18 6a8 8 0 0 1 0 12",
+  "volume-off": "M3 9h4l5-4v14l-5-4H3z M16 9l6 6 M22 9l-6 6",
 };
 </script>
 <template>

@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
-import { clamp, onAccent, validHex } from "~/utils/model";
+import { clamp, onAccent, validHex, presets } from "~/utils/model";
 const d = useDash(),
   route = useRoute();
 // The public /m4dash/ deployment is a synthetic preview, not a Rust client.
 const baseURL = useRuntimeConfig().app.baseURL;
 const hostedDemo = baseURL === "/m4dash/";
+const sounds = useUiSounds();
+let removeSounds: (() => void) | undefined;
 const prefersDark = ref(true);
 let media: MediaQueryList | undefined,
   stream: EventSource | undefined,
@@ -38,6 +40,13 @@ const themeVars = computed(() => {
     "--glow": glow,
   };
 });
+function toggleTheme() {
+  d.settings.value.theme = dark.value ? "light" : "dark";
+}
+function cycleAccent() {
+  const index = presets.findIndex((p) => p.hex.toUpperCase() === d.settings.value.accent.toUpperCase());
+  d.settings.value.accent = presets[(index + 1) % presets.length]!.hex;
+}
 const links = [
   { to: "/", label: "Датчики", short: "", icon: "activity" },
   { to: "/layout", label: "Расположение", short: "Макет", icon: "layout" },
@@ -88,6 +97,7 @@ async function connect() {
   }
 }
 onMounted(() => {
+  removeSounds = sounds.install();
   media = matchMedia("(prefers-color-scheme: dark)");
   updateMedia();
   media.addEventListener("change", updateMedia);
@@ -116,6 +126,7 @@ onMounted(() => {
   }
 });
 onBeforeUnmount(() => {
+  removeSounds?.();
   stopped = true;
   media?.removeEventListener("change", updateMedia);
   stream?.close();
@@ -130,7 +141,7 @@ onBeforeUnmount(() => {
     :data-theme="dark ? 'dark' : 'light'"
     :style="themeVars"
   >
-    <header class="header glass">
+    <header class="header glass liquid-header">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />
         <div>
@@ -150,6 +161,11 @@ onBeforeUnmount(() => {
           ><DashIcon :name="link.icon" /><span class="nav-label" :class="{ 'has-short': link.short }">{{ link.label }}</span><span v-if="link.short" class="nav-short">{{ link.short }}</span></NuxtLink
         >
       </nav>
+      <div class="header-tools">
+        <button type="button" class="header-action" data-sound="theme" :disabled="!d.canEdit.value" :aria-label="dark ? 'Светлая тема' : 'Тёмная тема'" :title="dark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme"><DashIcon :name="dark ? 'sun' : 'moon'" /></button>
+        <button type="button" class="header-action accent-action" data-sound="accent" :disabled="!d.canEdit.value" aria-label="Сменить акцент" title="Сменить акцент" @click="cycleAccent"><DashIcon name="palette" /></button>
+        <button type="button" class="header-action" data-sound="none" :aria-pressed="sounds.enabled.value" :aria-label="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" :title="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" @click="sounds.setEnabled(!sounds.enabled.value)"><DashIcon :name="sounds.enabled.value ? 'volume' : 'volume-off'" /></button>
+      </div>
       <div class="head-status">
         <span class="state" :class="d.connection.value"
           ><i />{{
@@ -181,21 +197,9 @@ onBeforeUnmount(() => {
           {{ d.error.value }}</span
         ><a :href="`${baseURL}?demo=1`">Открыть демо</a>
       </div>
-      <div v-else-if="d.error.value" role="alert" class="banner warning">
-        {{ d.error.value }}
-      </div>
-      <div v-if="d.notice.value" class="banner notice" role="status">
-        {{ d.notice.value
-        }}<button
-          class="icon-button"
-          aria-label="Закрыть"
-          @click="d.notice.value = ''"
-        >
-          ×
-        </button>
-      </div>
       <NuxtPage />
     </main>
+    <CPush />
     <footer class="footer">
       <span>M4 DESIGN SYSTEM <b> / </b> OBSIDIAN GLASS</span
       ><span
@@ -222,12 +226,14 @@ onBeforeUnmount(() => {
         <button
           class="button secondary"
           :disabled="d.pending.value"
+          data-sound="none"
           @click="d.reset"
         >
           Отменить</button
         ><button
           class="button primary"
           :disabled="!d.canEdit.value || d.pending.value"
+          data-sound="none"
           @click="d.save"
         >
           {{ d.pending.value ? "Сохранение…" : "Сохранить" }}

@@ -3,6 +3,7 @@ import { move } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
 const drag = ref(-1);
+const sounds = useUiSounds();
 const options = computed(() => [
   { id: "", label: "Не выбрано" },
   ...(d.status.value?.metric_options ?? []).filter(
@@ -22,7 +23,7 @@ function reorder(from: number, to: number) {
   if (d.canEdit.value) c.value.groups = move(c.value.groups, from, to);
 }
 function drop(i: number) {
-  if (drag.value >= 0) reorder(drag.value, i);
+  if (drag.value >= 0 && drag.value !== i && d.canEdit.value) { reorder(drag.value, i); sounds.play("toggle"); }
   drag.value = -1;
 }
 </script>

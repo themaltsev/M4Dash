@@ -2,6 +2,8 @@
 import { appearance, presets, validHex } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
+const sounds = useUiSounds();
+const cPush = useCPush();
 const hex = ref(c.value.accent);
 watch(
   () => c.value.accent,
@@ -149,6 +151,7 @@ const fonts = [
               :key="t.id"
               :aria-pressed="c.theme === t.id"
               :class="{ selected: c.theme === t.id }"
+              data-sound="theme"
               @click="c.theme = t.id"
             >
               {{ t.label }}
@@ -166,6 +169,7 @@ const fonts = [
               :aria-pressed="c.accent.toUpperCase() === p.hex"
               :class="{ chosen: c.accent.toUpperCase() === p.hex }"
               :style="{ background: p.hex }"
+              data-sound="accent"
               @click="c.accent = p.hex"
             /></div></SettingRow
         ><SettingRow label="Свой цвет"
@@ -244,6 +248,17 @@ const fonts = [
         </div>
       </div></GlassCard
     >
+    <GlassCard class="span-12" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
+      <SettingRow label="Звуковые эффекты" description="Нажатия, переключатели, настройки и уведомления">
+        <GlassToggle data-sound="none" :model-value="sounds.enabled.value" label="Звуковые эффекты" @update:model-value="sounds.setEnabled" />
+      </SettingRow>
+      <SettingRow label="Громкость">
+        <div class="range-control"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
+      </SettingRow>
+      <SettingRow label="Проверка звука и cPush">
+        <button type="button" class="button secondary" data-sound="none" @click="cPush.show({ title: 'M4Dash', text: 'Звуки и уведомления работают.', tone: 'success' })">Проверить</button>
+      </SettingRow>
+    </GlassCard>
     <GlassCard class="span-12" title="Обновления" icon="refresh"
       ><div class="update-row">
         <div>

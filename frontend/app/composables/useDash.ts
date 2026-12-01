@@ -22,6 +22,8 @@ export function useDash() {
   );
   const error = useState("dash-error", () => "");
   const notice = useState("dash-notice", () => "");
+  const cPush = useCPush();
+  const soundsForReset = useUiSounds();
   const pending = useState("dash-pending", () => false);
   const ready = useState("dash-ready", () => false);
   const demo = useState("dash-demo", () => false);
@@ -120,6 +122,7 @@ export function useDash() {
       if (demo.value) {
         saved.value = clone(settings.value);
         notice.value = "Демо: изменения сохранены в памяти страницы";
+        cPush.show({ title: "Настройки сохранены", text: "Демо · изменения сохранены в памяти страницы.", tone: "success" });
         return;
       }
       const outgoing = clone(settings.value);
@@ -148,8 +151,10 @@ export function useDash() {
       saved.value = clone(result.settings);
       revision.value = result.revision;
       notice.value = "Настройки сохранены и применены";
+      cPush.show({ title: "Настройки сохранены", text: "Изменения применены.", tone: "success" });
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
+      cPush.show({ title: "Не удалось сохранить", text: error.value, tone: "error" });
     } finally {
       pending.value = false;
     }
@@ -157,6 +162,8 @@ export function useDash() {
   function reset() {
     settings.value = clone(saved.value);
     notice.value = "Изменения отменены";
+    cPush.show({ title: "Изменения отменены", text: "Восстановлены сохранённые настройки.", tone: "none" });
+    soundsForReset.play("toggle");
   }
   async function checkUpdates() {
     if (!canEdit.value || demo.value || !status.value?.capabilities.updates)
@@ -167,8 +174,10 @@ export function useDash() {
         body: "{}",
       });
       notice.value = r.message;
+      cPush.show({ title: "Проверка обновлений", text: r.message, tone: "success" });
     } catch (e) {
       error.value = String(e);
+      cPush.show({ title: "Ошибка проверки обновлений", text: error.value, tone: "error" });
     }
   }
   return {
