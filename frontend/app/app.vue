@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
-import { clamp, onAccent, validHex, presets } from "~/utils/model";
+import { clamp, onAccent, validHex, presets, accentLogoFilter } from "~/utils/model";
 const d = useDash(),
   route = useRoute();
 // The public /m4dash/ deployment is a synthetic preview, not a Rust client.
@@ -32,6 +32,7 @@ const themeVars = computed(() => {
   return {
     "--accent": accent,
     "--accent-rgb": rgb,
+    "--logo-tint": accentLogoFilter(accent),
     "--glow-top": glow * 0.08,
     "--glow-side": glow * 0.04,
     "--on-accent": onAccent(accent),

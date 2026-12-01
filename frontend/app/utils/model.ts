@@ -189,6 +189,17 @@ export function clamp(v: number, min: number, max: number) {
 export function validHex(v: string) {
   return /^#[0-9a-f]{6}$/i.test(v);
 }
+// Adapt the warm metallic logo to the selected accent without altering its bitmap.
+export function accentLogoFilter(hex: string) {
+  const color = validHex(hex) ? hex : "#FF8A00";
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255);
+  const hi = Math.max(r!, g!, b!), lo = Math.min(r!, g!, b!), delta = hi - lo;
+  if (delta === 0) return "grayscale(1)";
+  const hue = 60 * (hi === r ? ((g! - b!) / delta + 6) % 6 : hi === g ? (b! - r!) / delta + 2 : (r! - g!) / delta + 4);
+  const shift = Math.round((hue - 60 * 138 / 255) * 100) / 100;
+  const saturation = Math.round(delta / hi * 1000) / 1000;
+  return `hue-rotate(${shift}deg) saturate(${saturation})`;
+}
 export function onAccent(hex: string) {
   const [r, g, b] = [1, 3, 5]
     .map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
