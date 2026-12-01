@@ -36,17 +36,20 @@
 - Добавлены единицы MiB/s или Mb/s для суммарной сети и каждого диска; сетевые интерфейсы влияют на сумму только через чекбоксы, переименование интерфейсов убрано.
 - Версия 0.1.15 в работе: кнопка импорта TTF/OTF в локальную папку `fonts` Portable, сохранение семейства/пути в `settings.json`, приватная регистрация только внутри процесса.
 - В 0.1.16 выполняются правки из последних замечаний: 3 заданные группы taskbar, CPU в одну строку, скрывать выключенные элементы из порядка, удалить вкладку «Единицы», single-instance и runtime-диагностика CPU/RAM.
-- **2026-12-01: Исправления по ревью (9 пунктов):**
+- **2026-12-01: Исправления по ревью (9 пунктов) + Native Blur + v0.1.56:**
   - accent_color helpers подключены к Settings.accent_color (все вызовы обновлены).
   - card_frame передаёт актуальные surface_opacity / glass_intensity.
   - Schema migration: `s.schema_version = 2` → `if s.schema_version < 3 { s.schema_version = 3; ... }` — пользовательские schema 2 не сбрасываются.
-  - `ctx_total` — константа `DEFAULT_CTX_TOTAL = 190464` (Qwen3.8-35B-A3B-Q4_K_M), документирована.
+  - `ctx_total` — из API (RustingStrata возвращает `ctx` как ёмкость); fallback `DEFAULT_CTX_TOTAL = 190464`.
   - Prefill TPS: `(prompt_tokens - cached_tokens) * 1000 / prefill_ms` (некешированные токены).
-  - `recent[]` TPS помечены «(last req)» в UI — не live-метрики.
+  - `recent[]` TPS помечены «(last req)» в UI и taskbar — не live-метрики.
   - Strata API: конфиг `18082` (Ubuntu), HOME-PC RustingStrata — не путать.
   - Sparkline fill: убраны треугольные артефакты (intermediate bottom points).
-  - Убран `glass_shadow` (треугольники по углам карточек); Native Blur будет на GPU.
+  - Убран `glass_shadow` (треугольники по углам карточек).
   - Theme Engine: `Theme` struct с методами `accent()`, `accent_dim()`, `glass_fill()`, `glass_border()`.
+  - **Native Blur (Desktop Acrylic):** `BackdropType` enum (Auto/Glass/Acrylic/Mica/Solid), `apply_backdrop()` через `DwmSetWindowAttribute` + `DWMWA_SYSTEMBACKDROP_TYPE`, UI-селектор в General page.
+  - **v0.1.56:** собран EXE (6.6 МБ), переустановлен на HOME-PC (`C:\Users\user\Desktop\HOST\M4Dash-test\M4Dash.exe`).
+  - GitHub push: требует авторизации (SSH-ключ защищён паролем, gh token невалиден).
 
 ## Реализовано в Portable v0.1.6
 
