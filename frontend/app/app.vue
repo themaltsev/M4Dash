@@ -39,10 +39,10 @@ const themeVars = computed(() => {
   };
 });
 const links = [
-  { to: "/", label: "Датчики", icon: "activity" },
-  { to: "/layout", label: "Расположение", icon: "layout" },
-  { to: "/llm", label: "LLM", icon: "brain" },
-  { to: "/settings", label: "Общие", icon: "settings" },
+  { to: "/", label: "Датчики", short: "", icon: "activity" },
+  { to: "/layout", label: "Расположение", short: "Макет", icon: "layout" },
+  { to: "/llm", label: "LLM", short: "", icon: "brain" },
+  { to: "/settings", label: "Общие", short: "", icon: "settings" },
 ];
 function schedule() {
   if (stopped || d.demo.value || retry) return;
@@ -145,7 +145,9 @@ onBeforeUnmount(() => {
           :to="{ path: link.to, query: d.demo.value ? { demo: '1' } : {} }"
           :class="{ active: route.path === link.to }"
           :aria-current="route.path === link.to ? 'page' : undefined"
-          ><DashIcon :name="link.icon" /><span>{{ link.label }}</span></NuxtLink
+          :aria-label="link.label"
+          :title="link.label"
+          ><DashIcon :name="link.icon" /><span class="nav-label" :class="{ 'has-short': link.short }">{{ link.label }}</span><span v-if="link.short" class="nav-short">{{ link.short }}</span></NuxtLink
         >
       </nav>
       <div class="head-status">
