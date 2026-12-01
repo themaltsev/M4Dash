@@ -127,7 +127,7 @@ export function demoSnapshot(t = 0): Snapshot {
       decode_last_tps: 48.9,
       progress_pct: null,
       context_used: 34693,
-      context_total: 190464,
+      context_total: 160000,
       prompt_tokens: 34693,
       completion_tokens: 395,
       cached_tokens: 34021,

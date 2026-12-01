@@ -3,6 +3,9 @@ import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
 import { clamp, onAccent, validHex } from "~/utils/model";
 const d = useDash(),
   route = useRoute();
+// The public /m4dash/ deployment is a synthetic preview, not a Rust client.
+const baseURL = useRuntimeConfig().app.baseURL;
+const hostedDemo = baseURL === "/m4dash/";
 const prefersDark = ref(true);
 let media: MediaQueryList | undefined,
   stream: EventSource | undefined,
@@ -22,12 +25,17 @@ const dark = computed(
 const themeVars = computed(() => {
   const s = d.settings.value;
   const accent = validHex(s.accent) ? s.accent : "#FF8A00";
+  const rgb = [1, 3, 5].map((offset) => parseInt(accent.slice(offset, offset + 2), 16)).join(",");
+  const glow = clamp(s.glow, 0, 1);
   return {
     "--accent": accent,
+    "--accent-rgb": rgb,
+    "--glow-top": glow * 0.08,
+    "--glow-side": glow * 0.04,
     "--on-accent": onAccent(accent),
     "--opacity": clamp(s.opacity, 0.55, 1),
     "--blur": `${clamp(s.blur, 0, 32)}px`,
-    "--glow": clamp(s.glow, 0, 1),
+    "--glow": glow,
   };
 });
 const links = [
@@ -83,7 +91,7 @@ onMounted(() => {
   media = matchMedia("(prefers-color-scheme: dark)");
   updateMedia();
   media.addEventListener("change", updateMedia);
-  d.demo.value = route.query.demo === "1";
+  d.demo.value = hostedDemo || route.query.demo === "1";
   if (d.demo.value) {
     d.status.value = demoStatus;
     d.settings.value = demoSettings();
@@ -122,7 +130,6 @@ onBeforeUnmount(() => {
     :data-theme="dark ? 'dark' : 'light'"
     :style="themeVars"
   >
-    <div class="ambient" aria-hidden="true"><i /><i /><i /></div>
     <header class="header glass">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />
@@ -160,7 +167,7 @@ onBeforeUnmount(() => {
       <div v-if="d.demo.value" class="banner demo-banner">
         <DashIcon name="info" /> Демонстрационный режим · синтетические
         показатели, настройки не отправляются в Rust.
-        <a href="/">Выйти из демо</a>
+        <a v-if="!hostedDemo" :href="baseURL">Выйти из демо</a>
       </div>
       <div v-else-if="d.connection.value !== 'live'" class="banner warning">
         <DashIcon name="info" /><span
@@ -170,7 +177,7 @@ onBeforeUnmount(() => {
               : "Агент недоступен. Последние данные, если есть, устарели."
           }}
           {{ d.error.value }}</span
-        ><a href="/?demo=1">Открыть демо</a>
+        ><a :href="`${baseURL}?demo=1`">Открыть демо</a>
       </div>
       <div v-else-if="d.error.value" role="alert" class="banner warning">
         {{ d.error.value }}

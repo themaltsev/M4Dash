@@ -21,7 +21,7 @@ const second = computed(() =>
     <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient :id="id" x1="0" y1="0" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--accent)" stop-opacity=".32" />
+          <stop offset="0%" stop-color="var(--accent)" stop-opacity=".18" />
           <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
         </linearGradient>
       </defs>
@@ -42,7 +42,7 @@ const second = computed(() =>
         :points="pts"
         fill="none"
         stroke="var(--accent)"
-        stroke-width="1.6"
+        stroke-width="1.8"
         stroke-linejoin="round"
         vector-effect="non-scaling-stroke"
       />
