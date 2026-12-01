@@ -362,7 +362,10 @@ impl Settings {
                             ThemeMode::System
                         };
                     }
-                    s.schema_version = 2;
+                    // Ensure schema_version is at least 2.
+                    if s.schema_version < 2 {
+                        s.schema_version = 2;
+                    }
                     // Migrate to schema 3: add accent_color, surface_opacity, glass_intensity.
                     if s.schema_version < 3 {
                         s.accent_color = [255, 138, 0];

@@ -60,25 +60,13 @@ const STATUS_OK: egui::Color32 = egui::Color32::from_rgb(50, 199, 107);
 const STATUS_WARN: egui::Color32 = egui::Color32::from_rgb(255, 176, 32);
 const STATUS_ERR: egui::Color32 = egui::Color32::from_rgb(255, 82, 82);
 
-// Accent color helpers
-fn accent_color(dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgb(255, 138, 0)
+// Accent color helpers — all take the current accent from Settings
+fn accent_color(accent: [u8; 3], dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgb(accent[0], accent[1], accent[2])
 }
 
-fn accent_color_light(dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgb(255, 180, 84)
-}
-
-fn accent_color_dark(dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgb(184, 91, 8)
-}
-
-fn accent_dim(dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgba_unmultiplied(255, 138, 0, if dark { 38 } else { 30 })
-}
-
-fn accent_dim_light(dark: bool) -> egui::Color32 {
-    egui::Color32::from_rgba_unmultiplied(255, 180, 84, if dark { 25 } else { 20 })
+fn accent_dim(accent: [u8; 3], dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(accent[0], accent[1], accent[2], if dark { 38 } else { 30 })
 }
 
 fn glass_fill(dark: bool) -> egui::Color32 {
@@ -106,8 +94,8 @@ fn glass_shadow(dark: bool) -> egui::epaint::Shadow {
     }
 }
 
-fn card_frame(dark: bool) -> egui::Frame {
-    card_frame_with_settings(dark, [255, 138, 0], 0.85, 0.5)
+fn card_frame(dark: bool, accent: [u8; 3], surface_opacity: f32, glass_intensity: f32) -> egui::Frame {
+    card_frame_with_settings(dark, accent, surface_opacity, glass_intensity)
 }
 
 fn card_frame_with_settings(dark: bool, accent: [u8; 3], surface_opacity: f32, glass_intensity: f32) -> egui::Frame {
@@ -155,15 +143,15 @@ fn accent_text(dark: bool) -> egui::Color32 {
     }
 }
 
-fn badge(ui: &mut egui::Ui, dark: bool, text: &str) {
+fn badge(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], text: &str) {
     egui::Frame::new()
-        .fill(accent_dim(dark))
+        .fill(accent_dim(accent, dark))
         .corner_radius(egui::CornerRadius::same(6))
         .inner_margin(egui::Margin::symmetric(8, 3))
         .show(ui, |ui| {
             ui.label(
                 egui::RichText::new(text)
-                    .color(accent_color(dark))
+                    .color(accent_color(accent, dark))
                     .size(12.0)
                     .strong(),
             );
@@ -213,6 +201,7 @@ fn sparkline(
     data: &VecDeque<f32>,
     height: f32,
     floor_max: f32,
+    accent: [u8; 3],
     dark: bool,
 ) {
     let width = ui.available_width();
@@ -242,11 +231,11 @@ fn sparkline(
     ui.painter().add(egui::Shape::Path(egui::epaint::PathShape {
         points: fill_points,
         closed: true,
-        fill: accent_color(dark).gamma_multiply(0.12),
+        fill: accent_color(accent, dark).gamma_multiply(0.12),
         stroke: egui::epaint::PathStroke::NONE,
     }));
     ui.painter()
-        .add(egui::Shape::line(points, egui::Stroke::new(1.2_f32, accent_color(dark))));
+        .add(egui::Shape::line(points, egui::Stroke::new(1.2_f32, accent_color(accent, dark))));
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -477,11 +466,11 @@ fn draw_icon(painter: &egui::Painter, rect: egui::Rect, kind: IconKind, color: e
     }
 }
 
-fn icon_box(ui: &mut egui::Ui, dark: bool, kind: IconKind) {
+fn icon_box(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], kind: IconKind) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::hover());
     ui.painter()
-        .rect_filled(rect, egui::CornerRadius::same(12), accent_dim(dark));
-    draw_icon(ui.painter(), rect, kind, accent_color(dark));
+        .rect_filled(rect, egui::CornerRadius::same(12), accent_dim(accent, dark));
+    draw_icon(ui.painter(), rect, kind, accent_color(accent, dark));
 }
 
 fn temp_badge(ui: &mut egui::Ui, dark: bool, text: String) {
@@ -978,7 +967,7 @@ impl eframe::App for MonitorApp {
                         let fill = if active {
                             ACCENT
                         } else if response.hovered() {
-                            accent_dim(dark)
+                            accent_dim(self.settings.accent_color, dark)
                         } else {
                             egui::Color32::TRANSPARENT
                         };
@@ -1072,14 +1061,14 @@ impl eframe::App for MonitorApp {
         if self.applied_titlebar_dark != Some(dark) && set_windows_titlebar_theme(dark) {
             self.applied_titlebar_dark = Some(dark);
         }
-        let visuals = m4_visuals(dark);
+        let visuals = m4_visuals(dark, self.settings.accent_color);
         if ctx.style().visuals != visuals {
             ctx.set_visuals(visuals);
         }
     }
 }
 
-fn m4_visuals(dark: bool) -> egui::Visuals {
+fn m4_visuals(dark: bool, accent: [u8; 3]) -> egui::Visuals {
     let mut visuals = if dark {
         egui::Visuals::dark()
     } else {
@@ -1101,8 +1090,8 @@ fn m4_visuals(dark: bool) -> egui::Visuals {
     } else {
         egui::Color32::from_rgb(247, 247, 249)
     };
-    visuals.hyperlink_color = ACCENT;
-    visuals.selection.bg_fill = ACCENT;
+    visuals.hyperlink_color = accent_color(accent, dark);
+    visuals.selection.bg_fill = accent_color(accent, dark);
     visuals.selection.stroke = egui::Stroke::new(1.0_f32, foreground);
     visuals.widgets.noninteractive.bg_fill = background;
     visuals.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, border);
@@ -1110,14 +1099,14 @@ fn m4_visuals(dark: bool) -> egui::Visuals {
     visuals.widgets.inactive.bg_fill = control;
     visuals.widgets.inactive.bg_stroke = egui::Stroke::new(1.0_f32, border);
     visuals.widgets.inactive.fg_stroke.color = foreground;
-    visuals.widgets.hovered.bg_fill = accent_dim(dark);
-    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.hovered.bg_fill = accent_dim(accent, dark);
+    visuals.widgets.hovered.bg_stroke = egui::Stroke::new(1.0_f32, accent_color(accent, dark));
     visuals.widgets.hovered.fg_stroke.color = foreground;
-    visuals.widgets.active.bg_fill = accent_dim(dark);
-    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.active.bg_fill = accent_dim(accent, dark);
+    visuals.widgets.active.bg_stroke = egui::Stroke::new(1.0_f32, accent_color(accent, dark));
     visuals.widgets.active.fg_stroke.color = foreground;
     visuals.widgets.open.bg_fill = control;
-    visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, ACCENT);
+    visuals.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, accent_color(accent, dark));
     visuals.widgets.open.fg_stroke.color = foreground;
     let _ = dim;
     visuals
@@ -1367,7 +1356,7 @@ impl MonitorApp {
                 // SAFETY: tr() returns &'static str; the lifetime is valid for the entire program.
                 let badge_str: &'static str = unsafe { std::mem::transmute(text) };
                 let badge_str = crate::i18n::tr(language, badge_str);
-                badge(ui, dark, badge_str);
+                badge(ui, dark, self.settings.accent_color, badge_str);
             }
         });
     }
@@ -1430,6 +1419,9 @@ impl MonitorApp {
         ui: &mut egui::Ui,
         dark: bool,
         width: f32,
+        accent: [u8; 3],
+        surface_opacity: f32,
+        glass_intensity: f32,
         add: impl FnOnce(&mut MonitorApp, &mut egui::Ui),
     ) {
         let max_h = ui.available_height().min(520.0);
@@ -1437,7 +1429,7 @@ impl MonitorApp {
             egui::vec2(width, max_h),
             egui::Layout::default().with_cross_align(egui::Align::Center),
             |ui| {
-                card_frame(dark).show(ui, |ui| {
+                card_frame(dark, accent, surface_opacity, glass_intensity).show(ui, |ui| {
                     ui.set_min_width((width - 32.0).max(80.0));
                     add(self, ui);
                 });
@@ -1457,7 +1449,7 @@ impl MonitorApp {
     ) {
         ui.horizontal(|ui| {
             ui.checkbox(checked, "");
-            icon_box(ui, dark, icon);
+            icon_box(ui, dark, self.settings.accent_color, icon);
             ui.vertical(|ui| {
                 self.name_editor(ui, dark, key, fallback, 16.0);
             });
@@ -1475,7 +1467,10 @@ impl MonitorApp {
         let temp = x
             .cpu_temperature_c
             .map(|v| format!("{v:.0}°C"));
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Cpu, &mut show, "cpu", "CPU", temp);
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -1524,7 +1519,7 @@ impl MonitorApp {
             progress_bar_gradient(ui, dark, s.cpu_usage / 100.0, 8.0);
             ui.add_space(8.0);
             let history = app_history_clone(app, HistoryKind::Cpu);
-            sparkline(ui, &history, 36.0, 100.0, dark);
+            sparkline(ui, &history, 36.0, 100.0, accent, dark);
         });
         self.settings.show_cpu = show;
     }
@@ -1533,7 +1528,10 @@ impl MonitorApp {
         let language = self.settings.language;
         let mut show = self.settings.show_gpu;
         let temp = s.gpu_temp_c.map(|v| format!("{v}°C"));
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Gpu, &mut show, "gpu", "NVIDIA GPU", temp);
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -1568,7 +1566,7 @@ impl MonitorApp {
             progress_bar_gradient(ui, dark, load / 100.0, 8.0);
             ui.add_space(8.0);
             let history = app_history_clone(app, HistoryKind::Gpu);
-            sparkline(ui, &history, 36.0, 100.0, dark);
+            sparkline(ui, &history, 36.0, 100.0, accent, dark);
         });
         self.settings.show_gpu = show;
     }
@@ -1576,7 +1574,10 @@ impl MonitorApp {
     fn ram_card(&mut self, ui: &mut egui::Ui, s: &Snapshot, x: &ExtraSnapshot, dark: bool, width: f32) {
         let language = self.settings.language;
         let mut show = self.settings.show_ram;
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Ram, &mut show, "ram", "RAM", None);
             ui.add_space(10.0);
             let used = s.ram_used_bytes as f64 / 1073741824.0;
@@ -1624,7 +1625,10 @@ impl MonitorApp {
     fn motherboard_card(&mut self, ui: &mut egui::Ui, x: &ExtraSnapshot, dark: bool, width: f32) {
         let language = self.settings.language;
         let mut show = self.settings.show_motherboard;
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Board, &mut show, "motherboard", "MBR", None);
             ui.add_space(10.0);
             ui.label(
@@ -1651,7 +1655,7 @@ impl MonitorApp {
                         .copied()
                         .unwrap_or(false);
                     let label = format!("{} {:.0}°", sensor.name, sensor.value);
-                    let response = chip(ui, dark, &label, selected);
+                    let response = chip(ui, dark, accent, &label, selected);
                     if response.clicked() {
                         selected = !selected;
                     }
@@ -1672,9 +1676,12 @@ impl MonitorApp {
             .filter(|q| q.kind == "Fan")
             .cloned()
             .collect();
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             ui.horizontal(|ui| {
-                icon_box(ui, dark, IconKind::Fan);
+                icon_box(ui, dark, accent, IconKind::Fan);
                 ui.vertical(|ui| {
                     ui.label(egui::RichText::new(crate::i18n::tr(language, "Вентиляторы")).size(16.0).strong());
                 });
@@ -1722,7 +1729,10 @@ impl MonitorApp {
         let language = self.settings.language;
         let mut show = self.settings.show_disks;
         let disks = s.disks.clone();
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Disk, &mut show, "disks-title", "Диски", None);
             ui.label(
                 egui::RichText::new(crate::i18n::tr_format(
@@ -1807,7 +1817,10 @@ impl MonitorApp {
         let language = self.settings.language;
         let mut show = self.settings.show_network;
         let networks = s.networks.clone();
-        self.card_shell(ui, dark, width, |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, width, accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Network, &mut show, "network-title", "Сеть", None);
             ui.horizontal(|ui| {
                 ui.label(
@@ -1867,8 +1880,8 @@ impl MonitorApp {
             ui.add_space(6.0);
             let rx = app_history_clone(app, HistoryKind::NetRx);
             let tx = app_history_clone(app, HistoryKind::NetTx);
-            sparkline(ui, &rx, 24.0, 0.5, dark);
-            sparkline(ui, &tx, 24.0, 0.5, dark);
+            sparkline(ui, &rx, 24.0, 0.5, accent, dark);
+            sparkline(ui, &tx, 24.0, 0.5, accent, dark);
         });
         self.settings.show_network = show;
     }
@@ -1876,7 +1889,10 @@ impl MonitorApp {
     fn llm_card(&mut self, ui: &mut egui::Ui, l: &LlmSnapshot, dark: bool) {
         let language = self.settings.language;
         let mut show = self.settings.show_llm;
-        self.card_shell(ui, dark, ui.available_width(), |app, ui| {
+        let accent = self.settings.accent_color;
+        let surface_opacity = self.settings.surface_opacity;
+        let glass_intensity = self.settings.glass_intensity;
+        self.card_shell(ui, dark, ui.available_width(), accent, surface_opacity, glass_intensity, |app, ui| {
             app.card_header(ui, dark, IconKind::Llm, &mut show, "llm", "LLM", None);
             ui.add_space(10.0);
             ui.horizontal(|ui| {
@@ -1892,7 +1908,7 @@ impl MonitorApp {
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    phase_badge(ui, dark, l.phase, language);
+                    phase_badge(ui, dark, accent, l.phase, language);
                     if let Some(v) = l.speed_tps {
                         ui.label(
                             egui::RichText::new(format!("{v:.1} {}", crate::i18n::tr(language, "токен/с")))
@@ -1918,7 +1934,7 @@ impl MonitorApp {
             .size(13.0),
         );
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(crate::i18n::tr(language, "Пользовательские группы")).size(16.0).strong());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -2059,7 +2075,7 @@ impl MonitorApp {
             }
         });
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Порядок групп")).size(16.0).strong());
             ui.add_space(8.0);
             let mut items: Vec<(String, String, String)> = Vec::new();
@@ -2103,9 +2119,9 @@ impl MonitorApp {
         self.page_title(ui, dark, "LLM", None);
         ui.add_space(14.0);
         // Live status card: model, phase (Prefill/Decode/…), speed, tokens.
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.horizontal(|ui| {
-                icon_box(ui, dark, IconKind::Llm);
+                icon_box(ui, dark, self.settings.accent_color, IconKind::Llm);
                 ui.vertical(|ui| {
                     ui.label(
                         egui::RichText::new(
@@ -2127,7 +2143,7 @@ impl MonitorApp {
                     );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    phase_badge(ui, dark, l.phase, language);
+                    phase_badge(ui, dark, self.settings.accent_color, l.phase, language);
                     if l.server_available {
                         ui.label(
                             egui::RichText::new("●").color(egui::Color32::from_rgb(80, 200, 80)).size(10.0),
@@ -2269,10 +2285,10 @@ impl MonitorApp {
             }
             ui.add_space(10.0);
             let history = self.history.llm_tps.clone();
-            sparkline(ui, &history, 42.0, 1.0, dark);
+            sparkline(ui, &history, 42.0, 1.0, self.settings.accent_color, dark);
         });
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Настройки LLM")).size(16.0).strong());
             ui.add_space(10.0);
             egui::ComboBox::from_label(crate::i18n::tr(language, "Провайдер LLM"))
@@ -2331,7 +2347,7 @@ impl MonitorApp {
         let language = self.settings.language;
         self.page_title(ui, dark, "Общие настройки", None);
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Основные настройки")).size(16.0).strong());
             ui.add_space(10.0);
             egui::ComboBox::from_label(crate::i18n::tr(language, "Язык"))
@@ -2391,7 +2407,7 @@ impl MonitorApp {
             ));
         });
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Оформление")).size(16.0).strong());
             ui.label(
                 egui::RichText::new(crate::i18n::tr(
@@ -2450,7 +2466,7 @@ impl MonitorApp {
         });
         ui.add_space(14.0);
         // Accent color card
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Акцентный цвет")).size(16.0).strong());
             ui.add_space(8.0);
             ui.horizontal(|ui| {
@@ -2471,7 +2487,7 @@ impl MonitorApp {
                     ("Розовый", [236, 72, 153]),
                     ("Оранжевый", [249, 115, 22]),
                 ];
-                for (label, color) in presets {
+                for (_label, color) in presets {
                     let selected = self.settings.accent_color == color;
                     let resp = ui.add(
                         egui::Button::new("")
@@ -2612,7 +2628,7 @@ impl MonitorApp {
                             egui::vec2(60.0, 24.0),
                             egui::Sense::hover(),
                         );
-                        ui.painter().rect_filled(rect, egui::CornerRadius::same(6), accent_dim(dark));
+                        ui.painter().rect_filled(rect, egui::CornerRadius::same(6), accent_dim(self.settings.accent_color, dark));
                         ui.painter().rect_stroke(
                             rect, egui::CornerRadius::same(6),
                             egui::Stroke::new(1.0, preview_color),
@@ -2629,7 +2645,7 @@ impl MonitorApp {
                 });
         });
         ui.add_space(14.0);
-        card_frame(dark).show(ui, |ui| {
+        card_frame(dark, self.settings.accent_color, self.settings.surface_opacity, self.settings.glass_intensity).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Обновления")).size(16.0).strong());
             ui.add_space(8.0);
             ui.horizontal(|ui| {
@@ -2703,18 +2719,18 @@ fn app_history_clone(app: &MonitorApp, kind: HistoryKind) -> VecDeque<f32> {
     }
 }
 
-fn chip(ui: &mut egui::Ui, dark: bool, label: &str, selected: bool) -> egui::Response {
+fn chip(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], label: &str, selected: bool) -> egui::Response {
     let galley = ui.painter().layout_no_wrap(
         label.to_owned(),
         egui::FontId::proportional(12.0),
-        if selected { accent_color(dark) } else { dim_color(dark) },
+        if selected { accent_color(accent, dark) } else { dim_color(dark) },
     );
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(galley.size().x + 20.0, 28.0),
         egui::Sense::click(),
     );
     let fill = if selected {
-        accent_dim(dark)
+        accent_dim(accent, dark)
     } else if dark {
         egui::Color32::from_rgb(22, 23, 28)
     } else {
@@ -2725,25 +2741,25 @@ fn chip(ui: &mut egui::Ui, dark: bool, label: &str, selected: bool) -> egui::Res
         ui.painter().rect_stroke(
             rect,
             egui::CornerRadius::same(8),
-            egui::Stroke::new(1.0_f32, accent_color(dark)),
+            egui::Stroke::new(1.0_f32, accent_color(accent, dark)),
             egui::StrokeKind::Inside,
         );
     }
     ui.painter().galley(
         egui::pos2(rect.center().x - galley.size().x / 2.0, rect.center().y - galley.size().y / 2.0),
         galley,
-        if selected { accent_color(dark) } else { dim_color(dark) },
+        if selected { accent_color(accent, dark) } else { dim_color(dark) },
     );
     response
 }
 
-fn phase_badge(ui: &mut egui::Ui, dark: bool, phase: LlmPhase, language: crate::config::Language) {
+fn phase_badge(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], phase: LlmPhase, language: crate::config::Language) {
     let (text, color) = match phase {
-        LlmPhase::Pp => ("Prefill", accent_color(dark)),
-        LlmPhase::Tg => ("Decode", accent_color(dark)),
-        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), accent_color(dark)),
-        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), accent_color(dark)),
-        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), accent_color(dark)),
+        LlmPhase::Pp => ("Prefill", accent_color(accent, dark)),
+        LlmPhase::Tg => ("Decode", accent_color(accent, dark)),
+        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), accent_color(accent, dark)),
+        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), accent_color(accent, dark)),
+        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), accent_color(accent, dark)),
         LlmPhase::Idle => (crate::i18n::tr(language, "Ожидание"), dim_color(dark)),
         LlmPhase::Offline => (crate::i18n::tr(language, "LLM offline"), egui::Color32::LIGHT_RED),
         LlmPhase::NoModel => (

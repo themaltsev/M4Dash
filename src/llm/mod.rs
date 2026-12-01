@@ -213,6 +213,8 @@ struct RustingStrataRequest {
     model: String,
     completion_tokens: usize,
     decode_ms: f64,
+    prefill_ms: f64,
+    prompt_tokens: usize,
 }
 
 fn strata_snapshot_from_stats(
