@@ -41,7 +41,7 @@ const count = computed(
     <div class="hero-meta">
       <span class="pill"
         ><DashIcon name="monitor" :size="15" />
-        {{ d.status.value?.hostname ?? "—" }}</span
+        {{ d.status.value?.hostname ?? "—" }}{{ d.demo.value ? " · DEMO" : "" }}</span
       ><span class="pill">{{ count }} датчиков и устройств</span>
     </div>
   </div>
@@ -214,7 +214,7 @@ const count = computed(
       </div></GlassCard
     >
     <GlassCard
-      class="span-12"
+      class="span-12 llm-summary"
       title="Локальная LLM"
       icon="brain"
       art="llm"
@@ -229,7 +229,7 @@ const count = computed(
       /></template>
       <div class="llm-mini">
         <div>
-          <small>Сейчас</small
+          <DashIcon name="activity" :size="21" /><small>Сейчас</small
           ><strong>{{
             s.llm?.phase === "decode" || s.llm?.phase === "prefill"
               ? quantity(s.llm.speed_tps, "t/s", 1)
@@ -237,11 +237,11 @@ const count = computed(
           }}</strong>
         </div>
         <div>
-          <small>Последний Decode</small
+          <DashIcon name="clock" :size="21" /><small>Последний Decode</small
           ><strong>{{ quantity(s.llm?.decode_last_tps, "t/s", 1) }}</strong>
         </div>
         <div>
-          <small>Контекст</small
+          <DashIcon name="layers" :size="21" /><small>Контекст</small
           ><strong
             >{{ fmt(s.llm?.context_used) }} /
             {{ fmt(s.llm?.context_total) }}</strong

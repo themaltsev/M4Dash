@@ -17,7 +17,7 @@ const emit = defineEmits<{ toggle: [value: boolean] }>();
     :art="icon === 'cpu' || icon === 'gpu' ? icon : undefined"
     :subtitle="device?.name ?? 'Нет данных'"
     ><template #action
-      ><span v-if="finite(device?.temperature_c)" class="temperature">{{
+      ><span v-if="finite(device?.temperature_c)" class="temperature"><DashIcon name="thermometer" :size="14" />{{
         quantity(device?.temperature_c, "°C")
       }}</span
       ><GlassToggle

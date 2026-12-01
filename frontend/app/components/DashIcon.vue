@@ -2,6 +2,8 @@
 const props = defineProps<{ name: string; size?: number }>();
 const paths: Record<string, string> = {
   activity: "M3 12h4l3-7 4 14 3-7h4",
+  thermometer: "M10 14.5V5a2 2 0 0 1 4 0v9.5a4 4 0 1 1-4 0Z M12 10v7 M12 17h.01",
+  layers: "M12 3 3 8l9 5 9-5-9-5Z M3 12l9 5 9-5 M3 16l9 5 9-5",
   layout: "M3 4h18v16H3z M3 9h18 M9 9v11",
   brain:
     "M12 5c-4-5-10 1-7 5-4 4 0 9 4 7 0 4 6 4 6 0 4 2 8-3 4-7 3-4-3-10-7-5 M12 5v14 M5 10h3 M16 10h3",

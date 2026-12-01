@@ -1,10 +1,25 @@
 <script setup lang="ts">
-const props = defineProps<{ kind: "cpu" | "gpu" | "ram" | "board" | "fan" | "disk" | "network" | "llm" | "ribbon" }>();
+type ArtKind = "cpu" | "gpu" | "ram" | "board" | "fan" | "disk" | "network" | "llm" | "ribbon";
+const props = defineProps<{ kind: ArtKind }>();
 const base = useRuntimeConfig().app.baseURL.replace(/\/?$/, "/");
-const src = computed(() => base + "art/" + props.kind + ".svg");
+const files = computed(() => {
+  if (props.kind === "ribbon") return ["ribbon.svg"];
+  const names = [props.kind + ".webp", props.kind + ".png"];
+  if (props.kind === "board") names.push("motherboard.webp", "motherboard.png");
+  return [...names, props.kind + ".svg"];
+});
+const attempt = ref(0);
+const file = computed(() => files.value[attempt.value]);
+const src = computed(() => file.value ? base + "art/" + file.value : undefined);
+const raster = computed(() => !!file.value && !file.value.endsWith(".svg"));
+watch(() => props.kind, () => { attempt.value = 0; });
+function fallback(event: Event) {
+  if ((event.currentTarget as HTMLImageElement | null)?.getAttribute("src") !== src.value) return;
+  if (attempt.value < files.value.length) attempt.value++;
+}
 </script>
 <template>
-  <div class="hardware-art" :data-art="kind" aria-hidden="true">
-    <img :src="src" alt="" width="480" height="240" draggable="false" decoding="async" />
+  <div class="hardware-art" :data-art="kind" :data-raster="raster ? 'true' : 'false'" aria-hidden="true">
+    <img v-if="src" :key="src" :src="src" alt="" width="480" height="240" draggable="false" decoding="async" @error="fallback" />
   </div>
 </template>

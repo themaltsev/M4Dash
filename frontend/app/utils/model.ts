@@ -228,6 +228,18 @@ export function chartPoints(
     )
     .join(" ");
 }
+/** Bounded cubic segments through the actual samples, with no extra extrema. */
+export function smoothChartPath(points: string): string {
+  if (!points) return "";
+  const pairs = points.split(" ").map((p) => p.split(",").map(Number));
+  if (pairs.length < 2 || pairs.some((p) => p.length !== 2 || !p.every(Number.isFinite))) return "";
+  const first = pairs[0]!;
+  return pairs.slice(1).reduce((path, point, i) => {
+    const prev = pairs[i]!;
+    const mid = (prev[0]! + point[0]!) / 2;
+    return path + ` C${mid},${prev[1]} ${mid},${point[1]} ${point[0]},${point[1]}`;
+  }, `M${first[0]},${first[1]}`);
+}
 export function phaseLabel(p: Phase | undefined) {
   return (
     {
