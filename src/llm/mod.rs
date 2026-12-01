@@ -181,6 +181,10 @@ fn read_settings(settings: &Arc<RwLock<Settings>>) -> Settings {
     settings.read().map(|s| s.clone()).unwrap_or_default()
 }
 
+/// Default context window size per model (tokens).
+/// RustingStrata API does not return ctx_total; this is model-specific.
+const DEFAULT_CTX_TOTAL: u64 = 190464; // Qwen3.8-35B-A3B-Q4_K_M
+
 #[derive(Deserialize)]
 struct RustingStrataStats {
     model: Option<String>,
@@ -215,6 +219,7 @@ struct RustingStrataRequest {
     decode_ms: f64,
     prefill_ms: f64,
     prompt_tokens: usize,
+    cached_tokens: usize,
 }
 
 fn strata_snapshot_from_stats(
@@ -251,12 +256,14 @@ fn strata_snapshot_from_stats(
         *previous = None;
         None
     };
-    // Prefill TPS from the most recent request
+    // Prefill TPS: non-cached tokens processed during prefill phase
     let prefill_tps = stats
         .recent
         .last()
         .and_then(|r| {
-            (r.prefill_ms > 0.0).then_some(r.prompt_tokens as f32 * 1000.0 / r.prefill_ms.max(1.0) as f32)
+            let non_cached = r.prompt_tokens.saturating_sub(r.cached_tokens);
+            (r.prefill_ms > 0.0 && non_cached > 0)
+                .then_some(non_cached as f32 * 1000.0 / r.prefill_ms.max(1.0) as f32)
         })
         .filter(|v| v.is_finite() && *v > 0.0 && *v < 100000.0);
     // Decode TPS from the most recent request
@@ -293,7 +300,7 @@ fn strata_snapshot_from_stats(
         total_tokens: if total_tokens > 0 { Some(total_tokens) } else { None },
         cached_tokens: if stats.cached_tokens > 0 { Some(stats.cached_tokens as u64) } else { None },
         ctx_used: if stats.ctx > 0 { Some(stats.ctx as u64) } else { None },
-        ctx_total: Some(190464), // RustingStrata default context window
+        ctx_total: Some(DEFAULT_CTX_TOTAL),
         vram_used: if vram_used > 0 { Some(vram_used) } else { None },
         vram_total: if vram_total > 0 { Some(vram_total) } else { None },
         uptime_s: if stats.uptime_s > 0 { Some(stats.uptime_s) } else { None },

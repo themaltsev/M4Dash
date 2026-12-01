@@ -2221,6 +2221,7 @@ impl MonitorApp {
                 );
                 let pf = l.prefill_tps.map(|v| format!("{v:.1} t/s")).unwrap_or_else(|| "—".into());
                 ui.label(egui::RichText::new(pf).size(12.0));
+                ui.label(egui::RichText::new(" (last req)").size(9.0).color(muted_color(dark)));
                 ui.add_space(16.0);
                 ui.label(
                     egui::RichText::new(crate::i18n::tr(language, "Decode"))
@@ -2229,6 +2230,7 @@ impl MonitorApp {
                 );
                 let dg = l.decode_tps.map(|v| format!("{v:.1} t/s")).unwrap_or_else(|| "—".into());
                 ui.label(egui::RichText::new(dg).size(12.0));
+                ui.label(egui::RichText::new(" (last req)").size(9.0).color(muted_color(dark)));
                 ui.add_space(16.0);
                 ui.label(
                     egui::RichText::new(crate::i18n::tr(language, "Кэш"))
