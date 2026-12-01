@@ -91,6 +91,18 @@ pub enum ThemeMode {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum BackdropType {
+    #[default]
+    Auto,
+    None,
+    Glass,
+    Acrylic,
+    Mica,
+    Solid,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum LlmProvider {
     #[default]
     Automatic,
@@ -268,12 +280,13 @@ pub struct Settings {
     pub accent_color: [u8; 3],
     pub surface_opacity: f32,
     pub glass_intensity: f32,
+    pub backdrop_type: BackdropType,
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            schema_version: 2,
+            schema_version: 4,
             language: Language::default(),
             theme_mode: ThemeMode::System,
             legacy_dark_theme: None,
@@ -297,6 +310,7 @@ impl Default for Settings {
             network_speed_unit: SpeedUnit::default(),
             custom_fonts: BTreeMap::new(),
             custom_names: BTreeMap::new(),
+            backdrop_type: BackdropType::Auto,
             taskbar_order: Vec::new(),
             layout_groups: vec![
                 LayoutGroup {
@@ -372,6 +386,11 @@ impl Settings {
                         s.surface_opacity = 0.85;
                         s.glass_intensity = 0.5;
                         s.schema_version = 3;
+                    }
+                    // Migrate to schema 4: add backdrop_type.
+                    if s.schema_version < 4 {
+                        s.backdrop_type = BackdropType::Auto;
+                        s.schema_version = 4;
                     }
                     Ok(s)
                 }

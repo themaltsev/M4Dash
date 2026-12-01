@@ -9,6 +9,7 @@ dependencies = [
  "anyhow",
  "eframe",
  "nvml-wrapper",
+ "raw-window-handle",
  "regex",
  "reqwest",
  "serde",

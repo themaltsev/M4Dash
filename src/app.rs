@@ -4,6 +4,7 @@ use crate::{
     llm::{LlmPhase, LlmSnapshot},
 };
 use eframe::egui;
+use raw_window_handle::HasWindowHandle;
 use std::os::windows::ffi::OsStringExt;
 use std::{
     collections::VecDeque,
@@ -787,7 +788,7 @@ pub fn icon_data() -> egui::IconData {
 }
 
 impl eframe::App for MonitorApp {
-    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn update(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         use std::sync::atomic::Ordering;
         let language = self.settings.language;
         let previous_settings = self.settings.clone();
@@ -1093,6 +1094,20 @@ impl eframe::App for MonitorApp {
         if self.applied_titlebar_dark != Some(dark) && set_windows_titlebar_theme(dark) {
             self.applied_titlebar_dark = Some(dark);
         }
+        // Apply DWM backdrop (Acrylic/Mica/Glass) on Windows.
+        #[cfg(windows)]
+        {
+            use windows::Win32::Foundation::HWND;
+            if let Ok(handle) = frame.window_handle() {
+                // Safety: handle is valid while frame lives.
+                let raw = unsafe { handle.as_raw() };
+                if let raw_window_handle::RawWindowHandle::Win32(win32) = raw {
+                    let hwnd_ptr = win32.hwnd.get() as *mut core::ffi::c_void;
+                    let backdrop_hwnd = HWND(hwnd_ptr);
+                    let _ = apply_backdrop(backdrop_hwnd, self.settings.backdrop_type);
+                }
+            }
+        }
         let visuals = m4_visuals(dark, self.settings.accent_color);
         if ctx.style().visuals != visuals {
             ctx.set_visuals(visuals);
@@ -1194,6 +1209,49 @@ fn set_windows_titlebar_theme(dark: bool) -> bool {
         );
     }
     true
+}
+
+/// Apply DWM backdrop type to the M4Dash window.
+/// Returns true if the backdrop was applied successfully.
+fn apply_backdrop(hwnd: windows::Win32::Foundation::HWND, backdrop: crate::config::BackdropType) -> bool {
+    use windows::{
+        core::PCWSTR,
+        Win32::Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_SYSTEMBACKDROP_TYPE,
+            DWMSBT_AUTO, DWMSBT_MAINWINDOW, DWMSBT_NONE, DWMSBT_TABBEDWINDOW, DWMSBT_TRANSIENTWINDOW,
+        },
+        Win32::UI::WindowsAndMessaging::FindWindowW,
+    };
+
+    // If we already have an HWND, use it; otherwise find by title.
+    let target_hwnd = if hwnd.0.is_null() {
+        let title: Vec<u16> = "M4Dash\0".encode_utf16().collect();
+        match unsafe { FindWindowW(PCWSTR::null(), PCWSTR(title.as_ptr())) } {
+            Ok(h) => h,
+            Err(_) => return false,
+        }
+    } else {
+        hwnd
+    };
+
+    let backdrop_type = match backdrop {
+        crate::config::BackdropType::Auto => DWMSBT_AUTO.0,
+        crate::config::BackdropType::None => DWMSBT_NONE.0,
+        crate::config::BackdropType::Glass => DWMSBT_MAINWINDOW.0,
+        crate::config::BackdropType::Acrylic => DWMSBT_TRANSIENTWINDOW.0,
+        crate::config::BackdropType::Mica => DWMSBT_TABBEDWINDOW.0,
+        crate::config::BackdropType::Solid => DWMSBT_NONE.0,
+    };
+
+    unsafe {
+        let result = DwmSetWindowAttribute(
+            target_hwnd,
+            DWMWA_SYSTEMBACKDROP_TYPE,
+            (&backdrop_type as *const i32).cast(),
+            std::mem::size_of::<i32>() as u32,
+        );
+        result.is_ok()
+    }
 }
 
 fn wake_native_window() {
@@ -2413,6 +2471,35 @@ impl MonitorApp {
                         );
                     }
                 });
+            // Backdrop type (Windows only)
+            #[cfg(windows)]
+            {
+                egui::ComboBox::from_label(crate::i18n::tr(language, "Фон окна (Acrylic/Mica)"))
+                    .selected_text(match self.settings.backdrop_type {
+                        crate::config::BackdropType::Auto => "Авто",
+                        crate::config::BackdropType::None => "Без фона",
+                        crate::config::BackdropType::Glass => "Glass",
+                        crate::config::BackdropType::Acrylic => "Acrylic",
+                        crate::config::BackdropType::Mica => "Mica",
+                        crate::config::BackdropType::Solid => "Сплошной",
+                    })
+                    .show_ui(ui, |ui| {
+                        for (t, label) in [
+                            (crate::config::BackdropType::Auto, "Авто"),
+                            (crate::config::BackdropType::None, "Без фона"),
+                            (crate::config::BackdropType::Glass, "Glass"),
+                            (crate::config::BackdropType::Acrylic, "Acrylic"),
+                            (crate::config::BackdropType::Mica, "Mica"),
+                            (crate::config::BackdropType::Solid, "Сплошной"),
+                        ] {
+                            ui.selectable_value(
+                                &mut self.settings.backdrop_type,
+                                t,
+                                crate::i18n::tr(language, label),
+                            );
+                        }
+                    });
+            }
             egui::ComboBox::from_label(crate::i18n::tr(language, "Интервал обновления"))
                 .selected_text(format!("{} мс", self.settings.refresh_ms))
                 .show_ui(ui, |ui| {
