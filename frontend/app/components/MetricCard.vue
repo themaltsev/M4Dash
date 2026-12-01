@@ -14,6 +14,7 @@ const emit = defineEmits<{ toggle: [value: boolean] }>();
   <GlassCard
     :title="title"
     :icon="icon"
+    :art="icon === 'cpu' || icon === 'gpu' ? icon : undefined"
     :subtitle="device?.name ?? 'Нет данных'"
     ><template #action
       ><span v-if="finite(device?.temperature_c)" class="temperature">{{

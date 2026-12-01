@@ -59,6 +59,7 @@ const rows = computed(() =>
       class="span-12 llm-hero"
       title="Активная модель"
       icon="brain"
+      art="llm"
       :subtitle="
         [l?.provider, l?.device, l?.backend].filter(Boolean).join(' · ') ||
         'Нет подключения'

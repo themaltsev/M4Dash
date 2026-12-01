@@ -29,7 +29,7 @@ const count = computed(
 );
 </script>
 <template>
-  <div class="page-heading">
+  <div class="page-heading dashboard-heading">
     <div>
       <div class="eyebrow"><span /> SYSTEM OVERVIEW</div>
       <h1>Датчики <span class="accent-text">и оборудование</span></h1>
@@ -70,6 +70,7 @@ const count = computed(
       class="span-4"
       :title="title('ram', 'Оперативная память')"
       icon="ram"
+      art="ram"
       :subtitle="s.ram?.name ?? 'Нет данных'"
       ><template #action
         ><GlassToggle
@@ -95,6 +96,7 @@ const count = computed(
       class="span-4"
       :title="title('motherboard', 'Материнская плата')"
       icon="board"
+      art="board"
       :subtitle="s.motherboard?.name ?? 'Нет данных'"
       ><template #action
         ><GlassToggle
@@ -104,9 +106,9 @@ const count = computed(
           @update:model-value="setEnabled('motherboard', $event)"
       /></template>
       <div v-if="s.motherboard?.sensors.length" class="sensor-grid">
-        <div v-for="m in s.motherboard.sensors" :key="m.id" class="sensor-tile">
-          <span>{{ m.name }}</span
-          ><strong>{{ quantity(m.value, m.unit) }}</strong>
+        <div v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile">
+          <div class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></div>
+          <div><span>{{ m.name }}</span><strong>{{ quantity(m.value, m.unit) }}</strong></div>
         </div>
       </div>
       <div v-else class="empty">Датчики платы недоступны</div></GlassCard
@@ -115,6 +117,7 @@ const count = computed(
       class="span-4 fans-card"
       title="Вентиляторы"
       icon="fan"
+      art="fan"
       :subtitle="`${s.fans.length} обнаружено`"
       ><div v-if="s.fans.length" class="device-list fan-list">
         <div v-for="f in s.fans" :key="f.id" class="device-row">
@@ -138,6 +141,7 @@ const count = computed(
       class="span-6"
       title="Диски"
       icon="disk"
+      art="disk"
       :subtitle="`${s.disks.length} устройств`"
       ><div v-if="s.disks.length" class="device-list">
         <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row">
@@ -174,6 +178,7 @@ const count = computed(
       class="span-6"
       title="Сеть"
       icon="network"
+      art="network"
       :subtitle="`${s.networks.length} подключений`"
       ><div v-for="net in s.networks" :key="net.id" class="network-block">
         <div class="device-row">
@@ -212,9 +217,10 @@ const count = computed(
       class="span-12"
       title="Локальная LLM"
       icon="brain"
+      art="llm"
       :subtitle="s.llm?.model ?? 'Модель не обнаружена'"
       ><template #action
-        ><span class="pill">{{ phaseLabel(s.llm?.phase) }}</span
+        ><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
         ><GlassToggle
           :model-value="enabled('llm')"
           label="Показывать LLM"
