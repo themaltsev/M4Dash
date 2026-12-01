@@ -265,6 +265,9 @@ pub struct Settings {
     pub font_size: f32,
     pub font_family: String,
     pub text_color: [u8; 3],
+    pub accent_color: [u8; 3],
+    pub surface_opacity: f32,
+    pub glass_intensity: f32,
 }
 
 impl Default for Settings {
@@ -277,7 +280,7 @@ impl Default for Settings {
             refresh_ms: 200,
             llm_provider: LlmProvider::Automatic,
             llm_api: "http://127.0.0.1:1234".into(),
-            strata_api: "http://127.0.0.1:8080".into(),
+            strata_api: "http://127.0.0.1:18082".into(),
             lms_path: String::new(),
             show_taskbar: true,
             show_cpu: true,
@@ -316,6 +319,9 @@ impl Default for Settings {
             font_size: 14.0,
             font_family: "Segoe UI".into(),
             text_color: [235, 235, 235],
+            accent_color: [255, 138, 0],
+            surface_opacity: 0.85,
+            glass_intensity: 0.5,
         }
     }
 }
@@ -357,6 +363,13 @@ impl Settings {
                         };
                     }
                     s.schema_version = 2;
+                    // Migrate to schema 3: add accent_color, surface_opacity, glass_intensity.
+                    if s.schema_version < 3 {
+                        s.accent_color = [255, 138, 0];
+                        s.surface_opacity = 0.85;
+                        s.glass_intensity = 0.5;
+                        s.schema_version = 3;
+                    }
                     Ok(s)
                 }
                 Err(e) => {

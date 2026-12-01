@@ -22,11 +22,14 @@
   - LLM page: крупные показатели (30px), gradient progress bar.
   - General page: заголовок "Основные настройки", версия крупная (20px).
   - Titlebar: цвета обновлены под новую палитру.
-  - Код компилируется, release-бинарник собран для Windows x86-64 (PE32+).
-  - Бинарник скопирован на HOME-PC (`C:\Users\user\AppData\Local\Programs\M4Dash\M4Dash.exe`), запускается.
-  - Скриншоты не сделаны — экран HOME-PC заблокирован.
+  - **2026-12-01 06:04: Сборка Windows x86-64 (MinGW) успешна.**
+    - `cargo build --release --locked --target x86_64-pc-windows-gnu` → exit 0.
+    - Бинарник: PE32+ GUI x86-64, 6,4 МБ (stripped to external PDB).
+    - Исправлен декоративный фон: `add_colored_triangle` → `colored_vertex` + `add_triangle` (epaint 0.31.1).
+    - Бинарник передан на HOME-PC (`C:\Users\user\Desktop\HOST\M4Dash-test\M4Dash.exe`).
   - Все существующие функции сохранены: датчики, пользовательские названия, настройки, taskbar overlay, LLM, обновления.
-  - Размер бинарника: ~6.6 MB (release, stripped).
+  - Размер бинарника: ~6,4 МБ (release, stripped).
+  - **LLM отображение:** Prefill/Decode phase badge в LLM-вкладке и taskbar; progress bar при Pp; sparkline TPS; prompt/generation tokens; final_speed_tps.
 
 - Portable v0.1.14 установлена в постоянный каталог HOME-PC; `settings.json` сохранён, ярлык действителен, автозапуск выключен.
 - Taskbar-вывод проверен на интерактивном рабочем столе: метрики CPU/GPU/сети/диска меняются, строка прижата вправо к стрелке области уведомлений. Принудительная перерисовка включена для изменений данных и оформления.
@@ -67,3 +70,9 @@
 - Автозапуск HKCU Run отсутствует.
 - Текущий экземпляр: M4Dash.exe, запущен через desktop shortcut; autostart выключен; TrafficMonitor не изменялся.
 - `MainWindowHandle` при процессе иногда равен 0, хотя экранный снимок подтверждает открытое окно приложения и taskbar metrics. Последний taskbar capture показал актуальные ненулевые скорости и нагрузку.
+- **VS Build Tools 2022 (частичная установка):**
+  - `VC\Redist\MSVC\14.44.35112` — runtime библиотеки установлены.
+  - `VC\Tools\MSVC` — **пусто** (компилятор cl.exe / link.exe не установлен).
+  - `VC\Auxiliary\Build` — build scripts установлены.
+  - Установка прервана до установки MSVC toolset; не удалять. Для полной сборки нужен `x86_64-pc-windows-msvc` toolchain или MinGW cross-compile (текущий метод).
+- **Тестовая сборка:** `C:\Users\user\Desktop\HOST\M4Dash-test\` — M4Dash.exe + Portable файлы (ico, sensors, LHM DLL, license, icons/). Не заменять рабочий экземпляр без согласования.

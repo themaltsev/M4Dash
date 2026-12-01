@@ -24,10 +24,14 @@ pub(crate) fn taskbar_menu_action(action: u8) {
 // Premium dark UI, bento grid, glassmorphism, amber accent.
 // ---------------------------------------------------------------------------
 
-// Accent palette
+// Accent palette (default amber; overridden by settings.accent_color)
 const ACCENT: egui::Color32 = egui::Color32::from_rgb(255, 138, 0);
 const ACCENT_LIGHT: egui::Color32 = egui::Color32::from_rgb(255, 180, 84);
 const ACCENT_DARK: egui::Color32 = egui::Color32::from_rgb(184, 91, 8);
+
+// Glass presets (semi-transparent surfaces)
+const GLASS_DARK: egui::Color32 = egui::Color32::from_rgb(28, 28, 35);
+const GLASS_LIGHT: egui::Color32 = egui::Color32::from_rgb(255, 255, 255);
 
 // Dark theme tokens
 const DARK_BG: egui::Color32 = egui::Color32::from_rgb(16, 16, 20);
@@ -56,6 +60,19 @@ const STATUS_OK: egui::Color32 = egui::Color32::from_rgb(50, 199, 107);
 const STATUS_WARN: egui::Color32 = egui::Color32::from_rgb(255, 176, 32);
 const STATUS_ERR: egui::Color32 = egui::Color32::from_rgb(255, 82, 82);
 
+// Accent color helpers
+fn accent_color(dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgb(255, 138, 0)
+}
+
+fn accent_color_light(dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgb(255, 180, 84)
+}
+
+fn accent_color_dark(dark: bool) -> egui::Color32 {
+    egui::Color32::from_rgb(184, 91, 8)
+}
+
 fn accent_dim(dark: bool) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(255, 138, 0, if dark { 38 } else { 30 })
 }
@@ -64,25 +81,54 @@ fn accent_dim_light(dark: bool) -> egui::Color32 {
     egui::Color32::from_rgba_unmultiplied(255, 180, 84, if dark { 25 } else { 20 })
 }
 
+fn glass_fill(dark: bool) -> egui::Color32 {
+    if dark { GLASS_DARK } else { GLASS_LIGHT }
+}
+
+fn glass_border(dark: bool) -> egui::Color32 {
+    if dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, 35)
+    } else {
+        egui::Color32::from_rgba_unmultiplied(0, 0, 0, 25)
+    }
+}
+
+fn glass_shadow(dark: bool) -> egui::epaint::Shadow {
+    egui::epaint::Shadow {
+        offset: [0, 2],
+        blur: 12u8,
+        spread: 0u8,
+        color: if dark {
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 60)
+        } else {
+            egui::Color32::from_rgba_unmultiplied(0, 0, 0, 15)
+        },
+    }
+}
+
 fn card_frame(dark: bool) -> egui::Frame {
+    card_frame_with_settings(dark, [255, 138, 0], 0.85, 0.5)
+}
+
+fn card_frame_with_settings(dark: bool, accent: [u8; 3], surface_opacity: f32, glass_intensity: f32) -> egui::Frame {
+    let glass_alpha = (255.0 - (1.0 - surface_opacity) * 255.0 * glass_intensity) as u8;
+    let glass_fill = if dark {
+        egui::Color32::from_rgba_unmultiplied(28, 28, 35, glass_alpha.min(255))
+    } else {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, glass_alpha.min(255))
+    };
+    let border_alpha = (35.0 * glass_intensity) as u8;
+    let border = if dark {
+        egui::Color32::from_rgba_unmultiplied(255, 255, 255, border_alpha.max(15))
+    } else {
+        egui::Color32::from_rgba_unmultiplied(0, 0, 0, (25.0 * glass_intensity).max(10.0) as u8)
+    };
     egui::Frame::new()
-        .fill(if dark { DARK_CARD } else { LIGHT_CARD })
-        .stroke(egui::Stroke::new(
-            1.0_f32,
-            if dark { DARK_BORDER.gamma_multiply(0.1) } else { LIGHT_BORDER },
-        ))
+        .fill(glass_fill)
+        .stroke(egui::Stroke::new(1.0_f32, border))
         .corner_radius(egui::CornerRadius::same(18))
         .inner_margin(egui::Margin::same(22))
-        .shadow(egui::epaint::Shadow {
-            offset: [0, 2],
-            blur: 12u8,
-            spread: 0u8,
-            color: if dark {
-                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 60)
-            } else {
-                egui::Color32::from_rgba_unmultiplied(0, 0, 0, 15)
-            },
-        })
+        .shadow(glass_shadow(dark))
 }
 
 fn dim_color(dark: bool) -> egui::Color32 {
@@ -117,7 +163,7 @@ fn badge(ui: &mut egui::Ui, dark: bool, text: &str) {
         .show(ui, |ui| {
             ui.label(
                 egui::RichText::new(text)
-                    .color(ACCENT)
+                    .color(accent_color(dark))
                     .size(12.0)
                     .strong(),
             );
@@ -167,6 +213,7 @@ fn sparkline(
     data: &VecDeque<f32>,
     height: f32,
     floor_max: f32,
+    dark: bool,
 ) {
     let width = ui.available_width();
     let (rect, _) = ui.allocate_exact_size(egui::vec2(width, height), egui::Sense::hover());
@@ -195,11 +242,11 @@ fn sparkline(
     ui.painter().add(egui::Shape::Path(egui::epaint::PathShape {
         points: fill_points,
         closed: true,
-        fill: ACCENT.gamma_multiply(0.12),
+        fill: accent_color(dark).gamma_multiply(0.12),
         stroke: egui::epaint::PathStroke::NONE,
     }));
     ui.painter()
-        .add(egui::Shape::line(points, egui::Stroke::new(1.2_f32, ACCENT)));
+        .add(egui::Shape::line(points, egui::Stroke::new(1.2_f32, accent_color(dark))));
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -434,7 +481,7 @@ fn icon_box(ui: &mut egui::Ui, dark: bool, kind: IconKind) {
     let (rect, _) = ui.allocate_exact_size(egui::vec2(44.0, 44.0), egui::Sense::hover());
     ui.painter()
         .rect_filled(rect, egui::CornerRadius::same(12), accent_dim(dark));
-    draw_icon(ui.painter(), rect, kind, ACCENT);
+    draw_icon(ui.painter(), rect, kind, accent_color(dark));
 }
 
 fn temp_badge(ui: &mut egui::Ui, dark: bool, text: String) {
@@ -966,33 +1013,22 @@ impl eframe::App for MonitorApp {
             // Decorative background: subtle radial glow (static, no extra redraw)
             let rect = ui.available_rect_before_wrap();
             if dark {
-                // Soft amber glow top-right (very subtle, max ~6% opacity)
+                // Soft amber glow top-right (very subtle, ~2.4% opacity)
                 let glow_center = egui::pos2(rect.right() - 100.0, rect.top() + 100.0);
-                let max_radius = 300.0;
                 let mut mesh = egui::Mesh::default();
-                mesh.add_colored_triangle(
-                    [egui::pos2(rect.left(), rect.top()), glow_center, egui::pos2(rect.right(), rect.top())],
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                );
-                mesh.add_colored_triangle(
-                    [egui::pos2(rect.left(), rect.top()), glow_center, egui::pos2(rect.left(), rect.bottom())],
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                );
-                ui.painter().mesh(mesh);
+                mesh.colored_vertex(egui::pos2(rect.left(), rect.top()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
+                mesh.colored_vertex(glow_center, egui::Color32::from_rgba_unmultiplied(255, 138, 0, 6));
+                mesh.colored_vertex(egui::pos2(rect.right(), rect.top()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
+                mesh.add_triangle(0, 1, 2);
+                ui.painter().add(mesh);
                 // Very subtle bottom-center glow
                 let bottom_glow = egui::pos2(rect.center().x, rect.bottom() - 80.0);
                 let mut mesh2 = egui::Mesh::default();
-                mesh2.add_colored_triangle(
-                    [egui::pos2(rect.left(), rect.bottom()), bottom_glow, egui::pos2(rect.right(), rect.bottom())],
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 5),
-                    egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0),
-                );
-                ui.painter().mesh(mesh2);
+                mesh2.colored_vertex(egui::pos2(rect.left(), rect.bottom()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
+                mesh2.colored_vertex(bottom_glow, egui::Color32::from_rgba_unmultiplied(255, 138, 0, 5));
+                mesh2.colored_vertex(egui::pos2(rect.right(), rect.bottom()), egui::Color32::from_rgba_unmultiplied(255, 138, 0, 0));
+                mesh2.add_triangle(0, 1, 2);
+                ui.painter().add(mesh2);
             } else {
                 // Light theme: subtle warm edge tint
                 let edge_alpha = 8u8;
@@ -1488,7 +1524,7 @@ impl MonitorApp {
             progress_bar_gradient(ui, dark, s.cpu_usage / 100.0, 8.0);
             ui.add_space(8.0);
             let history = app_history_clone(app, HistoryKind::Cpu);
-            sparkline(ui, &history, 36.0, 100.0);
+            sparkline(ui, &history, 36.0, 100.0, dark);
         });
         self.settings.show_cpu = show;
     }
@@ -1532,7 +1568,7 @@ impl MonitorApp {
             progress_bar_gradient(ui, dark, load / 100.0, 8.0);
             ui.add_space(8.0);
             let history = app_history_clone(app, HistoryKind::Gpu);
-            sparkline(ui, &history, 36.0, 100.0);
+            sparkline(ui, &history, 36.0, 100.0, dark);
         });
         self.settings.show_gpu = show;
     }
@@ -1831,8 +1867,8 @@ impl MonitorApp {
             ui.add_space(6.0);
             let rx = app_history_clone(app, HistoryKind::NetRx);
             let tx = app_history_clone(app, HistoryKind::NetTx);
-            sparkline(ui, &rx, 24.0, 0.5);
-            sparkline(ui, &tx, 24.0, 0.5);
+            sparkline(ui, &rx, 24.0, 0.5, dark);
+            sparkline(ui, &tx, 24.0, 0.5, dark);
         });
         self.settings.show_network = show;
     }
@@ -2092,6 +2128,15 @@ impl MonitorApp {
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     phase_badge(ui, dark, l.phase, language);
+                    if l.server_available {
+                        ui.label(
+                            egui::RichText::new("●").color(egui::Color32::from_rgb(80, 200, 80)).size(10.0),
+                        );
+                    } else {
+                        ui.label(
+                            egui::RichText::new("○").color(muted_color(dark)).size(10.0),
+                        );
+                    }
                 });
             });
             ui.add_space(12.0);
@@ -2150,6 +2195,67 @@ impl MonitorApp {
                     ui.label(egui::RichText::new(final_speed).size(14.0));
                 });
             });
+            ui.add_space(10.0);
+            // Prefill / Decode TPS row
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Prefill"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let pf = l.prefill_tps.map(|v| format!("{v:.1} t/s")).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(pf).size(12.0));
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Decode"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let dg = l.decode_tps.map(|v| format!("{v:.1} t/s")).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(dg).size(12.0));
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Кэш"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let ct = l.cached_tokens.map(|v| format!("{v}k")).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(ct).size(12.0));
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Контекст"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let ctx = l.ctx_used.map(|v| format!("{v} / {}", l.ctx_total.unwrap_or(0))).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(ctx).size(12.0));
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "VRAM"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let vram = l.vram_used.map(|v| format!("{:.1} / {:.0} ГБ", v as f64 / 1_073_741_824.0, l.vram_total.map(|t| t as f64 / 1_073_741_824.0).unwrap_or(0.0))).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(vram).size(12.0));
+                ui.add_space(16.0);
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Uptime"))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+                let up = l.uptime_s.map(|s| {
+                    let h = s / 3600;
+                    let m = (s % 3600) / 60;
+                    format!("{h}ч {m}м")
+                }).unwrap_or_else(|| "—".into());
+                ui.label(egui::RichText::new(up).size(12.0));
+                ui.add_space(16.0);
+                if let Some(dev) = &l.device {
+                    ui.label(
+                        egui::RichText::new(dev.clone()).color(muted_color(dark)).size(12.0),
+                    );
+                }
+            });
             if l.phase == LlmPhase::Pp {
                 if let Some(pct) = l.progress_pct {
                     ui.add_space(8.0);
@@ -2163,7 +2269,7 @@ impl MonitorApp {
             }
             ui.add_space(10.0);
             let history = self.history.llm_tps.clone();
-            sparkline(ui, &history, 42.0, 1.0);
+            sparkline(ui, &history, 42.0, 1.0, dark);
         });
         ui.add_space(14.0);
         card_frame(dark).show(ui, |ui| {
@@ -2343,6 +2449,186 @@ impl MonitorApp {
             ui.color_edit_button_srgb(&mut self.settings.text_color);
         });
         ui.add_space(14.0);
+        // Accent color card
+        card_frame(dark).show(ui, |ui| {
+            ui.label(egui::RichText::new(crate::i18n::tr(language, "Акцентный цвет")).size(16.0).strong());
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Цвет"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.add_space(8.0);
+                // Preset chips
+                let presets: [(&str, [u8; 3]); 8] = [
+                    ("Янтарь", [255, 138, 0]),
+                    ("Синий", [59, 130, 246]),
+                    ("Зелёный", [34, 197, 94]),
+                    ("Фиолетовый", [168, 85, 247]),
+                    ("Красный", [239, 68, 68]),
+                    ("Циан", [6, 182, 212]),
+                    ("Розовый", [236, 72, 153]),
+                    ("Оранжевый", [249, 115, 22]),
+                ];
+                for (label, color) in presets {
+                    let selected = self.settings.accent_color == color;
+                    let resp = ui.add(
+                        egui::Button::new("")
+                            .fill(egui::Color32::from_rgb(color[0], color[1], color[2]))
+                            .min_size(egui::vec2(28.0, 28.0))
+                            .frame(false)
+                            .corner_radius(6),
+                    );
+                    if selected {
+                        ui.painter().rect_stroke(
+                            resp.rect, egui::CornerRadius::same(6),
+                            egui::Stroke::new(2.0, if dark { DARK_TEXT } else { DARK_TEXT }),
+                            egui::StrokeKind::Outside,
+                        );
+                    }
+                    if resp.clicked() {
+                        self.settings.accent_color = color;
+                    }
+                }
+            });
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Свой цвет"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.add_space(8.0);
+                ui.color_edit_button_srgb(&mut self.settings.accent_color);
+            });
+            ui.add_space(10.0);
+            // Glass intensity slider
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Интенсивность glass"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.add_space(8.0);
+                ui.add(
+                    egui::Slider::new(&mut self.settings.glass_intensity, 0.0..=1.0)
+                        .text("")
+                        .suffix("%")
+                        .show_value(false),
+                );
+                ui.label(
+                    egui::RichText::new(format!("{:.0}%", self.settings.glass_intensity * 100.0))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+            });
+            ui.add_space(6.0);
+            // Surface opacity slider
+            ui.horizontal(|ui| {
+                ui.label(
+                    egui::RichText::new(crate::i18n::tr(language, "Прозрачность карточек"))
+                        .color(muted_color(dark))
+                        .size(13.0),
+                );
+                ui.add_space(8.0);
+                ui.add(
+                    egui::Slider::new(&mut self.settings.surface_opacity, 0.5..=1.0)
+                        .text("")
+                        .suffix("%")
+                        .show_value(false),
+                );
+                ui.label(
+                    egui::RichText::new(format!("{:.0}%", self.settings.surface_opacity * 100.0))
+                        .color(muted_color(dark))
+                        .size(12.0),
+                );
+            });
+            ui.add_space(10.0);
+            // Preview
+            ui.label(
+                egui::RichText::new(crate::i18n::tr(language, "Предпросмотр"))
+                    .color(muted_color(dark))
+                    .size(13.0),
+            );
+            ui.add_space(6.0);
+            // Mini preview card
+            let preview_color = egui::Color32::from_rgb(
+                self.settings.accent_color[0],
+                self.settings.accent_color[1],
+                self.settings.accent_color[2],
+            );
+            egui::Frame::new()
+                .fill(glass_fill(dark))
+                .stroke(egui::Stroke::new(1.0, glass_border(dark)))
+                .corner_radius(egui::CornerRadius::same(12))
+                .inner_margin(egui::Margin::same(14))
+                .show(ui, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("●").color(preview_color).size(16.0),
+                        );
+                        ui.label(
+                            egui::RichText::new("Активная вкладка")
+                                .color(preview_color)
+                                .size(13.0),
+                        );
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                egui::RichText::new("●")
+                                    .color(preview_color)
+                                    .size(10.0),
+                            );
+                        });
+                    });
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("Прогресс")
+                                .color(muted_color(dark))
+                                .size(12.0),
+                        );
+                        ui.add_space(8.0);
+                        let (rect, _) = ui.allocate_exact_size(
+                            egui::vec2(ui.available_width(), 8.0),
+                            egui::Sense::hover(),
+                        );
+                        ui.painter().rect_filled(
+                            rect, egui::CornerRadius::same(4),
+                            if dark { DARK_TRACK } else { LIGHT_TRACK },
+                        );
+                        let fill = egui::Rect::from_min_size(rect.min, egui::vec2(rect.width() * 0.65, 8.0));
+                        ui.painter().rect_filled(fill, egui::CornerRadius::same(4), preview_color);
+                    });
+                    ui.add_space(6.0);
+                    ui.horizontal(|ui| {
+                        ui.label(
+                            egui::RichText::new("Чип")
+                                .color(muted_color(dark))
+                                .size(12.0),
+                        );
+                        ui.add_space(8.0);
+                        let (rect, _) = ui.allocate_exact_size(
+                            egui::vec2(60.0, 24.0),
+                            egui::Sense::hover(),
+                        );
+                        ui.painter().rect_filled(rect, egui::CornerRadius::same(6), accent_dim(dark));
+                        ui.painter().rect_stroke(
+                            rect, egui::CornerRadius::same(6),
+                            egui::Stroke::new(1.0, preview_color),
+                            egui::StrokeKind::Inside,
+                        );
+                        ui.painter().text(
+                            rect.center(),
+                            egui::Align2::CENTER_CENTER,
+                            "Selected",
+                            egui::FontId::proportional(11.0),
+                            preview_color,
+                        );
+                    });
+                });
+        });
+        ui.add_space(14.0);
         card_frame(dark).show(ui, |ui| {
             ui.label(egui::RichText::new(crate::i18n::tr(language, "Обновления")).size(16.0).strong());
             ui.add_space(8.0);
@@ -2421,7 +2707,7 @@ fn chip(ui: &mut egui::Ui, dark: bool, label: &str, selected: bool) -> egui::Res
     let galley = ui.painter().layout_no_wrap(
         label.to_owned(),
         egui::FontId::proportional(12.0),
-        if selected { ACCENT } else { dim_color(dark) },
+        if selected { accent_color(dark) } else { dim_color(dark) },
     );
     let (rect, response) = ui.allocate_exact_size(
         egui::vec2(galley.size().x + 20.0, 28.0),
@@ -2439,25 +2725,25 @@ fn chip(ui: &mut egui::Ui, dark: bool, label: &str, selected: bool) -> egui::Res
         ui.painter().rect_stroke(
             rect,
             egui::CornerRadius::same(8),
-            egui::Stroke::new(1.0_f32, ACCENT),
+            egui::Stroke::new(1.0_f32, accent_color(dark)),
             egui::StrokeKind::Inside,
         );
     }
     ui.painter().galley(
         egui::pos2(rect.center().x - galley.size().x / 2.0, rect.center().y - galley.size().y / 2.0),
         galley,
-        if selected { ACCENT } else { dim_color(dark) },
+        if selected { accent_color(dark) } else { dim_color(dark) },
     );
     response
 }
 
 fn phase_badge(ui: &mut egui::Ui, dark: bool, phase: LlmPhase, language: crate::config::Language) {
     let (text, color) = match phase {
-        LlmPhase::Pp => ("Prefill", ACCENT),
-        LlmPhase::Tg => ("Decode", ACCENT),
-        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), ACCENT),
-        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), ACCENT),
-        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), ACCENT),
+        LlmPhase::Pp => ("Prefill", accent_color(dark)),
+        LlmPhase::Tg => ("Decode", accent_color(dark)),
+        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), accent_color(dark)),
+        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), accent_color(dark)),
+        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), accent_color(dark)),
         LlmPhase::Idle => (crate::i18n::tr(language, "Ожидание"), dim_color(dark)),
         LlmPhase::Offline => (crate::i18n::tr(language, "LLM offline"), egui::Color32::LIGHT_RED),
         LlmPhase::NoModel => (
@@ -2665,24 +2951,25 @@ fn taskbar_items(
     };
     let llm_line = if settings.show_llm {
         let phase = match l.phase {
-            LlmPhase::Pp => " Prefill",
-            LlmPhase::Tg => " Decode",
+            LlmPhase::Pp => " Prep",
+            LlmPhase::Tg => " Gen",
             LlmPhase::Loading => " Load",
             LlmPhase::Preparing => " Prep",
             LlmPhase::Unloading => " Unload",
             _ => "",
         };
-        let tokens = l
-            .tokens_decoded
-            .map(|t| format!(" · {} tok", compact_count(t)))
-            .unwrap_or_default();
+        let speed = match l.phase {
+            LlmPhase::Pp => l.prefill_tps.map(|v| format!("{v:.1} t/s")),
+            LlmPhase::Tg => l.decode_tps.map(|v| format!("{v:.1} t/s")),
+            _ => l.speed_tps.map(|v| format!("{v:.1} t/s")),
+        }.unwrap_or_else(|| "—".into());
         format!(
-            "{}: {}{} · {:.1} t/s{}",
+            "{}: {}{}{}{}",
             name("llm", "LLM"),
             compact_model_name(l.model.as_deref().unwrap_or("NO MODEL")),
             phase,
-            l.speed_tps.unwrap_or(0.0),
-            tokens
+            if phase.is_empty() { "" } else { " " },
+            if phase.is_empty() { "" } else { &speed },
         )
     } else {
         String::new()

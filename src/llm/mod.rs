@@ -24,6 +24,16 @@ pub struct LlmSnapshot {
     pub progress_pct: Option<f32>,
     pub speed_tps: Option<f32>,
     pub final_speed_tps: Option<f32>,
+    pub prefill_tps: Option<f32>,
+    pub decode_tps: Option<f32>,
+    pub total_tokens: Option<u64>,
+    pub cached_tokens: Option<u64>,
+    pub ctx_used: Option<u64>,
+    pub ctx_total: Option<u64>,
+    pub vram_used: Option<u64>,
+    pub vram_total: Option<u64>,
+    pub uptime_s: Option<u64>,
+    pub device: Option<String>,
     pub tokens_prompt: Option<u64>,
     pub tokens_decoded: Option<u64>,
 }
@@ -179,6 +189,22 @@ struct RustingStrataStats {
     #[serde(default)]
     live_tokens: usize,
     #[serde(default)]
+    cached_tokens: usize,
+    #[serde(default)]
+    prompt_tokens: usize,
+    #[serde(default)]
+    completion_tokens: usize,
+    #[serde(default)]
+    ctx: usize,
+    #[serde(default)]
+    vram: Vec<u64>,
+    #[serde(default)]
+    uptime_s: u64,
+    #[serde(default)]
+    device: String,
+    #[serde(default)]
+    backend: String,
+    #[serde(default)]
     recent: Vec<RustingStrataRequest>,
 }
 
@@ -223,6 +249,26 @@ fn strata_snapshot_from_stats(
         *previous = None;
         None
     };
+    // Prefill TPS from the most recent request
+    let prefill_tps = stats
+        .recent
+        .last()
+        .and_then(|r| {
+            (r.prefill_ms > 0.0).then_some(r.prompt_tokens as f32 * 1000.0 / r.prefill_ms.max(1.0) as f32)
+        })
+        .filter(|v| v.is_finite() && *v > 0.0 && *v < 100000.0);
+    // Decode TPS from the most recent request
+    let decode_tps = stats
+        .recent
+        .last()
+        .and_then(|r| {
+            (r.decode_ms > 0.0).then_some(r.completion_tokens as f32 * 1000.0 / r.decode_ms as f32)
+        })
+        .filter(|v| v.is_finite() && *v > 0.0 && *v < 10000.0);
+    let total_tokens = (stats.prompt_tokens as u64).saturating_add(stats.completion_tokens as u64);
+    let vram_used = stats.vram.first().copied().unwrap_or(0);
+    let vram_total = stats.vram.get(1).copied().unwrap_or(0);
+    let device = if stats.device.is_empty() { None } else { Some(stats.device) };
     LlmSnapshot {
         server_available: true,
         model,
@@ -240,8 +286,18 @@ fn strata_snapshot_from_stats(
         progress_pct: None,
         speed_tps,
         final_speed_tps,
-        tokens_prompt: None,
-        tokens_decoded: None,
+        prefill_tps,
+        decode_tps,
+        total_tokens: if total_tokens > 0 { Some(total_tokens) } else { None },
+        cached_tokens: if stats.cached_tokens > 0 { Some(stats.cached_tokens as u64) } else { None },
+        ctx_used: if stats.ctx > 0 { Some(stats.ctx as u64) } else { None },
+        ctx_total: Some(190464), // RustingStrata default context window
+        vram_used: if vram_used > 0 { Some(vram_used) } else { None },
+        vram_total: if vram_total > 0 { Some(vram_total) } else { None },
+        uptime_s: if stats.uptime_s > 0 { Some(stats.uptime_s) } else { None },
+        device,
+        tokens_prompt: if stats.prompt_tokens > 0 { Some(stats.prompt_tokens as u64) } else { None },
+        tokens_decoded: if stats.completion_tokens > 0 { Some(stats.completion_tokens as u64) } else { None },
     }
 }
 
