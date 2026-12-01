@@ -10,3 +10,8 @@
 !assets/M4PCMonitor.ico
 *.png
 !docs/screenshots/*.png
+frontend/.output/
+frontend/node_modules/
+frontend/.nuxt/
+frontend/package-lock.json
+assets/dist/

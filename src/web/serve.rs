@@ -5,17 +5,16 @@
 
 use axum::{
     extract::State,
-    http::{HeaderMap, HeaderValue, StatusCode},
+    http::HeaderValue,
     response::IntoResponse,
     routing::get_service,
     Router,
 };
 use std::sync::Arc;
-use tower::ServiceBuilder;
 use tower_http::services::ServeDir;
 
 use super::api::AppState;
-use super::embed::{has_embedded_dist, get_embedded_dist};
+use super::embed::get_embedded_dist;
 
 /// Build the full router (API + static files).
 pub fn build_full_router(state: Arc<AppState>) -> Router {
@@ -34,7 +33,7 @@ pub fn build_full_router(state: Arc<AppState>) -> Router {
 /// Build the static-only router (for the web server mode).
 pub fn build_static_router() -> Router {
     if has_embedded_dist() {
-        get_service(ServeDir::new(get_embedded_dist())).into_router()
+        Router::new().fallback(get_service(ServeDir::new(get_embedded_dist())))
     } else {
         Router::new()
             .route("/", axum::routing::get(|| async { "M4Dash — no frontend built yet" }))

@@ -24,6 +24,7 @@ use serde::{Deserialize, Serialize};
 use std::net::SocketAddr;
 use std::sync::Arc;
 use tower_http::cors::{Any, CorsLayer};
+use futures::StreamExt;
 
 /// Application state shared across handlers.
 pub struct AppState {
@@ -37,6 +38,14 @@ pub struct AppState {
     pub event_tx: EventChannel,
 }
 
+/// SSE event channel type alias.
+pub type EventChannel = tokio::sync::broadcast::Sender<ApiEvent>;
+
+/// Create a new SSE event channel.
+pub fn new_event_channel() -> (EventChannel, tokio::sync::broadcast::Receiver<ApiEvent>) {
+    tokio::sync::broadcast::channel(64)
+}
+
 /// SSE event types.
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "type")]
@@ -48,9 +57,6 @@ pub enum ApiEvent {
     #[serde(rename = "settings")]
     Settings,
 }
-
-/// SSE event channel type alias.
-pub type EventChannel = tokio::sync::mpsc::Sender<ApiEvent>;
 
 /// Build the API router.
 pub fn build_router(state: Arc<AppState>) -> Router {
@@ -257,7 +263,7 @@ async fn handler_patch_settings(
     }
 
     // Notify SSE clients
-    let _ = state.event_tx.try_send(crate::core::api::ApiEvent::Settings);
+    let _ = state.event_tx.send(ApiEvent::Settings);
 
     Ok(Json(serde_json::json!({
         "settings": settings,
@@ -265,21 +271,26 @@ async fn handler_patch_settings(
     })))
 }
 
-async fn handler_events(State(state): State<Arc<AppState>>) -> Sse<tokio::sync::mpsc::Receiver<ApiEvent>> {
+async fn handler_events(State(state): State<Arc<AppState>>) -> impl axum::response::IntoResponse {
     let (tx, rx) = tokio::sync::mpsc::channel(64);
+    let event_tx = state.event_tx.clone();
     tokio::spawn(async move {
+        let mut rx = event_tx.subscribe();
         loop {
-            match state.event_tx.recv().await {
-                Some(event) => {
+            match rx.recv().await {
+                Ok(event) => {
                     if tx.send(event).await.is_err() {
                         break;
                     }
                 }
-                None => break,
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                    tracing::warn!("SSE lagged by {n} events");
+                }
+                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
             }
         }
     });
-    Sse::new(rx).keep_alive(
+    axum::response::Sse::new(rx).keep_alive(
         axum::response::sse::KeepAlive::new()
             .interval(std::time::Duration::from_secs(15))
             .text("keepalive"),

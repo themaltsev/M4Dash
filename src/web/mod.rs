@@ -6,6 +6,7 @@
 //! - Static asset serving
 //! - Fallback to egui UI if no browser available
 
+pub mod api;
 pub mod embed;
 pub mod serve;
 pub mod spa;

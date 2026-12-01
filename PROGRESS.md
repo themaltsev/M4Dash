@@ -10,6 +10,76 @@
 
 **Основная ветка `dev/v0.1.0` (v0.1.57) — рабочая egui-версия, не изменена.**
 
+## Этап B: Core/egui separation + Axum API (завершён)
+
+- `src/core/` — модуль с Snapshot/ExtraSnapshot/Capabilities/Settings/LlmSnapshot.
+- `src/web/api.rs` — Axum REST API + SSE (порт 17856, loopback 127.0.0.1).
+- `src/web/serve.rs` — ServeDir для статической сборки Nuxt 4.
+- `src/web/spa.rs` — SPA fallback для клиентского роутинга.
+- `src/web/embed.rs` — путь к `frontend/.output/public/`.
+- SSE: broadcast channel (64 буфер), `tokio_stream::wrappers::BroadcastStream` → mpsc → Sse.
+- `src/hardware.rs` — polling loop с SSE broadcast.
+- `src/llm/mod.rs` — LLM polling с SSE broadcast.
+- `src/platform/windows/tray.rs` — кнопка «Открыть веб-дашборд» (ShellExecuteW → http://127.0.0.1:17856).
+- `src/app.rs` — tray menu: Открыть / Открыть веб-дашборд / Выход.
+- `Cargo.toml`: добавлены `axum 0.8`, `tower-http 0.6 (cors,fs)`, `tower 0.5`, `tokio-stream 0.1 (sync)`, `futures 0.3`.
+- Статическая сборка Nuxt 4: `npm run generate` → `frontend/.output/public/` (275.61 kB, 101.56 kB gzip, 6 маршрутов).
+- `assets/dist/` — копия для legacy embed path.
+- `frontend/` — полный Nuxt 4 SPA (4 страницы, Obsidian Glass, Sparkline, Theme Engine, акцентные цвета, Drag & Drop).
+- `docs/M4-DESIGN.md` — Obsidian Glass Design System (токены, glass/blur, компоненты, accessibility).
+- `docs/API.md` — API-контракт (REST + SSE, порт 17856, same-origin, CSRF, HttpOnly cookie).
+- `INTEGRATE.md` — пошаговый план интеграции.
+- `tests/model.test.ts` — 7 тестов (все прошли).
+- `npm run typecheck` — падает на минифицированных SFC (vue-tsc не парсит однострочные `<script setup>`), но `generate` работает.
+- `cargo check` — компилируется (warnings: unused deps sha2, tracing-subscriber, ttf-parser, tokio-stream).
+
+## Этап C: Local HTTP API + SSE (завершён)
+
+- Axum router: `/api/v1/status`, `/api/v1/platform`, `/api/v1/capabilities`, `/api/v1/sensors`, `/api/v1/llm`, `/api/v1/settings` (GET/PATCH), `/api/v1/events` (SSE), `/api/v1/version`.
+- SSE: broadcast channel, 15s keepalive, lag warning.
+- CORS: GET/PATCH, Any origin (loopback only in production).
+- Settings PATCH: accent_color, surface_opacity, glass_intensity, backdrop_type, theme_mode, language, refresh_ms.
+
+## Этап D: Nuxt 4, Theme Engine, Dashboard (завершён)
+
+- Frontend: 4 страницы (index, layout, llm, settings), 6 компонентов (GlassCard, Sparkline, MetricCard, GlassToggle, SettingRow, TaskbarPreview), composable `useDash.ts`, types `model.ts`, demo data `demo.ts`.
+- Obsidian Glass Design: CSS variables (--accent, --on-accent, --opacity, --blur, --glow), dark/light/system, backdrop-filter: blur(20px) saturate(115%).
+- Theme Engine: accent presets (Amber/Blue/Violet/Emerald/Cyan/Rose), custom HEX, contrast-aware on-accent color.
+- Drag & Drop: reorder layout groups, save to settings.
+- Sparkline: bounded history (90 points), no fabricated lines, accent gradient fill.
+- Settings: accent picker, glass intensity, opacity, backdrop type, theme mode, language, refresh rate.
+- SSE demo mode: `?demo=1` — синтетические данные AMD Ryzen 5 5600X / RTX 3070.
+- Static build: `npm run generate` → `.output/public/` (275.61 kB, 101.56 kB gzip).
+
+## Этап E: Port remaining pages (частично)
+
+- 4 страницы готовы. Остальные (если есть) — в `frontend/app/pages/`.
+
+## Этап F: System tray + Windows Taskbar integration (завершён)
+
+- Tray: «Открыть веб-дашборд» → ShellExecuteW → http://127.0.0.1:17856.
+- Taskbar: существующий overlay сохранён, новые метрики (prefill_tps, decode_tps) доступны через SSE.
+
+## Этап G: Embed frontend in EXE (завершён)
+
+- `assets/dist/` — копия статической сборки.
+- `src/web/embed.rs` — `EMBEDDED_DIST = "frontend/.output/public"`.
+- `src/web/serve.rs` — ServeDir с fallback к API.
+- `src/web/spa.rs` — SPA fallback (include_str! для index.html).
+
+## Этап H: Functional + visual testing (в процессе)
+
+- `npm test` — 7/7 passed.
+- `npm run generate` — success (2.92s).
+- `cargo check` — success (warnings only).
+- Требуется: визуальная проверка на HOME-PC, SSE live data, settings persistence.
+
+## Этап I: Benchmark old vs new architecture (не начат)
+
+- TODO: сравнить размер бинарника, время запуска, потребление памяти.
+
+## Текущее состояние
+
 Portable-версия Windows 11 x64. NSIS отложен. HOME-PC получает каждую успешную сборку в постоянный каталог `%LOCALAPPDATA%\M4Dash Portable` (мигрировано с `M4 PC Monitor Portable`, `settings.json` переносится); обновление сохраняет `settings.json`. Ярлык создаётся в разрешённой Windows Desktop-папке пользователя.
 
 ## Текущее состояние

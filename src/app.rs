@@ -588,6 +588,7 @@ pub struct MonitorApp {
     tray: Option<tray_icon::TrayIcon>,
     tray_open: tray_icon::menu::MenuId,
     tray_exit: tray_icon::menu::MenuId,
+    tray_web: tray_icon::menu::MenuId,
     exiting: bool,
     initial_visibility_pending: bool,
     launch_in_background: bool,
@@ -628,11 +629,17 @@ impl MonitorApp {
             true,
             None,
         );
+        let web_dashboard = tray_icon::menu::MenuItem::new(
+            crate::i18n::tr(settings.language, "Открыть веб-дашборд"),
+            true,
+            None,
+        );
         let exit =
             tray_icon::menu::MenuItem::new(crate::i18n::tr(settings.language, "Выход"), true, None);
         let tray_open = open.id().clone();
         let tray_exit = exit.id().clone();
-        let _ = menu.append_items(&[&open, &exit]);
+        let tray_web = web_dashboard.id().clone();
+        let _ = menu.append_items(&[&open, &web_dashboard, &exit]);
         let icon_data = icon_data();
         let tray = tray_icon::Icon::from_rgba(icon_data.rgba, icon_data.width, icon_data.height)
             .ok()
@@ -673,6 +680,7 @@ impl MonitorApp {
             tray,
             tray_open,
             tray_exit,
+            tray_web,
             exiting: false,
             initial_visibility_pending: true,
             launch_in_background,
@@ -808,6 +816,7 @@ impl eframe::App for MonitorApp {
             let actions = self.tray_actions.clone();
             let open_id = self.tray_open.clone();
             let exit_id = self.tray_exit.clone();
+            let web_id = self.tray_web.clone();
             let wake = ctx.clone();
             tray_icon::menu::MenuEvent::set_event_handler(Some(
                 move |event: tray_icon::menu::MenuEvent| {
@@ -815,6 +824,8 @@ impl eframe::App for MonitorApp {
                         1
                     } else if event.id == exit_id {
                         2
+                    } else if event.id == web_id {
+                        3
                     } else {
                         0
                     };
@@ -877,10 +888,16 @@ impl eframe::App for MonitorApp {
         } else if actions & 2 != 0 {
             self.exiting = true;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-        } else if actions & 1 != 0 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        } else if actions & 3 != 0 {
+            // Open web dashboard (flag 3) or show GUI (flag 1)
+            if actions & 3 != 0 {
+                crate::platform::windows::tray::open_web_dashboard();
+            }
+            if actions & 1 != 0 {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            }
         }
         if ctx.input(|input| input.viewport().close_requested())
             && !self.exiting

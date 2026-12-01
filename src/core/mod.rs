@@ -7,5 +7,4 @@
 pub mod sensors;
 pub mod settings;
 pub mod llm;
-pub mod api;
 pub mod history;

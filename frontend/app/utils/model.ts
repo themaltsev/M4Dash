@@ -1,0 +1,28 @@
+export type ThemeMode = 'dark' | 'light' | 'system'
+export type Phase = 'idle' | 'prefill' | 'decode' | 'loading' | 'unknown'
+export type Metric = { id: string; name: string; value: number | null; unit: string }
+export type Device = { id: string; name: string; detail?: string; usage_pct: number | null; temperature_c?: number | null; used_bytes?: number | null; total_bytes?: number | null; frequency_mhz?: number | null; threads?: number | null }
+export type Disk = { id: string; name: string; detail?: string; total_bytes: number | null; read_bps: number | null; write_bps: number | null }
+export type Network = { id: string; name: string; rx_bps: number | null; tx_bps: number | null }
+export type Llm = { available: boolean; provider: string | null; model: string | null; phase: Phase; speed_tps: number | null; prefill_last_tps: number | null; decode_last_tps: number | null; progress_pct: number | null; context_used: number | null; context_total: number | null; prompt_tokens: number | null; completion_tokens: number | null; cached_tokens: number | null; cache_hit_pct: number | null; vram_used_bytes: number | null; vram_total_bytes: number | null; device: string | null; backend: string | null; requests: { id: string; timestamp_ms: number; prompt_tokens: number | null; cached_tokens: number | null; completion_tokens: number | null; prefill_tps: number | null; decode_tps: number | null }[] }
+export type Snapshot = { timestamp_ms: number; cpu: Device | null; gpu: Device | null; ram: Device | null; motherboard: { name: string; sensors: Metric[] } | null; fans: Metric[]; disks: Disk[]; networks: Network[]; llm: Llm | null }
+export type Status = { version: string; platform: string; hostname: string; architecture: string; uptime_s: number | null; capabilities: { taskbar: boolean; autostart: boolean; updates: boolean }; metric_options: { id: string; label: string }[] }
+export type Group = { id: string; name: string; top: string; bottom: string; width: number }
+export type Settings = { theme: ThemeMode; accent: string; opacity: number; blur: number; glow: number; language: 'ru' | 'en'; refresh_ms: number; show_taskbar: boolean; autostart: boolean; font_family: string; font_size: number; text_color: string; column_spacing: number; groups: Group[]; enabled: Record<string, boolean>; aliases: Record<string, string>; units: Record<string, 'MiB/s' | 'MB/s' | 'Mbit/s'>; llm_provider: 'automatic' | 'rustingstrata' | 'lmstudio'; llm_api: string; strata_api: string; lms_path: string }
+export const presets = [{ name:'Amber',hex:'#FF8A00'},{name:'Blue',hex:'#438EFF'},{name:'Violet',hex:'#956BFF'},{name:'Emerald',hex:'#25C98A'},{name:'Cyan',hex:'#22B8CF'},{name:'Rose',hex:'#F45D85'}]
+export const appearance = { theme:'dark' as ThemeMode, accent:'#FF8A00', opacity:0.72, blur:20, glow:0.65 }
+export function defaults(): Settings { return { ...appearance, language:'ru', refresh_ms:500, show_taskbar:true, autostart:false, font_family:'Segoe UI',font_size:12,text_color:'#EBEBEB',column_spacing:20,groups:[],enabled:{},aliases:{},units:{},llm_provider:'automatic',llm_api:'http://127.0.0.1:1234',strata_api:'',lms_path:'' } }
+export const emptySnapshot = (): Snapshot => ({timestamp_ms:0,cpu:null,gpu:null,ram:null,motherboard:null,fans:[],disks:[],networks:[],llm:null})
+export const finite = (v:unknown): v is number => typeof v==='number' && Number.isFinite(v)
+export const fmt = (v:unknown, digits=0) => finite(v)?v.toLocaleString('ru-RU',{maximumFractionDigits:digits,minimumFractionDigits:digits}):'—'
+export const quantity = (v:unknown, unit:string, digits=0) => finite(v)?`${fmt(v,digits)} ${unit}`:'—'
+export const gib = (v:unknown) => finite(v)?quantity(v/1073741824,'ГиБ',1):'—'
+export function rate(v:unknown, unit='MiB/s') { return finite(v)?quantity(unit==='Mbit/s'?v*8/1e6:unit==='MB/s'?v/1e6:v/1048576,unit,2):'—' }
+export function clamp(v:number,min:number,max:number) {return Math.max(min,Math.min(max,v))}
+export function validHex(v:string) {return /^#[0-9a-f]{6}$/i.test(v)}
+export function onAccent(hex:string) {const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(c=>c<=0.04045?c/12.92:((c+0.055)/1.055)**2.4);return 0.2126*r!+0.7152*g!+0.0722*b!>0.179?'#111014':'#FFFFFF'}
+export function pushHistory(history:number[],value:unknown,max=90) {return finite(value)?[...history.slice(-(max-1)),value]:history}
+export function chartPoints(values:number[],min=0,max=100,width=320,height=64) { const clean=values.filter(finite); if(clean.length<2)return ''; const span=Math.max(max-min,1e-6);return clean.map((v,i)=>`${(i*width/(clean.length-1)).toFixed(2)},${(height-3-clamp((v-min)/span,0,1)*(height-6)).toFixed(2)}`).join(' ') }
+export function phaseLabel(p:Phase|undefined) {return ({idle:'Ожидание',prefill:'Prefill',decode:'Decode',loading:'Загрузка',unknown:'Неизвестно'} as const)[p??'unknown']}
+export function move<T>(items:T[],from:number,to:number) {const a=[...items]; if(from<0||from>=a.length||to<0||to>=a.length)return a; const item=a.splice(from,1)[0]!;a.splice(to,0,item);return a}
+export function parseSnapshot(v: unknown): Snapshot {if(!v||typeof v!=='object')throw Error('Некорректный snapshot'); const s=v as Snapshot;if(!finite(s.timestamp_ms)||!Array.isArray(s.fans)||!Array.isArray(s.disks)||!Array.isArray(s.networks))throw Error('Несовместимый формат snapshot'); return s}

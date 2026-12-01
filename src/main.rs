@@ -3,15 +3,19 @@
 #[cfg(windows)]
 mod app;
 mod config;
+mod core;
 mod hardware;
 mod i18n;
 mod llm;
+#[cfg(windows)]
+mod platform;
 #[cfg(windows)]
 mod startup;
 #[cfg(windows)]
 mod taskbar;
 #[cfg(windows)]
 mod updater;
+mod web;
 
 #[cfg(windows)]
 use anyhow::Result;
@@ -95,8 +99,29 @@ fn main() -> Result<()> {
         extra.clone(),
         settings.clone(),
         shutdown.clone(),
+        Some(api_state.event_tx.clone()),
     );
-    llm::start(llm_state.clone(), llm_settings.clone());
+    llm::start(llm_state.clone(), llm_settings.clone(), Some(api_state.event_tx.clone()));
+
+    // Start Axum HTTP API + SSE server for the Nuxt 4 web frontend.
+    let (event_tx, _event_rx) = web::api::new_event_channel();
+    let api_state = web::api::AppState {
+        snapshot: snapshot.clone(),
+        extra: extra.clone(),
+        llm_snapshot: llm_state.clone(),
+        settings: llm_settings.clone(),
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        platform: std::env::consts::OS.to_string(),
+        capabilities: crate::core::sensors::Capabilities::default(),
+        event_tx,
+    };
+    let api_state = Arc::new(api_state);
+    let api_state_clone = api_state.clone();
+    tokio::spawn(async move {
+        if let Err(e) = web::api::start_server(api_state_clone).await {
+            tracing::error!("Axum server failed: {e}");
+        }
+    });
 
     let options = eframe::NativeOptions {
         viewport: eframe::egui::ViewportBuilder::default()

@@ -66,8 +66,9 @@ pub fn start(
     extra: Arc<RwLock<ExtraSnapshot>>,
     settings: Settings,
     shutdown: Arc<std::sync::atomic::AtomicBool>,
+    event_tx: Option<crate::web::api::EventChannel>,
 ) {
-    start_lhm_provider(extra, shutdown);
+    start_lhm_provider(extra.clone(), shutdown.clone());
     thread::Builder::new()
         .name("m4-hardware-monitor".into())
         .spawn(move || {
@@ -163,6 +164,10 @@ pub fn start(
                 };
                 if let Ok(mut target) = out.write() {
                     *target = snapshot;
+                }
+                // Broadcast SSE event to web frontend
+                if let Some(ref tx) = event_tx {
+                    let _ = tx.send(crate::web::api::ApiEvent::Sensors);
                 }
                 thread::sleep(Duration::from_millis(settings.refresh_ms.max(500)));
             }

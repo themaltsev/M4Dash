@@ -1,0 +1,61 @@
+import { defaults, emptySnapshot, parseSnapshot, pushHistory, type Snapshot, type Settings, type Status } from '~/utils/model'
+import { demoSettings, demoSnapshot, demoStatus } from '~/utils/demo'
+type Connection = 'connecting' | 'live' | 'offline' | 'demo'
+type Session = { csrf_token: string }
+export function useDash() {
+  const status=useState<Status|null>('dash-status',()=>null)
+  const snapshot=useState<Snapshot>('dash-snapshot',emptySnapshot)
+  const settings=useState<Settings>('dash-settings',defaults)
+  const saved=useState<Settings>('dash-saved',defaults)
+  const revision=useState<string|null>('dash-revision',()=>null)
+  const connection=useState<Connection>('dash-connection',()=> 'connecting')
+  const error=useState('dash-error',()=> '')
+  const notice=useState('dash-notice',()=> '')
+  const pending=useState('dash-pending',()=>false)
+  const ready=useState('dash-ready',()=>false)
+  const demo=useState('dash-demo',()=>false)
+  const history=useState<Record<string,number[]>>('dash-history',()=>({}))
+  const csrf=useState('dash-csrf',()=> '')
+  const dirty=computed(()=>JSON.stringify(settings.value)!==JSON.stringify(saved.value))
+  const canEdit=computed(()=>ready.value&&(connection.value==='live'||demo.value))
+  const clone=(s:Settings):Settings=>JSON.parse(JSON.stringify(s)) as Settings
+  function receive(s:Snapshot) {
+    if(s.timestamp_ms<snapshot.value.timestamp_ms)return
+    const repeated=s.timestamp_ms===snapshot.value.timestamp_ms
+    snapshot.value=s
+    if(repeated)return
+    const series:Record<string,number|null|undefined>={cpu:s.cpu?.usage_pct,gpu:s.gpu?.usage_pct,ram:s.ram?.usage_pct,llm:s.llm?.phase==='prefill'||s.llm?.phase==='decode'?s.llm.speed_tps:null}
+    for(const n of s.networks){series[`${n.id}:rx`]=n.rx_bps;series[`${n.id}:tx`]=n.tx_bps}
+    const next:Record<string,number[]>={}
+    for(const [k,v] of Object.entries(series)){next[k]=pushHistory(history.value[k]??[],v)}
+    history.value=next
+  }
+  async function request<T>(path:string,options:RequestInit={}):Promise<T>{
+    const res=await fetch(`/api/v1${path}`,{...options,credentials:'same-origin',cache:'no-store',headers:{Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.method&&options.method!=='GET'?{'X-CSRF-Token':csrf.value}:{}),...options.headers},signal:options.signal??AbortSignal.timeout(10000)})
+    if(!res.ok)throw Error(`API ${res.status}: ${path}`)
+    if(!res.headers.get('content-type')?.includes('application/json'))throw Error('Ожидался JSON от Rust API')
+    return await res.json() as T
+  }
+  async function load(){
+    const session=await request<Session>('/session'); if(!session.csrf_token)throw Error('Нет локального CSRF-токена');csrf.value=session.csrf_token
+    const [st,config,snap]=await Promise.all([request<Status>('/status'),request<{settings:Settings;revision:string}>('/settings'),request<Snapshot>('/snapshot')])
+    if(!config.revision||!config.settings||!Array.isArray(config.settings.groups))throw Error('Несовместимая схема настроек')
+    status.value=st; if(!dirty.value||!ready.value){settings.value=clone(config.settings);saved.value=clone(config.settings);revision.value=config.revision}
+    receive(parseSnapshot(snap));ready.value=true;connection.value='live';error.value=''
+  }
+  async function save(){
+    if(!canEdit.value||pending.value||!dirty.value)return
+    pending.value=true;error.value='';notice.value=''
+    try {if(demo.value){saved.value=clone(settings.value);notice.value='Демо: изменения сохранены в памяти страницы';return}
+      const outgoing=clone(settings.value)
+      if(!/^#[0-9a-f]{6}$/i.test(outgoing.accent)||!/^#[0-9a-f]{6}$/i.test(outgoing.text_color)||outgoing.groups.some(g=>!Number.isFinite(g.width)||g.width<40||g.width>600))throw Error('Проверьте HEX-цвета и ширину групп (40–600 px)')
+      const result=await request<{settings:Settings;revision:string}>('/settings',{method:'PATCH',body:JSON.stringify({settings:outgoing,revision:revision.value})})
+      if(!result.revision||!result.settings)throw Error('Некорректный ответ сохранения')
+      if(JSON.stringify(settings.value)===JSON.stringify(outgoing))settings.value=clone(result.settings)
+      saved.value=clone(result.settings);revision.value=result.revision;notice.value='Настройки сохранены и применены'
+    }catch(e){error.value=e instanceof Error?e.message:String(e)}finally{pending.value=false}
+  }
+  function reset(){settings.value=clone(saved.value);notice.value='Изменения отменены'}
+  async function checkUpdates(){if(!canEdit.value||demo.value||!status.value?.capabilities.updates)return;try{const r=await request<{message:string}>('/updates/check',{method:'POST',body:'{}'});notice.value=r.message}catch(e){error.value=String(e)}}
+  return {status,snapshot,settings,saved,revision,connection,error,notice,pending,ready,demo,history,dirty,canEdit,receive,load,save,reset,checkUpdates}
+}

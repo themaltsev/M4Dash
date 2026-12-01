@@ -38,7 +38,7 @@ pub struct LlmSnapshot {
     pub tokens_decoded: Option<u64>,
 }
 
-pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
+pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>, event_tx: Option<crate::web::api::EventChannel>) {
     std::thread::Builder::new().name("m4-llm-provider".into()).spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
         rt.block_on(async move {
@@ -57,6 +57,7 @@ pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
             let poll_strata = strata_snapshot.clone();
             let poll_out = out.clone();
             let poll_settings = settings.clone();
+            let poll_event_tx = event_tx.clone();
             tokio::spawn(async move {
                 let mut tick = time::interval(Duration::from_secs(1));
                 let mut previous: Option<(usize, Instant)> = None;
@@ -88,7 +89,7 @@ pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
                     if let Ok(mut state) = poll_strata.write() {
                         *state = snapshot.map(|s| (now, s));
                     }
-                    publish_selected(&poll_out, &poll_lm, &poll_strata, &poll_settings);
+                    publish_selected(&poll_out, &poll_lm, &poll_strata, &poll_settings, None);
                 }
             });
             let mut inventory_tick = time::interval(Duration::from_secs(3));
@@ -119,7 +120,7 @@ pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
                         loop {
                             tokio::select! {
                                 line = lines.next_line() => match line {
-                                    Ok(Some(line)) => { parser.process(&line); if let Ok(mut s)=lm_snapshot.write(){*s=parser.snapshot();} publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings); }
+                                    Ok(Some(line)) => { parser.process(&line); if let Ok(mut s)=lm_snapshot.write(){*s=parser.snapshot();} publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings, poll_event_tx.as_ref()); }
                                     _ => break,
                                 },
                                 _ = inventory_tick.tick() => {
@@ -131,7 +132,7 @@ pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
                                     let models = inventory.as_ref().map(read_loaded_models).unwrap_or_default();
                                     parser.set_inventory(loaded,models);
                                     if let Ok(mut s)=lm_snapshot.write(){*s=parser.snapshot();}
-                                    publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings);
+                                    publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings, poll_event_tx.as_ref());
                                 },
                                 _ = mode_tick.tick() => {
                                     if read_settings(&settings).llm_provider == LlmProvider::RustingStrata { break; }
@@ -151,7 +152,7 @@ pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>) {
                             let models = inventory.as_ref().map(read_loaded_models).unwrap_or_default();
                             parser.set_inventory(loaded, models);
                             if let Ok(mut s)=lm_snapshot.write(){*s=parser.snapshot();}
-                            publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings);
+                            publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings, poll_event_tx.as_ref());
                         },
                         _ = time::sleep(Duration::from_secs(1)) => {}
                     }
@@ -318,6 +319,7 @@ fn publish_selected(
     lm: &Arc<RwLock<LlmSnapshot>>,
     strata: &Arc<RwLock<Option<(Instant, LlmSnapshot)>>>,
     settings: &Arc<RwLock<Settings>>,
+    event_tx: Option<&crate::web::api::EventChannel>,
 ) {
     let preferred = strata.read().ok().and_then(|s| {
         s.as_ref()
@@ -337,6 +339,10 @@ fn publish_selected(
     };
     if let Ok(mut current) = out.write() {
         *current = selected;
+    }
+    // Broadcast SSE event to web frontend
+    if let Some(ref tx) = event_tx {
+        let _ = tx.send(crate::web::api::ApiEvent::Llm);
     }
 }
 

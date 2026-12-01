@@ -5,8 +5,8 @@
 
 use std::path::Path;
 
-/// Path to the embedded frontend build.
-pub const EMBEDDED_DIST: &str = "assets/dist";
+/// Path to the embedded frontend build (Nuxt 4 static output).
+pub const EMBEDDED_DIST: &str = "frontend/.output/public";
 
 /// Check if the embedded dist exists.
 pub fn has_embedded_dist() -> bool {
@@ -18,11 +18,11 @@ pub fn get_embedded_dist() -> &'static str {
     EMBEDDED_DIST
 }
 
-/// Build command for the frontend.
-pub const BUILD_CMD: &str = "cd frontend && npm run build";
-
-/// Generate command (SSG).
+/// Build command for the frontend (Nuxt 4 SSG).
 pub const GENERATE_CMD: &str = "cd frontend && npm run generate";
 
 /// Dev command.
 pub const DEV_CMD: &str = "cd frontend && npm run dev";
+
+/// Copy generated output to assets/dist for legacy embed path.
+pub const COPY_DIST_CMD: &str = "cd frontend && npm run generate && cp -r .output/public ../assets/dist";

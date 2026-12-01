@@ -53,6 +53,28 @@ impl TrayIcon {
     }
 }
 
+/// Open the web dashboard in the default browser.
+pub fn open_web_dashboard() {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::{
+        core::PCWSTR,
+        Win32::UI::Shell::ShellExecuteW,
+        Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL,
+    };
+    let url = "http://127.0.0.1:17856";
+    let url_wide: Vec<u16> = url.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        let _ = ShellExecuteW(
+            None,
+            PCWSTR(b"open\0".as_ptr() as *const u16),
+            PCWSTR(url_wide.as_ptr()),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
+    }
+}
+
 /// Start the tray icon thread.
 pub fn start(
     snapshot: Arc<tokio::sync::RwLock<Snapshot>>,

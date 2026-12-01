@@ -88,8 +88,9 @@ pub fn start(
     extra: Arc<RwLock<ExtraSnapshot>>,
     settings: crate::config::Settings,
     shutdown: Arc<std::sync::atomic::AtomicBool>,
+    event_tx: Option<crate::web::api::EventChannel>,
 ) {
     // TODO: Platform adapter will be injected here.
     // For now, delegate to the existing hardware::start implementation.
-    crate::hardware::start(out, extra, settings, shutdown);
+    crate::hardware::start(out, extra, settings, shutdown, event_tx);
 }
