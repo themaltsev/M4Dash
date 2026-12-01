@@ -3100,13 +3100,19 @@ fn taskbar_items(
             LlmPhase::Tg => l.decode_tps.map(|v| format!("{v:.1} t/s")),
             _ => l.speed_tps.map(|v| format!("{v:.1} t/s")),
         }.unwrap_or_else(|| "—".into());
+        // Note: prefill/decode TPS from last request (not live). Live speed_tps shown when no phase.
+        let speed_note = match l.phase {
+            LlmPhase::Pp | LlmPhase::Tg => " (last req)",
+            _ => "",
+        };
         format!(
-            "{}: {}{}{}{}",
+            "{}: {}{}{}{}{}",
             name("llm", "LLM"),
             compact_model_name(l.model.as_deref().unwrap_or("NO MODEL")),
             phase,
             if phase.is_empty() { "" } else { " " },
             if phase.is_empty() { "" } else { &speed },
+            if phase.is_empty() { "" } else { speed_note },
         )
     } else {
         String::new()
