@@ -4,7 +4,13 @@
 
 ## Текущий приоритет
 
-Полный визуальный редизайн GUI — Obsidian Amber (dark glassmorphism, bento grid, amber accent). Portable-версия Windows 11 x64. NSIS отложен. HOME-PC получает каждую успешную сборку в постоянный каталог `%LOCALAPPDATA%\M4Dash Portable` (мигрировано с `M4 PC Monitor Portable`, `settings.json` переносится); обновление сохраняет `settings.json`. Ярлык создаётся в разрешённой Windows Desktop-папке пользователя.
+**v0.2.0 — Cross-Platform Web Architecture (экспериментальная ветка `feature/nuxt4-dashboard`).**
+
+Переход на Rust Core + Axum + Nuxt 4 SPA. Единый веб-интерфейс для Windows/Linux/macOS. egui сохраняется как временный fallback.
+
+**Основная ветка `dev/v0.1.0` (v0.1.57) — рабочая egui-версия, не изменена.**
+
+Portable-версия Windows 11 x64. NSIS отложен. HOME-PC получает каждую успешную сборку в постоянный каталог `%LOCALAPPDATA%\M4Dash Portable` (мигрировано с `M4 PC Monitor Portable`, `settings.json` переносится); обновление сохраняет `settings.json`. Ярлык создаётся в разрешённой Windows Desktop-папке пользователя.
 
 ## Текущее состояние
 
