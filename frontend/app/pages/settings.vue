@@ -80,8 +80,7 @@ const fonts = [
         /></SettingRow>
       </fieldset>
       <div class="inline-note">
-        <DashIcon name="info" /> Настройки хранятся в Rust-агенте, закрытие
-        вкладки не останавливает мониторинг.
+        <DashIcon name="info" /><span>{{ d.demo.value ? "Демо: изменения сохраняются только в памяти страницы." : "Настройки хранятся в Rust-агенте, закрытие вкладки не останавливает мониторинг." }}</span>
       </div></GlassCard
     >
     <GlassCard

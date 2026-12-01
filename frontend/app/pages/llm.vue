@@ -41,10 +41,12 @@ const rows = computed(() =>
     <span
       class="state"
       :class="
-        l?.available && d.connection.value !== 'offline' ? 'live' : 'offline'
+        d.demo.value ? 'demo' : l?.available && d.connection.value !== 'offline' ? 'live' : 'offline'
       "
       ><i />{{
-        d.connection.value === "offline"
+        d.demo.value
+          ? "Демо-провайдер"
+          : d.connection.value === "offline"
           ? "Данные устарели"
           : l?.available
             ? "Провайдер подключён"

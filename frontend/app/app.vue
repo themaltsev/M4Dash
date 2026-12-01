@@ -144,6 +144,7 @@ onBeforeUnmount(() => {
           :key="link.to"
           :to="{ path: link.to, query: d.demo.value ? { demo: '1' } : {} }"
           :class="{ active: route.path === link.to }"
+          :aria-current="route.path === link.to ? 'page' : undefined"
           ><DashIcon :name="link.icon" /><span>{{ link.label }}</span></NuxtLink
         >
       </nav>
@@ -165,8 +166,7 @@ onBeforeUnmount(() => {
     </header>
     <main class="content">
       <div v-if="d.demo.value" class="banner demo-banner">
-        <DashIcon name="info" /> Демонстрационный режим · синтетические
-        показатели, настройки не отправляются в Rust.
+        <DashIcon name="info" /><span>Демо · синтетические данные, изменения не затрагивают систему.</span>
         <a v-if="!hostedDemo" :href="baseURL">Выйти из демо</a>
       </div>
       <div v-else-if="d.connection.value !== 'live'" class="banner warning">

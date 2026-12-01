@@ -45,7 +45,7 @@ const count = computed(
       ><span class="pill">{{ count }} датчиков и устройств</span>
     </div>
   </div>
-  <div class="bento">
+  <div class="bento dashboard-grid">
     <MetricCard
       class="span-6"
       :device="s.cpu"
@@ -112,11 +112,11 @@ const count = computed(
       <div v-else class="empty">Датчики платы недоступны</div></GlassCard
     >
     <GlassCard
-      class="span-4"
+      class="span-4 fans-card"
       title="Вентиляторы"
       icon="fan"
       :subtitle="`${s.fans.length} обнаружено`"
-      ><div v-if="s.fans.length" class="device-list">
+      ><div v-if="s.fans.length" class="device-list fan-list">
         <div v-for="f in s.fans" :key="f.id" class="device-row">
           <label class="check-label"
             ><input
@@ -127,7 +127,7 @@ const count = computed(
                 setEnabled(f.id, ($event.target as HTMLInputElement).checked)
               "
             /><span>{{ title(f.id, f.name) }}</span></label
-          ><strong :class="{ muted: f.value === 0 }">{{
+          ><strong class="fan-value" :class="{ muted: f.value === 0 }"><i v-if="finite(f.value)" class="fan-state" :class="{ running: Number(f.value) > 0 }" aria-hidden="true" />{{
             quantity(f.value, f.unit)
           }}</strong>
         </div>
