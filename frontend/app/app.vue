@@ -1,36 +1,229 @@
 <script setup lang="ts">
-import { demoSettings,demoSnapshot,demoStatus } from '~/utils/demo'
-import { clamp,onAccent,validHex } from '~/utils/model'
-const d=useDash(), route=useRoute()
-const prefersDark=ref(true)
-let media:MediaQueryList|undefined, stream:EventSource|undefined, timer:ReturnType<typeof setInterval>|undefined, retry:ReturnType<typeof setTimeout>|undefined, stopped=false, connecting=false
-let lastEvent=0
-const updateMedia=()=>{prefersDark.value=media?.matches??true}
-const dark=computed(()=>d.settings.value.theme==='dark'||(d.settings.value.theme==='system'&&prefersDark.value))
-const themeVars=computed(()=>{const s=d.settings.value;const accent=validHex(s.accent)?s.accent:'#FF8A00';return {'--accent':accent,'--on-accent':onAccent(accent),'--opacity':clamp(s.opacity,0.55,1),'--blur':`${clamp(s.blur,0,32)}px`,'--glow':clamp(s.glow,0,1)}})
-const links=[{to:'/',label:'Датчики',icon:'activity'},{to:'/layout',label:'Расположение',icon:'layout'},{to:'/llm',label:'LLM',icon:'brain'},{to:'/settings',label:'Общие',icon:'settings'}]
-function schedule(){if(stopped||d.demo.value||retry)return;retry=setTimeout(()=>{retry=undefined;void connect()},3000)}
-function disconnect(message:string){stream?.close();stream=undefined;d.connection.value='offline';d.error.value=message;schedule()}
-async function connect(){if(stopped||connecting)return;connecting=true;try{await d.load();if(stopped)return;stream?.close();stream=new EventSource('/api/v1/events');lastEvent=Date.now();stream.onopen=()=>{lastEvent=Date.now()};stream.onmessage=(event)=>{try{d.receive(JSON.parse(event.data));lastEvent=Date.now();d.connection.value='live'}catch{disconnect('Некорректный поток метрик')}};stream.onerror=()=>disconnect('Поток метрик отключён. Повторное подключение…')}catch(e){if(!stopped)disconnect(e instanceof Error?e.message:String(e))}finally{connecting=false}}
-onMounted(()=>{media=matchMedia('(prefers-color-scheme: dark)');updateMedia();media.addEventListener('change',updateMedia);d.demo.value=route.query.demo==='1';if(d.demo.value){d.status.value=demoStatus;d.settings.value=demoSettings();d.saved.value=demoSettings();d.ready.value=true;d.connection.value='demo';let t=0;for(let i=0;i<32;i++){const s=demoSnapshot(i);s.timestamp_ms=Date.now()-(32-i)*1000;d.receive(s)}timer=setInterval(()=>{if(!document.hidden)d.receive(demoSnapshot(++t+32))},1000)}else{void connect();timer=setInterval(()=>{if(stream&&Date.now()-lastEvent>15000)disconnect('Нет свежих метрик. Повторное подключение…')},5000)}})
-onBeforeUnmount(()=>{stopped=true;media?.removeEventListener('change',updateMedia);stream?.close();clearInterval(timer);clearTimeout(retry)})
+import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
+import { clamp, onAccent, validHex } from "~/utils/model";
+const d = useDash(),
+  route = useRoute();
+const prefersDark = ref(true);
+let media: MediaQueryList | undefined,
+  stream: EventSource | undefined,
+  timer: ReturnType<typeof setInterval> | undefined,
+  retry: ReturnType<typeof setTimeout> | undefined,
+  stopped = false,
+  connecting = false;
+let lastEvent = 0;
+const updateMedia = () => {
+  prefersDark.value = media?.matches ?? true;
+};
+const dark = computed(
+  () =>
+    d.settings.value.theme === "dark" ||
+    (d.settings.value.theme === "system" && prefersDark.value),
+);
+const themeVars = computed(() => {
+  const s = d.settings.value;
+  const accent = validHex(s.accent) ? s.accent : "#FF8A00";
+  return {
+    "--accent": accent,
+    "--on-accent": onAccent(accent),
+    "--opacity": clamp(s.opacity, 0.55, 1),
+    "--blur": `${clamp(s.blur, 0, 32)}px`,
+    "--glow": clamp(s.glow, 0, 1),
+  };
+});
+const links = [
+  { to: "/", label: "Датчики", icon: "activity" },
+  { to: "/layout", label: "Расположение", icon: "layout" },
+  { to: "/llm", label: "LLM", icon: "brain" },
+  { to: "/settings", label: "Общие", icon: "settings" },
+];
+function schedule() {
+  if (stopped || d.demo.value || retry) return;
+  retry = setTimeout(() => {
+    retry = undefined;
+    void connect();
+  }, 3000);
+}
+function disconnect(message: string) {
+  stream?.close();
+  stream = undefined;
+  d.connection.value = "offline";
+  d.error.value = message;
+  schedule();
+}
+async function connect() {
+  if (stopped || connecting) return;
+  connecting = true;
+  try {
+    await d.load();
+    if (stopped) return;
+    stream?.close();
+    stream = new EventSource("/api/v1/events");
+    lastEvent = Date.now();
+    stream.onopen = () => {
+      lastEvent = Date.now();
+    };
+    stream.onmessage = (event) => {
+      try {
+        d.receive(JSON.parse(event.data));
+        lastEvent = Date.now();
+        d.connection.value = "live";
+      } catch {
+        disconnect("Некорректный поток метрик");
+      }
+    };
+    stream.onerror = () =>
+      disconnect("Поток метрик отключён. Повторное подключение…");
+  } catch (e) {
+    if (!stopped) disconnect(e instanceof Error ? e.message : String(e));
+  } finally {
+    connecting = false;
+  }
+}
+onMounted(() => {
+  media = matchMedia("(prefers-color-scheme: dark)");
+  updateMedia();
+  media.addEventListener("change", updateMedia);
+  d.demo.value = route.query.demo === "1";
+  if (d.demo.value) {
+    d.status.value = demoStatus;
+    d.settings.value = demoSettings();
+    d.saved.value = demoSettings();
+    d.ready.value = true;
+    d.connection.value = "demo";
+    let t = 0;
+    for (let i = 0; i < 32; i++) {
+      const s = demoSnapshot(i);
+      s.timestamp_ms = Date.now() - (32 - i) * 1000;
+      d.receive(s);
+    }
+    timer = setInterval(() => {
+      if (!document.hidden) d.receive(demoSnapshot(++t + 32));
+    }, 1000);
+  } else {
+    void connect();
+    timer = setInterval(() => {
+      if (stream && Date.now() - lastEvent > 15000)
+        disconnect("Нет свежих метрик. Повторное подключение…");
+    }, 5000);
+  }
+});
+onBeforeUnmount(() => {
+  stopped = true;
+  media?.removeEventListener("change", updateMedia);
+  stream?.close();
+  clearInterval(timer);
+  clearTimeout(retry);
+});
 </script>
 <template>
-  <div class="shell" :data-connection="d.connection.value" :data-theme="dark?'dark':'light'" :style="themeVars">
-    <div class="ambient" aria-hidden="true"><i/><i/><i/></div>
+  <div
+    class="shell"
+    :data-connection="d.connection.value"
+    :data-theme="dark ? 'dark' : 'light'"
+    :style="themeVars"
+  >
+    <div class="ambient" aria-hidden="true"><i /><i /><i /></div>
     <header class="header glass">
-      <div class="brand"><img src="/logo.png" alt="M4Dash" width="52" height="52"><div><strong>M4<span>Dash</span></strong><small>SYSTEM MONITOR</small></div></div>
-      <nav aria-label="Основная навигация"><NuxtLink v-for="link in links" :key="link.to" :to="{path:link.to,query:d.demo.value?{demo:'1'}:{}}" :class="{active:route.path===link.to}"><DashIcon :name="link.icon"/><span>{{link.label}}</span></NuxtLink></nav>
-      <div class="head-status"><span class="state" :class="d.connection.value"><i/>{{ {connecting:'Подключение',live:'Online',offline:'Offline',demo:'DEMO'}[d.connection.value] }}</span><small>{{d.status.value?.platform??'Локальный агент'}} · {{d.status.value?.version??'—'}}</small></div>
+      <div class="brand">
+        <img src="/logo.png" alt="M4Dash" width="52" height="52" />
+        <div>
+          <strong>M4<span>Dash</span></strong
+          ><small>SYSTEM MONITOR</small>
+        </div>
+      </div>
+      <nav aria-label="Основная навигация">
+        <NuxtLink
+          v-for="link in links"
+          :key="link.to"
+          :to="{ path: link.to, query: d.demo.value ? { demo: '1' } : {} }"
+          :class="{ active: route.path === link.to }"
+          ><DashIcon :name="link.icon" /><span>{{ link.label }}</span></NuxtLink
+        >
+      </nav>
+      <div class="head-status">
+        <span class="state" :class="d.connection.value"
+          ><i />{{
+            {
+              connecting: "Подключение",
+              live: "Online",
+              offline: "Offline",
+              demo: "DEMO",
+            }[d.connection.value]
+          }}</span
+        ><small
+          >{{ d.status.value?.platform ?? "Локальный агент" }} ·
+          {{ d.status.value?.version ?? "—" }}</small
+        >
+      </div>
     </header>
     <main class="content">
-      <div v-if="d.demo.value" class="banner demo-banner"><DashIcon name="info"/> Демонстрационный режим · синтетические показатели, настройки не отправляются в Rust. <a href="/">Выйти из демо</a></div>
-      <div v-else-if="d.connection.value!=='live'" class="banner warning"><DashIcon name="info"/><span>{{d.connection.value==='connecting'?'Подключение к локальному M4Dash…':'Агент недоступен. Последние данные, если есть, устарели.'}} {{d.error.value}}</span><a href="/?demo=1">Открыть демо</a></div>
-      <div v-else-if="d.error.value" role="alert" class="banner warning">{{d.error.value}}</div>
-      <div v-if="d.notice.value" class="banner notice" role="status">{{d.notice.value}}<button class="icon-button" aria-label="Закрыть" @click="d.notice.value=''">×</button></div>
+      <div v-if="d.demo.value" class="banner demo-banner">
+        <DashIcon name="info" /> Демонстрационный режим · синтетические
+        показатели, настройки не отправляются в Rust.
+        <a href="/">Выйти из демо</a>
+      </div>
+      <div v-else-if="d.connection.value !== 'live'" class="banner warning">
+        <DashIcon name="info" /><span
+          >{{
+            d.connection.value === "connecting"
+              ? "Подключение к локальному M4Dash…"
+              : "Агент недоступен. Последние данные, если есть, устарели."
+          }}
+          {{ d.error.value }}</span
+        ><a href="/?demo=1">Открыть демо</a>
+      </div>
+      <div v-else-if="d.error.value" role="alert" class="banner warning">
+        {{ d.error.value }}
+      </div>
+      <div v-if="d.notice.value" class="banner notice" role="status">
+        {{ d.notice.value
+        }}<button
+          class="icon-button"
+          aria-label="Закрыть"
+          @click="d.notice.value = ''"
+        >
+          ×
+        </button>
+      </div>
       <NuxtPage />
     </main>
-    <footer class="footer"><span>M4 DESIGN SYSTEM <b> / </b> OBSIDIAN GLASS</span><span><i class="footer-dot"/> {{d.status.value?.hostname??'LOCALHOST'}} · {{d.snapshot.value.timestamp_ms?new Date(d.snapshot.value.timestamp_ms).toLocaleTimeString('ru-RU'):'Нет данных'}}</span></footer>
-    <Transition><div v-if="d.dirty.value" class="save-bar glass"><div><strong>Несохранённые изменения</strong><small>Настройки применяются после сохранения; тема отображается сразу.</small></div><button class="button secondary" :disabled="d.pending.value" @click="d.reset">Отменить</button><button class="button primary" :disabled="!d.canEdit.value||d.pending.value" @click="d.save">{{d.pending.value?'Сохранение…':'Сохранить'}}</button></div></Transition>
+    <footer class="footer">
+      <span>M4 DESIGN SYSTEM <b> / </b> OBSIDIAN GLASS</span
+      ><span
+        ><i class="footer-dot" />
+        {{ d.status.value?.hostname ?? "LOCALHOST" }} ·
+        {{
+          d.snapshot.value.timestamp_ms
+            ? new Date(d.snapshot.value.timestamp_ms).toLocaleTimeString(
+                "ru-RU",
+              )
+            : "Нет данных"
+        }}</span
+      >
+    </footer>
+    <Transition
+      ><div v-if="d.dirty.value" class="save-bar glass">
+        <div>
+          <strong>Несохранённые изменения</strong
+          ><small
+            >Настройки применяются после сохранения; тема отображается
+            сразу.</small
+          >
+        </div>
+        <button
+          class="button secondary"
+          :disabled="d.pending.value"
+          @click="d.reset"
+        >
+          Отменить</button
+        ><button
+          class="button primary"
+          :disabled="!d.canEdit.value || d.pending.value"
+          @click="d.save"
+        >
+          {{ d.pending.value ? "Сохранение…" : "Сохранить" }}
+        </button>
+      </div></Transition
+    >
   </div>
 </template>

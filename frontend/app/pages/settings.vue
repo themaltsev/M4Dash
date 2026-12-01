@@ -1,12 +1,272 @@
 <script setup lang="ts">
-import {appearance,presets,validHex} from '~/utils/model'
-const d=useDash(),c=d.settings
-const hex=ref(c.value.accent);watch(()=>c.value.accent,v=>{hex.value=v});function setHex(){if(validHex(hex.value))c.value.accent=hex.value.toUpperCase()}
-const fonts=['Segoe UI','Arial','Inter','system-ui','Consolas','SF Pro Text','Ubuntu','Roboto']
+import { appearance, presets, validHex } from "~/utils/model";
+const d = useDash(),
+  c = d.settings;
+const hex = ref(c.value.accent);
+watch(
+  () => c.value.accent,
+  (v) => {
+    hex.value = v;
+  },
+);
+function setHex() {
+  if (validHex(hex.value)) c.value.accent = hex.value.toUpperCase();
+}
+const fonts = [
+  "Segoe UI",
+  "Arial",
+  "Inter",
+  "system-ui",
+  "Consolas",
+  "SF Pro Text",
+  "Ubuntu",
+  "Roboto",
+];
 </script>
-<template><div class="page-heading"><div><div class="eyebrow"><span/> MAKE IT YOURS</div><h1>Общие <span class="accent-text">настройки</span></h1><p>Управление приложением, оформлением и системной интеграцией.</p></div><span class="pill"><DashIcon name="settings" :size="16"/> {{d.status.value?.version??'—'}}</span></div><div class="bento">
-<GlassCard class="span-6" title="Основные настройки" icon="settings" subtitle="Поведение фонового агента"><fieldset :disabled="!d.canEdit.value"><SettingRow label="Язык системной панели" description="Веб-интерфейс этой сборки на русском"><select v-model="c.language"><option value="ru">Русский</option><option value="en">English</option></select></SettingRow><SettingRow label="Интервал обновления" description="Частота опроса датчиков агентом"><select v-model.number="c.refresh_ms"><option v-for="n in [...new Set([200,500,1000,2000,5000,c.refresh_ms])].sort((a,b)=>a-b)" :key="n" :value="n">{{n}} мс</option></select></SettingRow><SettingRow label="Системная панель" description="Показывать мониторинг в панели задач"><GlassToggle v-model="c.show_taskbar" label="Системная панель" :disabled="!d.status.value?.capabilities.taskbar"/></SettingRow><SettingRow label="Автозапуск" description="Запускать агент вместе с ОС"><GlassToggle v-model="c.autostart" label="Автозапуск" :disabled="!d.status.value?.capabilities.autostart"/></SettingRow></fieldset><div class="inline-note"><DashIcon name="info"/> Настройки хранятся в Rust-агенте, закрытие вкладки не останавливает мониторинг.</div></GlassCard>
-<GlassCard class="span-6" title="Системная панель" icon="monitor" subtitle="Шрифт и цвет нативного виджета"><fieldset :disabled="!d.canEdit.value||!d.status.value?.capabilities.taskbar"><SettingRow label="Шрифт"><select v-model="c.font_family"><option v-for="f in [...new Set([...fonts,c.font_family])]" :key="f">{{f}}</option></select></SettingRow><SettingRow label="Размер текста"><div class="range-control"><input v-model.number="c.font_size" type="range" min="8" max="24" step="0.5" aria-label="Размер текста"><output>{{c.font_size}} px</output></div></SettingRow><SettingRow label="Цвет текста"><div class="color-control"><input v-model="c.text_color" type="color" aria-label="Цвет текста"><code>{{c.text_color}}</code></div></SettingRow></fieldset><TaskbarPreview/></GlassCard>
-<GlassCard class="span-8" title="Оформление" icon="palette" subtitle="M4 Obsidian Glass · изменения видны сразу"><template #action><button class="button secondary" :disabled="!d.canEdit.value" @click="Object.assign(c,appearance)">Сбросить</button></template><fieldset :disabled="!d.canEdit.value"><SettingRow label="Тема интерфейса"><div class="segments"><button v-for="t in [{id:'system',label:'Система'},{id:'dark',label:'Тёмная'},{id:'light',label:'Светлая'}] as const" :key="t.id" :aria-pressed="c.theme===t.id" :class="{selected:c.theme===t.id}" @click="c.theme=t.id">{{t.label}}</button></div></SettingRow><SettingRow label="Акцентный цвет" description="Единый цвет кнопок, графиков и навигации"><div class="swatches"><button v-for="p in presets" :key="p.hex" :title="p.name" :aria-label="p.name" :aria-pressed="c.accent.toUpperCase()===p.hex" :class="{chosen:c.accent.toUpperCase()===p.hex}" :style="{background:p.hex}" @click="c.accent=p.hex"/></div></SettingRow><SettingRow label="Свой цвет"><div class="color-control"><input v-model="c.accent" type="color" aria-label="Акцент"><input v-model="hex" class="hex" maxlength="7" aria-label="HEX акцента" :aria-invalid="!validHex(hex)" @input="setHex" @blur="hex=c.accent" @keydown.enter="setHex"></div></SettingRow><SettingRow label="Прозрачность карточек"><div class="range-control"><input v-model.number="c.opacity" type="range" min="0.55" max="1" step="0.01" aria-label="Прозрачность карточек"><output>{{Math.round(c.opacity*100)}}%</output></div></SettingRow><SettingRow label="Размытие фона" description="CSS blur содержимого страницы, не рабочего стола"><div class="range-control"><input v-model.number="c.blur" type="range" min="0" max="32" step="1" aria-label="Размытие"><output>{{c.blur}} px</output></div></SettingRow><SettingRow label="Интенсивность свечения"><div class="range-control"><input v-model.number="c.glow" type="range" min="0" max="1" step="0.05" aria-label="Свечение"><output>{{Math.round(c.glow*100)}}%</output></div></SettingRow></fieldset></GlassCard>
-<GlassCard class="span-4" title="Предпросмотр" icon="activity" subtitle="Образец оформления · не метрики"><div class="appearance-preview"><div class="subcard"><div class="preview-label"><span>Пример карточки</span><span class="state live"><i/>Active</span></div><strong class="big-number">72%</strong><ProgressBar :value="72"/><Sparkline :values="[24,29,18,42,35,59,45,66,54,72]" label="Демонстрационный график"/></div><div class="preview-controls"><button class="button primary" disabled>Primary</button><button class="button secondary" disabled>Secondary</button></div><div class="inline-note"><DashIcon name="check"/> Цвет статусов не зависит от акцента.</div></div></GlassCard>
-<GlassCard class="span-12" title="Обновления" icon="refresh"><div class="update-row"><div><small class="muted">Текущая версия</small><h2>{{d.status.value?.version??'—'}}</h2><p class="muted">{{d.status.value?.platform??'—'}} · {{d.status.value?.architecture??'—'}}</p></div><button class="button secondary" :disabled="!d.canEdit.value||d.demo.value||!d.status.value?.capabilities.updates" @click="d.checkUpdates"><DashIcon name="refresh"/> Проверить обновления</button></div></GlassCard></div></template>
+<template>
+  <div class="page-heading">
+    <div>
+      <div class="eyebrow"><span /> MAKE IT YOURS</div>
+      <h1>Общие <span class="accent-text">настройки</span></h1>
+      <p>Управление приложением, оформлением и системной интеграцией.</p>
+    </div>
+    <span class="pill"
+      ><DashIcon name="settings" :size="16" />
+      {{ d.status.value?.version ?? "—" }}</span
+    >
+  </div>
+  <div class="bento">
+    <GlassCard
+      class="span-6"
+      title="Основные настройки"
+      icon="settings"
+      subtitle="Поведение фонового агента"
+      ><fieldset :disabled="!d.canEdit.value">
+        <SettingRow
+          label="Язык системной панели"
+          description="Веб-интерфейс этой сборки на русском"
+          ><select v-model="c.language">
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+          </select></SettingRow
+        ><SettingRow
+          label="Интервал обновления"
+          description="Частота опроса датчиков агентом"
+          ><select v-model.number="c.refresh_ms">
+            <option
+              v-for="n in [
+                ...new Set([200, 500, 1000, 2000, 5000, c.refresh_ms]),
+              ].sort((a, b) => a - b)"
+              :key="n"
+              :value="n"
+            >
+              {{ n }} мс
+            </option>
+          </select></SettingRow
+        ><SettingRow
+          label="Системная панель"
+          description="Показывать мониторинг в панели задач"
+          ><GlassToggle
+            v-model="c.show_taskbar"
+            label="Системная панель"
+            :disabled="!d.status.value?.capabilities.taskbar" /></SettingRow
+        ><SettingRow
+          label="Автозапуск"
+          description="Запускать агент вместе с ОС"
+          ><GlassToggle
+            v-model="c.autostart"
+            label="Автозапуск"
+            :disabled="!d.status.value?.capabilities.autostart"
+        /></SettingRow>
+      </fieldset>
+      <div class="inline-note">
+        <DashIcon name="info" /> Настройки хранятся в Rust-агенте, закрытие
+        вкладки не останавливает мониторинг.
+      </div></GlassCard
+    >
+    <GlassCard
+      class="span-6"
+      title="Системная панель"
+      icon="monitor"
+      subtitle="Шрифт и цвет нативного виджета"
+      ><fieldset
+        :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
+      >
+        <SettingRow label="Шрифт"
+          ><select v-model="c.font_family">
+            <option
+              v-for="f in [...new Set([...fonts, c.font_family])]"
+              :key="f"
+            >
+              {{ f }}
+            </option>
+          </select></SettingRow
+        ><SettingRow label="Размер текста"
+          ><div class="range-control">
+            <input
+              v-model.number="c.font_size"
+              type="range"
+              min="8"
+              max="24"
+              step="0.5"
+              aria-label="Размер текста"
+            /><output>{{ c.font_size }} px</output>
+          </div></SettingRow
+        ><SettingRow label="Цвет текста"
+          ><div class="color-control">
+            <input
+              v-model="c.text_color"
+              type="color"
+              aria-label="Цвет текста"
+            /><code>{{ c.text_color }}</code>
+          </div></SettingRow
+        >
+      </fieldset>
+      <TaskbarPreview
+    /></GlassCard>
+    <GlassCard
+      class="span-8"
+      title="Оформление"
+      icon="palette"
+      subtitle="M4 Obsidian Glass · изменения видны сразу"
+      ><template #action
+        ><button
+          class="button secondary"
+          :disabled="!d.canEdit.value"
+          @click="Object.assign(c, appearance)"
+        >
+          Сбросить
+        </button></template
+      >
+      <fieldset :disabled="!d.canEdit.value">
+        <SettingRow label="Тема интерфейса"
+          ><div class="segments">
+            <button
+              v-for="t in [
+                { id: 'system', label: 'Система' },
+                { id: 'dark', label: 'Тёмная' },
+                { id: 'light', label: 'Светлая' },
+              ] as const"
+              :key="t.id"
+              :aria-pressed="c.theme === t.id"
+              :class="{ selected: c.theme === t.id }"
+              @click="c.theme = t.id"
+            >
+              {{ t.label }}
+            </button>
+          </div></SettingRow
+        ><SettingRow
+          label="Акцентный цвет"
+          description="Единый цвет кнопок, графиков и навигации"
+          ><div class="swatches">
+            <button
+              v-for="p in presets"
+              :key="p.hex"
+              :title="p.name"
+              :aria-label="p.name"
+              :aria-pressed="c.accent.toUpperCase() === p.hex"
+              :class="{ chosen: c.accent.toUpperCase() === p.hex }"
+              :style="{ background: p.hex }"
+              @click="c.accent = p.hex"
+            /></div></SettingRow
+        ><SettingRow label="Свой цвет"
+          ><div class="color-control">
+            <input v-model="c.accent" type="color" aria-label="Акцент" /><input
+              v-model="hex"
+              class="hex"
+              maxlength="7"
+              aria-label="HEX акцента"
+              :aria-invalid="!validHex(hex)"
+              @input="setHex"
+              @blur="hex = c.accent"
+              @keydown.enter="setHex"
+            /></div></SettingRow
+        ><SettingRow label="Прозрачность карточек"
+          ><div class="range-control">
+            <input
+              v-model.number="c.opacity"
+              type="range"
+              min="0.55"
+              max="1"
+              step="0.01"
+              aria-label="Прозрачность карточек"
+            /><output>{{ Math.round(c.opacity * 100) }}%</output>
+          </div></SettingRow
+        ><SettingRow
+          label="Размытие фона"
+          description="CSS blur содержимого страницы, не рабочего стола"
+          ><div class="range-control">
+            <input
+              v-model.number="c.blur"
+              type="range"
+              min="0"
+              max="32"
+              step="1"
+              aria-label="Размытие"
+            /><output>{{ c.blur }} px</output>
+          </div></SettingRow
+        ><SettingRow label="Интенсивность свечения"
+          ><div class="range-control">
+            <input
+              v-model.number="c.glow"
+              type="range"
+              min="0"
+              max="1"
+              step="0.05"
+              aria-label="Свечение"
+            /><output>{{ Math.round(c.glow * 100) }}%</output>
+          </div></SettingRow
+        >
+      </fieldset></GlassCard
+    >
+    <GlassCard
+      class="span-4"
+      title="Предпросмотр"
+      icon="activity"
+      subtitle="Образец оформления · не метрики"
+      ><div class="appearance-preview">
+        <div class="subcard">
+          <div class="preview-label">
+            <span>Пример карточки</span
+            ><span class="state live"><i />Active</span>
+          </div>
+          <strong class="big-number">72%</strong
+          ><ProgressBar :value="72" /><Sparkline
+            :values="[24, 29, 18, 42, 35, 59, 45, 66, 54, 72]"
+            label="Демонстрационный график"
+          />
+        </div>
+        <div class="preview-controls">
+          <button class="button primary" disabled>Primary</button
+          ><button class="button secondary" disabled>Secondary</button>
+        </div>
+        <div class="inline-note">
+          <DashIcon name="check" /> Цвет статусов не зависит от акцента.
+        </div>
+      </div></GlassCard
+    >
+    <GlassCard class="span-12" title="Обновления" icon="refresh"
+      ><div class="update-row">
+        <div>
+          <small class="muted">Текущая версия</small>
+          <h2>{{ d.status.value?.version ?? "—" }}</h2>
+          <p class="muted">
+            {{ d.status.value?.platform ?? "—" }} ·
+            {{ d.status.value?.architecture ?? "—" }}
+          </p>
+        </div>
+        <button
+          class="button secondary"
+          :disabled="
+            !d.canEdit.value ||
+            d.demo.value ||
+            !d.status.value?.capabilities.updates
+          "
+          @click="d.checkUpdates"
+        >
+          <DashIcon name="refresh" /> Проверить обновления
+        </button>
+      </div></GlassCard
+    >
+  </div>
+</template>
