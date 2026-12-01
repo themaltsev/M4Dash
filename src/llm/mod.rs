@@ -200,6 +200,9 @@ struct RustingStrataStats {
     completion_tokens: usize,
     #[serde(default)]
     ctx: usize,
+    /// Context window capacity (tokens). Returns 0 if not available.
+    #[serde(default)]
+    ctx_total: usize,
     #[serde(default)]
     vram: Vec<u64>,
     #[serde(default)]
@@ -300,7 +303,7 @@ fn strata_snapshot_from_stats(
         total_tokens: if total_tokens > 0 { Some(total_tokens) } else { None },
         cached_tokens: if stats.cached_tokens > 0 { Some(stats.cached_tokens as u64) } else { None },
         ctx_used: if stats.ctx > 0 { Some(stats.ctx as u64) } else { None },
-        ctx_total: Some(DEFAULT_CTX_TOTAL),
+        ctx_total: if stats.ctx_total > 0 { Some(stats.ctx_total as u64) } else { Some(DEFAULT_CTX_TOTAL) },
         vram_used: if vram_used > 0 { Some(vram_used) } else { None },
         vram_total: if vram_total > 0 { Some(vram_total) } else { None },
         uptime_s: if stats.uptime_s > 0 { Some(stats.uptime_s) } else { None },
