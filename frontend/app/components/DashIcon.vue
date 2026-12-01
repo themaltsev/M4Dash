@@ -21,6 +21,7 @@ const paths: Record<string, string> = {
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
+  "chevron-right": "M9 6l6 6-6 6",
   grip: "M9 5h.01 M15 5h.01 M9 12h.01 M15 12h.01 M9 19h.01 M15 19h.01",
   monitor: "M3 4h18v13H3z M8 21h8 M12 17v4",
   palette:

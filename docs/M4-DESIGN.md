@@ -135,3 +135,5 @@ Changelog: 1.0.0 — initial Obsidian Glass baseline.
 Локальные иллюстрации оборудования находятся в `frontend/public/art/`. HardwareArt предпочитает `<kind>.webp`, затем `<kind>.png`, затем существующий `<kind>.svg`; для платы также поддерживается `motherboard.webp/png`. Фоновая волна остаётся SVG. Они декоративные, не описывают фактическую модель железа и не подменяют метрики. Компонент HardwareArt учитывает baseURL, акцентную палитру, светлую тему и адаптивность. Графики остаются привязаны к реальным данным; нет внешних CDN, WebGL или тяжёлых анимаций. При печати и reduced-transparency декоративные изображения скрываются.
 
 Cinematic finish: мягкая оптическая кромка, компактная LLM-сводка, плавные графики через исходные точки без новых экстремумов. Растровые файлы, добавленные локально, необходимо отдельно закоммитить; SVG гарантируют резервное отображение.
+
+Reference refinement: full-card clipping with per-image feathering, neutral glass edges and localized palette-dependent caustics, four independent desktop LLM areas (title, art, metrics, controls), collapsible alias summary. User raster files not modified.

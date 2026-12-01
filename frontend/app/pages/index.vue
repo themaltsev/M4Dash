@@ -41,7 +41,7 @@ const count = computed(
     <div class="hero-meta">
       <span class="pill"
         ><DashIcon name="monitor" :size="15" />
-        {{ d.status.value?.hostname ?? "—" }}{{ d.demo.value ? " · DEMO" : "" }}</span
+        {{ d.status.value?.hostname ?? "—" }}</span
       ><span class="pill">{{ count }} датчиков и устройств</span>
     </div>
   </div>
@@ -213,20 +213,12 @@ const count = computed(
         Нет сетевых данных
       </div></GlassCard
     >
-    <GlassCard
-      class="span-12 llm-summary"
-      title="Локальная LLM"
-      icon="brain"
-      art="llm"
-      :subtitle="s.llm?.model ?? 'Модель не обнаружена'"
-      ><template #action
-        ><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
-        ><GlassToggle
-          :model-value="enabled('llm')"
-          label="Показывать LLM"
-          :disabled="!d.canEdit.value"
-          @update:model-value="setEnabled('llm', $event)"
-      /></template>
+    <section class="glass card art-card span-12 llm-summary" data-hardware="llm">
+      <div class="card-head llm-title">
+        <div class="icon-box"><DashIcon name="brain" :size="22" /></div>
+        <div class="card-heading"><h2>Локальная LLM</h2><p>{{ s.llm?.model ?? "Модель не обнаружена" }}</p></div>
+      </div>
+      <HardwareArt kind="llm" class="llm-inline-art" />
       <div class="llm-mini">
         <div>
           <DashIcon name="activity" :size="21" /><small>Сейчас</small
@@ -247,22 +239,29 @@ const count = computed(
             {{ fmt(s.llm?.context_total) }}</strong
           >
         </div>
+      </div>
+      <div class="llm-controls"><div class="card-actions"><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
+        ><GlassToggle
+          :model-value="enabled('llm')"
+          label="Показывать LLM"
+          :disabled="!d.canEdit.value"
+          @update:model-value="setEnabled('llm', $event)"
+      /></div>
         <NuxtLink
           class="button secondary"
           :to="{ path: '/llm', query: d.demo.value ? { demo: '1' } : {} }"
           >Подробнее →</NuxtLink
         >
-      </div></GlassCard
-    >
+      </div>
+    </section>
   </div>
-  <GlassCard
-    class="aliases-card"
-    title="Названия датчиков"
-    icon="settings"
-    subtitle="Пользовательские подписи в Dashboard и панели задач"
-    ><details>
-      <summary>Настроить названия</summary>
-      <div class="alias-grid">
+  <details class="glass card aliases-card">
+    <summary class="aliases-summary">
+      <span class="icon-box"><DashIcon name="settings" :size="22" /></span>
+      <span class="card-heading"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
+      <DashIcon name="chevron-right" :size="20" />
+    </summary>
+    <div class="alias-grid">
         <label
           v-for="item in [
             { id: 'cpu', name: 'CPU' },
@@ -281,6 +280,6 @@ const count = computed(
             :disabled="!d.canEdit.value"
             maxlength="64"
         /></label>
-      </div></details
-  ></GlassCard>
+      </div>
+  </details>
 </template>
