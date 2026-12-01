@@ -164,9 +164,9 @@ onBeforeUnmount(() => {
         >
       </nav>
       <div class="header-tools">
-        <button type="button" class="header-action" data-sound="theme" :disabled="!d.canEdit.value" :aria-label="dark ? 'Светлая тема' : 'Тёмная тема'" :title="dark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme"><DashIcon :name="dark ? 'sun' : 'moon'" /></button>
-        <button type="button" class="header-action accent-action" data-sound="accent" :disabled="!d.canEdit.value" aria-label="Сменить акцент" title="Сменить акцент" @click="cycleAccent"><DashIcon name="palette" /></button>
-        <button type="button" class="header-action" data-sound="none" :aria-pressed="sounds.enabled.value" :aria-label="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" :title="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" @click="sounds.setEnabled(!sounds.enabled.value)"><DashIcon :name="sounds.enabled.value ? 'volume' : 'volume-off'" /></button>
+        <button type="button" class="header-action" data-sound="theme" :disabled="!d.canEdit.value" :aria-label="dark ? 'Светлая тема' : 'Тёмная тема'" :title="dark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme"><HeaderMorphIcon kind="theme" :active="dark" /></button>
+        <button type="button" class="header-action accent-action" data-sound="accent" :disabled="!d.canEdit.value" aria-label="Сменить акцент" title="Сменить акцент" @click="cycleAccent"><HeaderMorphIcon kind="accent" :accent="d.settings.value.accent" /></button>
+        <button type="button" class="header-action" data-sound="none" :aria-pressed="sounds.enabled.value" :aria-label="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" :title="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" @click="sounds.setEnabled(!sounds.enabled.value)"><HeaderMorphIcon kind="sound" :active="sounds.enabled.value" /></button>
       </div>
       <div class="head-status">
         <span class="state" :class="d.connection.value"
