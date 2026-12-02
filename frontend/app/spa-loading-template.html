@@ -60,4 +60,14 @@
 @keyframes m4s-trail{0%{stroke-dashoffset:.055;opacity:0}9%,90%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
 @keyframes m4s-progress{from{transform:translateX(-110%)}to{transform:translateX(345%)}}
 @media(prefers-reduced-motion:reduce){#m4-startup *{animation:none!important}.m4-startup-draw,.m4-startup-shine,.m4-startup-trail{opacity:0}.m4-startup-solid{opacity:1}.m4-startup-pulse{stroke-dashoffset:0}.m4-startup-track span{transform:translateX(64%)}}
+/* Preserve the finished SVG frame while Nuxt removes its own loader wrapper. */
+#m4-startup[data-handoff] .m4-startup-orbits,
+#m4-startup[data-handoff] .m4-startup-solid,
+#m4-startup[data-handoff] .m4-startup-caption,
+#m4-startup[data-handoff] .m4-startup-status{animation:none;opacity:1}
+#m4-startup[data-handoff] .m4-startup-draw,
+#m4-startup[data-handoff] .m4-startup-shine,
+#m4-startup[data-handoff] .m4-startup-trail{animation:none;opacity:0}
+#m4-startup[data-handoff] .m4-startup-pulse{animation:none;stroke-dashoffset:0}
+#m4-startup[data-handoff] .m4-startup-track span{animation:none;transform:none;width:100%}
 </style>
