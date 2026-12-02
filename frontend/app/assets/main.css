@@ -390,10 +390,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .aliases-card>.alias-grid{padding:0 20px 20px}
 @media(min-width:1160px) and (pointer:fine){
  .shell{padding:18px max(clamp(24px,3.7vw,72px),calc((100vw - 1800px)/2)) 24px}
- .header{margin-inline:16px}
+ .header{margin-inline:0}
  .content{margin-top:18px}
- .demo-banner{margin:0 16px 18px}
- .dashboard-heading{padding:0 16px;margin-bottom:22px}
+ .demo-banner{margin:0 0 18px}
+ .dashboard-heading{padding:0;margin-bottom:22px}
  .dashboard-heading h1{font-size:clamp(32px,2.7vw,42px)}
  .dashboard-heading .eyebrow{margin-bottom:6px}
  .dashboard-grid>.art-card{padding:18px 24px}
