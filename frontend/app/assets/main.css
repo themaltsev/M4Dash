@@ -912,3 +912,52 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     grid-auto-rows:auto;
   }
 }
+
+/* Motherboard: balance the actual sensor grid against the adjacent RAM/fan cards. */
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] {
+  display:flex;
+  flex-direction:column;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .card-head {
+  flex-shrink:0;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid {
+  flex:1 1 auto;
+  min-height:0;
+  gap:12px;
+  grid-auto-rows:minmax(68px,auto);
+  align-content:start;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid:has(> .board-sensor-choice:nth-child(3)) {
+  grid-auto-rows:minmax(68px,1fr);
+  align-content:stretch;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] .board-sensor-choice {
+  padding:11px 10px;
+  align-self:stretch;
+}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid {
+    gap:10px;
+    grid-auto-rows:minmax(64px,auto);
+  }
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] .board-sensor-choice {
+    padding:9px;
+  }
+}
+@media(max-width:380px) {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid {
+    gap:8px;
+  }
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] .board-sensor-choice {
+    padding:8px;
+  }
+}
+@media print {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid,
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="board"] > .sensor-grid:has(> .board-sensor-choice:nth-child(3)) {
+    flex:none;
+    grid-auto-rows:auto;
+    align-content:start;
+  }
+}
