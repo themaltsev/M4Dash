@@ -103,7 +103,8 @@ export type Settings = {
   groups: Group[];
   enabled: Record<string, boolean>;
   aliases: Record<string, string>;
-  units: Record<string, "MiB/s" | "MB/s" | "Mbit/s">;
+  units: Record<string, "MB/s" | "Mbit/s">;
+  custom_fonts: Record<string, string>;
   llm_provider: "automatic" | "rustingstrata" | "lmstudio";
   llm_api: string;
   strata_api: string;
@@ -122,7 +123,22 @@ export function taskbarMetricOptions(settings: Settings, status: Status | null |
   const boardIds = new Set(board.map(m => m.id));
   const options = new Map<string, string>();
   for (const m of status?.metric_options ?? []) {
-    if (m.id && !boardIds.has(m.id) && settings.enabled[m.id] !== false) options.set(m.id, m.label);
+    if (!m.id || boardIds.has(m.id) || settings.enabled[m.id] === false) continue;
+    if (m.id.startsWith("network:")) {
+      options.set(m.id, m.label);
+      continue;
+    }
+    if (m.id.startsWith("disk:")) {
+      const metric = m.id.slice("disk:".length);
+      const separator = metric.lastIndexOf(":");
+      const diskId = separator >= 0 ? metric.slice(0, separator) : metric;
+      const direction = separator >= 0 ? metric.slice(separator + 1) : "";
+      const alias = settings.aliases[diskId]?.trim();
+      const suffix = direction === "read" ? "Чтение" : direction === "write" ? "Запись" : "";
+      options.set(m.id, alias ? `${alias}${suffix ? ` · ${suffix}` : ""}` : m.label);
+      continue;
+    }
+    options.set(m.id, settings.aliases[m.id]?.trim() || m.label);
   }
   for (const m of board) {
     if (boardSensorAvailable(settings, m.id)) options.set(m.id, settings.aliases[m.id] || m.name);
@@ -159,6 +175,7 @@ export function defaults(): Settings {
     enabled: {},
     aliases: {},
     units: {},
+    custom_fonts: {},
     llm_provider: "automatic",
     llm_api: "http://127.0.0.1:1234",
     strata_api: "",
@@ -212,11 +229,13 @@ export function summarizeFans(fans: readonly Metric[]) {
   return { running, stopped, unknown };
 }
 
-export function rateValue(v: unknown, unit = "MiB/s"): number | null {
+export function rateValue(v: unknown, unit = "MB/s"): number | null {
   if (!finite(v)) return null;
-  return unit === "Mbit/s" ? (v * 8) / 1e6 : unit === "MB/s" ? v / 1e6 : v / 1048576;
+  if (unit === "Mbit/s") return (v * 8) / 1e6;
+  if (unit === "MiB/s") return v / 1048576; // Read old stored values; the selector no longer offers MiB/s.
+  return v / 1e6;
 }
-export function rate(v: unknown, unit = "MiB/s") {
+export function rate(v: unknown, unit = "MB/s") {
   return quantity(rateValue(v, unit), unit, 2);
 }
 export function clamp(v: number, min: number, max: number) {

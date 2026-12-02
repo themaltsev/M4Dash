@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { quantity, gib, rate, phaseLabel, validHex, boardSensorAvailable } from "~/utils/model";
+import { quantity, gib, rate, phaseLabel, validHex, boardSensorAvailable, finite, fmt } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -40,8 +40,15 @@ function metric(id: string) {
       return `${label === "cpu" ? "CPU" : label} ${quantity(x.cpu?.usage_pct, "%")} ${quantity(x.cpu?.temperature_c, "°C")}`;
     case "gpu":
       return `${label === "gpu" ? "GPU" : label} ${quantity(x.gpu?.usage_pct, "%")} ${gib(x.gpu?.used_bytes)}`;
-    case "ram":
-      return `RAM ${quantity(x.ram?.usage_pct, "%")}`;
+    case "ram": {
+      const parts = [label === "ram" ? x.ram?.detail?.trim() || "RAM" : label];
+      const frequency = x.ram?.frequency_mhz;
+      if (finite(frequency)) parts.push(frequency >= 1000 ? `${fmt(frequency / 1000, 1)} GHz` : `${fmt(frequency)} MHz`);
+      if (finite(x.ram?.used_bytes) && finite(x.ram?.total_bytes))
+        parts.push(`${fmt(x.ram.used_bytes / 1073741824, 1)}/${fmt(x.ram.total_bytes / 1073741824, 1)} GB`);
+      parts.push(quantity(x.ram?.usage_pct, "%"));
+      return parts.join(" ");
+    }
     case "llm":
       return `LLM ${phaseLabel(x.llm?.phase)} ${x.llm?.phase === "decode" || x.llm?.phase === "prefill" ? quantity(x.llm.speed_tps, "t/s", 1) : ""}`;
     case "network:rx":

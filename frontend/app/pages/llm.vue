@@ -128,7 +128,7 @@ const rows = computed(() =>
         <SettingRow label="Режим провайдера"
           ><M4Select v-model="c.llm_provider" :options="providerOptions" label="Провайдер LLM" /></SettingRow
         >
-        <div class="provider-grid tw:grid tw:grid-cols-2 tw:gap-[16px] tw:mt-[16px]">
+        <div class="provider-grid tw:grid tw:grid-cols-2 tw:gap-[16px] tw:mt-[16px]" :class="{ 'provider-grid-single': c.llm_provider !== 'automatic' }">
           <div v-if="c.llm_provider !== 'rustingstrata'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
             <h3>LM Studio</h3>
             <label

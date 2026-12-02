@@ -232,12 +232,35 @@ fn taskbar_metric(
                 .unwrap_or_else(|| "—".into())
         ),
         "ram" if settings.show_ram => {
-            let pct = if snapshot.ram_total_bytes > 0 {
-                snapshot.ram_used_bytes as f64 * 100.0 / snapshot.ram_total_bytes as f64
+            const GIB: f64 = 1_073_741_824.0;
+            let ram_type = extra
+                .memory_type
+                .as_deref()
+                .filter(|value| !value.trim().is_empty())
+                .unwrap_or("RAM");
+            let ram_name = name("ram", ram_type);
+            let mut parts = vec![ram_name];
+            if let Some(mhz) = extra.memory_speed_mhz {
+                parts.push(if mhz >= 1000 {
+                    format!("{:.1} GHz", mhz as f64 / 1000.0)
+                } else {
+                    format!("{mhz} MHz")
+                });
+            }
+            if snapshot.ram_total_bytes > 0 {
+                parts.push(format!(
+                    "{:.1}/{:.1} GB",
+                    snapshot.ram_used_bytes as f64 / GIB,
+                    snapshot.ram_total_bytes as f64 / GIB
+                ));
+                parts.push(format!(
+                    "{:.0}%",
+                    snapshot.ram_used_bytes as f64 * 100.0 / snapshot.ram_total_bytes as f64
+                ));
             } else {
-                0.0
-            };
-            format!("{} {:.0}%", name("ram", "RAM"), pct)
+                parts.push("—".into());
+            }
+            parts.join(" ")
         }
         "llm" if settings.show_llm => {
             let rate = match llm.phase {
@@ -314,7 +337,7 @@ fn taskbar_metric(
             };
             format!(
                 "{} {label} {:.2} {}",
-                name(id, network),
+                n.name,
                 settings.network_speed_unit.value(bps),
                 settings.network_speed_unit.label()
             )
@@ -342,7 +365,7 @@ fn taskbar_metric(
                 .unwrap_or_default();
             format!(
                 "{} {suffix} {:.2} {}",
-                name(id, &disk.name),
+                name(disk_id, &disk.name),
                 unit.value(bps),
                 unit.label()
             )

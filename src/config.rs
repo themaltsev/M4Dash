@@ -7,21 +7,22 @@ use std::{collections::BTreeMap, fs, path::PathBuf};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SpeedUnit {
     #[default]
-    MebiBytesPerSecond,
+    #[serde(alias = "MebiBytesPerSecond")]
+    MegaBytesPerSecond,
     MegaBitsPerSecond,
 }
 
 impl SpeedUnit {
     pub fn label(self) -> &'static str {
         match self {
-            Self::MebiBytesPerSecond => "MiB/s",
-            Self::MegaBitsPerSecond => "Mb/s",
+            Self::MegaBytesPerSecond => "MB/s",
+            Self::MegaBitsPerSecond => "Mbit/s",
         }
     }
 
     pub fn value(self, bytes_per_second: u64) -> f64 {
         match self {
-            Self::MebiBytesPerSecond => bytes_per_second as f64 / 1_048_576.0,
+            Self::MegaBytesPerSecond => bytes_per_second as f64 / 1_000_000.0,
             Self::MegaBitsPerSecond => bytes_per_second as f64 * 8.0 / 1_000_000.0,
         }
     }

@@ -302,7 +302,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .llm-summary>.card-head{margin:0;flex-wrap:wrap;align-content:center}
  .llm-summary .card-heading{min-width:130px}
  .llm-summary .card-actions{margin-left:54px}
- .llm-summary .llm-mini{grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.25fr) auto;gap:10px}
+ .llm-summary .llm-mini{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
  .llm-summary .hardware-art[data-raster=true]{width:29%;height:110%;right:65%;top:0;opacity:.52}
  .dashboard-grid>.art-card[data-hardware=ram] .sparkline{height:34px}
 }
@@ -321,7 +321,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .art-card .sparkline{height:52px}
 }
 @media(max-width:380px){
- .llm-summary .llm-mini>div:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0}
+ .llm-summary .llm-mini>div:nth-child(4){grid-column:1/-1;border-left:0;padding-left:0}
  .llm-summary .llm-mini>.button{grid-column:1/-1}
  .art-card .card-actions{gap:4px}
  .art-card .temperature{padding:4px 5px}
@@ -423,7 +423,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  .card.art-card .big-number{font-size:40px}
  .card.art-card .sparkline{height:52px}
  .llm-summary .llm-mini{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
- .llm-summary .llm-mini>div:nth-child(3){grid-column:1/-1;border-left:0;padding-left:0}
+ .llm-summary .llm-mini>div:nth-child(4){grid-column:1/-1;border-left:0;padding-left:0}
  .llm-controls{justify-content:space-between;flex-wrap:wrap}
  .llm-controls .button{min-height:44px}
  .aliases-card>.aliases-summary{padding:12px 16px}
@@ -432,6 +432,14 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(prefers-reduced-motion:reduce){.aliases-summary>svg{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.art-card::before,.art-card::after,.aliases-card::before{display:none!important}.card.art-card,.aliases-card{background:var(--surface)!important}}
 @media print{.art-card::before,.art-card::after,.aliases-card::before{display:none!important}.card.art-card,.aliases-card{background:var(--surface)!important}}
+
+/* A single active LLM provider sits in the right-hand half of its settings card. */
+@media(min-width:721px){.provider-grid-single>.subcard{grid-column:2}}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse){.provider-grid-single>.subcard{grid-column:1}}
+
+/* Give the brand mark a cool accent on light UI surfaces while preserving its depth. */
+.shell[data-theme=light] .brand img,
+.shell[data-theme=light] .taskbar-preview .taskbar-strip>img{filter:hue-rotate(142deg) saturate(1.08) brightness(1.06) drop-shadow(0 2px 10px rgba(34,150,185,.24))}
 
 /* Native checkbox styling ported from M4Proxy AdminWorkspace.vue. */
 .shell input[type="checkbox"] {

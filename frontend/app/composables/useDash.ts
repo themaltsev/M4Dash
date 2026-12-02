@@ -181,6 +181,24 @@ export function useDash() {
       pending.value = false;
     }
   }
+  async function uploadFont(file: File): Promise<string> {
+    if (!canEdit.value || demo.value) throw Error("Добавление шрифта доступно в подключённом приложении");
+    const localSettings = clone(settings.value);
+    const result = await request<{ family: string; settings: Settings; revision: string }>(
+      `/fonts?filename=${encodeURIComponent(file.name)}`,
+      {
+        method: "POST",
+        body: file,
+        headers: { "Content-Type": "application/octet-stream" },
+      },
+    );
+    if (!result.family || !result.settings || !result.revision)
+      throw Error("Некорректный ответ загрузки шрифта");
+    saved.value = clone(result.settings);
+    settings.value = { ...result.settings, ...localSettings, custom_fonts: result.settings.custom_fonts };
+    revision.value = result.revision;
+    return result.family;
+  }
   function reset() {
     settings.value = clone(saved.value);
     notice.value = "Изменения отменены";
@@ -234,6 +252,7 @@ export function useDash() {
     receive,
     load,
     save,
+    uploadFont,
     reset,
     checkUpdates,
     updateState,

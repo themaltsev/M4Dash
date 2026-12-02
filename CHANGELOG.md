@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.62 — clearer hardware telemetry and controls
+
+- Show RAM type, frequency, used/total capacity and usage in the taskbar, and expose its memory type/frequency in the dashboard preview.
+- Add last Prefill beside the current speed and last Decode in the dashboard LLM summary.
+- Use only decimal MB/s and Mbit/s unit choices, with legacy MiB/s settings read as MB/s.
+- Keep network interfaces at their system names; reflect renamed disks and sensors in the layout selector and taskbar output.
+- Add validated TTF/OTF upload from System Panel settings and place a single active provider's API settings on the right.
+- Recolor the brand mark for the light theme.
+
 ## 0.1.61 — synchronize native title bar with app theme
 
 - Send the active light/dark theme from the WebView to the Windows shell and apply it to the native title bar.

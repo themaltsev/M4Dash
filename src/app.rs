@@ -3324,8 +3324,8 @@ fn speed_unit_selector(ui: &mut egui::Ui, id: &str, unit: &mut SpeedUnit) {
         .selected_text(unit.label())
         .width(78.0)
         .show_ui(ui, |ui| {
-            ui.selectable_value(unit, SpeedUnit::MebiBytesPerSecond, "MiB/s");
-            ui.selectable_value(unit, SpeedUnit::MegaBitsPerSecond, "Mb/s");
+            ui.selectable_value(unit, SpeedUnit::MegaBytesPerSecond, "MB/s");
+            ui.selectable_value(unit, SpeedUnit::MegaBitsPerSecond, "Mbit/s");
         });
 }
 

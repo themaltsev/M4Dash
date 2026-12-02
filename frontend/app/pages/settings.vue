@@ -4,6 +4,8 @@ const d = useDash(),
   c = d.settings;
 const sounds = useUiSounds();
 const cPush = useCPush();
+const fontInput = ref<HTMLInputElement | null>(null);
+const fontBusy = ref(false);
 const hex = ref(c.value.accent);
 watch(
   () => c.value.accent,
@@ -26,7 +28,23 @@ const fonts = [
 ];
 const languageOptions = [{value:"ru",label:"Русский"},{value:"en",label:"English"}] as const;
 const refreshOptions = computed(() => [...new Set([200,500,1000,2000,5000,c.value.refresh_ms])].sort((a,b)=>a-b).map(value=>({value,label:value+" мс"})));
-const fontOptions = computed(() => [...new Set([...fonts,c.value.font_family])].map(value=>({value,label:value})));
+const fontOptions = computed(() => [...new Set([...fonts,...Object.keys(c.value.custom_fonts ?? {}),c.value.font_family])].map(value=>({value,label:value})));
+async function addFont(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  fontBusy.value = true;
+  try {
+    const family = await d.uploadFont(file);
+    c.value.font_family = family;
+    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash. Нажмите «Сохранить», чтобы применить выбор.`, tone: "success" });
+  } catch (error) {
+    cPush.show({ title: "Не удалось добавить шрифт", text: error instanceof Error ? error.message : String(error), tone: "error" });
+  } finally {
+    fontBusy.value = false;
+  }
+}
 const updateBusy = computed(() => ["checking", "downloading", "installing"].includes(d.updateState.value.state));
 const updateLabel = computed(() => ({
   idle: "Проверить обновления", checking: "Проверяем…", available: "Найдено обновление",
@@ -98,7 +116,13 @@ const updateDescription = computed(() => {
         :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
       >
         <SettingRow label="Шрифт"
-          ><M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" /></SettingRow
+          ><div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
+            <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
+            <button type="button" class="button secondary tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @click="fontInput?.click()">
+              <DashIcon name="plus" />{{ fontBusy ? "Добавляем…" : "Добавить шрифт…" }}
+            </button>
+            <input ref="fontInput" class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" hidden @change="addFont" />
+          </div></SettingRow
         ><SettingRow label="Размер текста"
           ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input

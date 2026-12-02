@@ -1,9 +1,8 @@
 <script setup lang="ts">
-type Unit = "MiB/s" | "MB/s" | "Mbit/s";
+type Unit = "MB/s" | "Mbit/s";
 defineProps<{ modelValue: Unit; label: string; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: Unit] }>();
 const options = [
-  { value: "MiB/s", label: "MiB/s" },
   { value: "MB/s", label: "MB/s" },
   { value: "Mbit/s", label: "Mbit/s" },
 ] as const;

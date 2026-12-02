@@ -1,7 +1,8 @@
 //! Same-origin HTTP API consumed by the Nuxt frontend and Windows WebView.
 
 use axum::{
-    extract::State,
+    body::Bytes,
+    extract::{DefaultBodyLimit, Query, State},
     http::{header, HeaderMap, HeaderValue, StatusCode},
     response::{IntoResponse, Response, Sse},
     routing::{get, post},
@@ -13,6 +14,7 @@ use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     net::SocketAddr,
+    path::Path,
     sync::{Arc, RwLock},
     time::{Duration, Instant},
 };
@@ -128,6 +130,8 @@ struct FrontSettings {
     autostart: bool,
     font_family: String,
     font_size: f32,
+    #[serde(default)]
+    custom_fonts: BTreeMap<String, String>,
     text_color: String,
     column_spacing: u16,
     groups: Vec<FrontGroup>,
@@ -245,7 +249,7 @@ fn front_snapshot(
     let ram = Some(Device {
         id: "ram".into(),
         name: "RAM".into(),
-        detail: None,
+        detail: e.memory_type.clone(),
         usage_pct: if s.ram_total_bytes > 0 {
             Some(s.ram_used_bytes as f64 * 100.0 / s.ram_total_bytes as f64)
         } else {
@@ -377,7 +381,7 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         .collect();
     let mut units = BTreeMap::new();
     let speed_label = |u: SpeedUnit| match u {
-        SpeedUnit::MebiBytesPerSecond => "MiB/s",
+        SpeedUnit::MegaBytesPerSecond => "MB/s",
         SpeedUnit::MegaBitsPerSecond => "Mbit/s",
     };
     units.insert("network".into(), speed_label(s.network_speed_unit).into());
@@ -406,11 +410,19 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         autostart: autostart_enabled(),
         font_family: s.font_family.clone(),
         font_size: s.font_size,
+        custom_fonts: s.custom_fonts.clone(),
         text_color: hex(s.text_color),
         column_spacing: s.column_spacing_px,
         groups,
         enabled,
-        aliases: s.custom_names.clone(),
+        aliases: s
+            .custom_names
+            .iter()
+            .filter(|(id, _)| {
+                !id.starts_with("network:") && !s.network_visibility.contains_key(*id)
+            })
+            .map(|(id, value)| (id.clone(), value.clone()))
+            .collect(),
         units,
         llm_provider: match s.llm_provider {
             LlmProvider::Automatic => "automatic",
@@ -466,7 +478,11 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     native.custom_names = front
         .aliases
         .iter()
-        .filter(|(_, v)| v.len() <= 256)
+        .filter(|(id, v)| {
+            v.len() <= 256
+                && !id.starts_with("network:")
+                && !native.network_visibility.contains_key(*id)
+        })
         .map(|(k, v)| (k.clone(), v.clone()))
         .collect();
     native.show_cpu = front.enabled.get("cpu").copied().unwrap_or(native.show_cpu);
@@ -528,7 +544,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     for (key, value) in &front.units {
         let unit = match value.as_str() {
             "Mbit/s" => SpeedUnit::MegaBitsPerSecond,
-            _ => SpeedUnit::MebiBytesPerSecond,
+            _ => SpeedUnit::MegaBytesPerSecond,
         };
         if let Some(id) = key.strip_prefix("disk:") {
             native.disk_speed_units.insert(id.into(), unit);
@@ -577,6 +593,10 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/status", get(status))
         .route("/api/v1/snapshot", get(snapshot))
         .route("/api/v1/settings", get(settings).patch(save_settings))
+        .route(
+            "/api/v1/fonts",
+            post(upload_font).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
         .route("/api/v1/events", get(events))
         .route("/api/v1/updates/status", get(update_status))
         .route("/api/v1/updates/check", post(check_updates))
@@ -802,6 +822,120 @@ async fn save_settings(
     let _ = s.event_tx.send(ApiEvent::Settings);
     json_response(serde_json::json!({"settings":result,"revision":rev}))
 }
+
+#[derive(Deserialize)]
+struct FontUploadQuery {
+    filename: String,
+}
+
+async fn upload_font(
+    State(s): State<Arc<AppState>>,
+    headers: HeaderMap,
+    Query(query): Query<FontUploadQuery>,
+    bytes: Bytes,
+) -> Response {
+    if !authorized(&headers, &s) {
+        return (StatusCode::FORBIDDEN, "CSRF/session validation failed").into_response();
+    }
+    if bytes.is_empty() {
+        return (StatusCode::BAD_REQUEST, "Файл шрифта пуст").into_response();
+    }
+    let extension = Path::new(&query.filename)
+        .extension()
+        .and_then(|value| value.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    if extension != "ttf" && extension != "otf" {
+        return (
+            StatusCode::BAD_REQUEST,
+            "Поддерживаются только файлы TTF и OTF",
+        )
+            .into_response();
+    }
+    let face = match ttf_parser::Face::parse(bytes.as_ref(), 0) {
+        Ok(face) => face,
+        Err(error) => {
+            return (
+                StatusCode::BAD_REQUEST,
+                format!("Файл шрифта повреждён или не поддерживается: {error:?}"),
+            )
+                .into_response();
+        }
+    };
+    let Some(family) = face
+        .names()
+        .into_iter()
+        .filter(|name| {
+            name.name_id == ttf_parser::name_id::TYPOGRAPHIC_FAMILY
+                || name.name_id == ttf_parser::name_id::FAMILY
+        })
+        .find_map(|name| name.to_string())
+        .map(|name| name.trim().chars().take(80).collect::<String>())
+        .filter(|name| !name.is_empty())
+    else {
+        return (
+            StatusCode::BAD_REQUEST,
+            "В файле не найдено имя семейства шрифта",
+        )
+            .into_response();
+    };
+    let stem = Path::new(&query.filename)
+        .file_stem()
+        .and_then(|value| value.to_str())
+        .unwrap_or("custom-font");
+    let safe_stem = stem
+        .chars()
+        .filter(|value| value.is_ascii_alphanumeric() || matches!(value, '-' | '_' | '.'))
+        .take(80)
+        .collect::<String>()
+        .trim_matches('.')
+        .to_owned();
+    let stem = if safe_stem.is_empty() {
+        "custom-font"
+    } else {
+        &safe_stem
+    };
+    let directory = match NativeSettings::data_dir() {
+        Ok(path) => path.join("fonts"),
+        Err(error) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
+        }
+    };
+    if let Err(error) = std::fs::create_dir_all(&directory) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response();
+    }
+    let mut filename = format!("{stem}.{extension}");
+    let mut suffix = 2;
+    while directory.join(&filename).exists() {
+        filename = format!("{stem}-{suffix}.{extension}");
+        suffix += 1;
+    }
+    let path = directory.join(&filename);
+    if let Err(error) = std::fs::write(&path, bytes.as_ref()) {
+        return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response();
+    }
+    let Ok(mut settings) = s.settings.write() else {
+        let _ = std::fs::remove_file(&path);
+        return (StatusCode::INTERNAL_SERVER_ERROR, "settings unavailable").into_response();
+    };
+    let mut next = settings.clone();
+    next.custom_fonts.insert(family.clone(), filename);
+    if let Err(error) = next.save() {
+        let _ = std::fs::remove_file(&path);
+        return (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            format!("Не удалось сохранить settings.json: {error}"),
+        )
+            .into_response();
+    }
+    *settings = next;
+    let mut model = front_settings(&settings);
+    model.autostart = autostart_enabled();
+    let revision = revision(&model);
+    let _ = s.event_tx.send(ApiEvent::Settings);
+    json_response(serde_json::json!({"family":family,"settings":model,"revision":revision}))
+}
+
 async fn events(State(s): State<Arc<AppState>>) -> Response {
     let receiver = s.event_tx.subscribe();
     let state = s.clone();

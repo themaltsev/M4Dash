@@ -8,7 +8,7 @@ const setEnabled = (id: string, value: boolean) => {
   c.value.enabled[id] = value;
 };
 const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
-const unit = (id: string) => c.value.units[id] ?? "MiB/s";
+const unit = (id: string) => c.value.units[id] ?? "MB/s";
 const networkTotalUnit = computed(() => unit("network:total"));
 const networkTotal = computed(() => {
   const total = (key: "rx_bps" | "tx_bps") =>
@@ -40,7 +40,6 @@ const aliasGroups = computed(() => [
   { label:"Материнская плата", icon:"board", items:[{id:"motherboard",name:"MBR"},...(s.value.motherboard?.sensors ?? [])] },
   { label:"Вентиляторы", icon:"fan", items:s.value.fans },
   { label:"Накопители", icon:"disk", items:s.value.disks },
-  { label:"Сеть", icon:"network", items:s.value.networks },
 ].filter(g=>g.items.length));
 const activityState = (value: unknown) => !finite(value) || value < 0 ? "unknown" : value > 0 ? "active" : "idle";
 const activityLabel = (value: unknown) => ({ active:"активно", idle:"нет операций", unknown:"нет данных" }[activityState(value)]);
@@ -210,8 +209,8 @@ const contextPercent = computed(() => {
       </div>
       <div class="disk-overview" aria-label="Суммарная статистика накопителей" title="Сумма по всем обнаруженным дискам. Прочерк означает, что не все измерения доступны.">
         <div><small>Общий объём</small><strong><MetricValue :value="diskTotals.capacity === null ? null : diskTotals.capacity / 1073741824" unit="ГиБ" :digits="1" /></strong></div>
-        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read)" unit="MiB/s" :digits="2" /></strong></div>
-        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write)" unit="MiB/s" :digits="2" /></strong></div>
+        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read, 'MB/s')" unit="MB/s" :digits="2" /></strong></div>
+        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write, 'MB/s')" unit="MB/s" :digits="2" /></strong></div>
       </div></template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
@@ -256,7 +255,7 @@ const contextPercent = computed(() => {
                 :disabled="!d.canEdit.value"
                 @change="setEnabled(net.id, ($event.target as HTMLInputElement).checked)"
               />
-              <strong>{{ title(net.id, net.name) }}</strong>
+              <strong>{{ net.name }}</strong>
             </label>
             <UnitSelect
               :model-value="unit(net.id)"
@@ -281,6 +280,10 @@ const contextPercent = computed(() => {
         <div>
           <DashIcon name="activity" :size="21" /><small>Сейчас</small
           ><strong><MetricValue :value="s.llm?.phase === 'decode' || s.llm?.phase === 'prefill' ? s.llm.speed_tps : null" unit="t/s" :digits="1" /></strong>
+        </div>
+        <div>
+          <DashIcon name="clock" :size="21" /><small>Последний Prefill</small
+          ><strong><MetricValue :value="s.llm?.prefill_last_tps" unit="t/s" :digits="1" /></strong>
         </div>
         <div>
           <DashIcon name="clock" :size="21" /><small>Последний Decode</small
