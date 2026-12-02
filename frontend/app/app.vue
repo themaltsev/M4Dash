@@ -241,7 +241,7 @@ onBeforeUnmount(() => {
         }}</span
       >
     </footer>
-    <Transition
+    <Transition name="signature-save"
       ><div v-if="d.dirty.value" class="save-bar glass">
         <div>
           <strong>Несохранённые изменения</strong

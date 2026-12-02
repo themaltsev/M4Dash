@@ -1,35 +1,41 @@
 <script setup lang="ts">
-import { chartPoints, smoothChartPath } from "~/utils/model";
-const props = withDefaults(defineProps<{
-  values: number[];
-  max?: number;
-  min?: number;
-  secondary?: number[];
-  label?: string;
-}>(), { max: 100, min: 0, label: "История показателя" });
-const id = useId();
-const grain = `${id}-dots`;
-const primary = computed(() => smoothChartPath(chartPoints(props.values, props.min, props.max)));
-const secondaryPath = computed(() => smoothChartPath(chartPoints(props.secondary ?? [], props.min, props.max)));
-const area = computed(() => primary.value ? primary.value + " L320,64 L0,64 Z" : "");
+import { chartPoints, smoothChartPath, fmt, rate, finite } from "~/utils/model";
+const p=withDefaults(defineProps<{values:number[];secondary?:number[];times?:number[];secondaryTimes?:number[];max?:number;min?:number;label?:string;unit?:string;primaryLabel?:string;secondaryLabel?:string}>(),{max:100,min:0,label:"История показателя",unit:"%",primaryLabel:"",secondaryLabel:""});
+const id=useId(), limit=ref(90), cursor=ref<number|null>(null);
+const values=computed(()=>p.values.filter(finite).slice(-limit.value));
+const times=computed(()=>p.times?.length===p.values.length?p.times.slice(-limit.value):[]);
+const secondary=computed(()=> (p.secondary??[]).filter(finite).slice(-limit.value));
+const points=computed(()=>chartPoints(values.value,p.min,p.max));
+const primary=computed(()=>smoothChartPath(points.value));
+const second=computed(()=>smoothChartPath(chartPoints(secondary.value,p.min,p.max)));
+const area=computed(()=>primary.value?primary.value+" L320,64 L0,64 Z":"");
+const idx=computed(()=>cursor.value===null?-1:Math.round(cursor.value*Math.max(0,values.value.length-1)));
+const x=computed(()=>values.value.length>1?idx.value*320/(values.value.length-1):0);
+const y=computed(()=>Number(points.value.split(" ")[idx.value]?.split(",")[1]??0));
+const timestamp=computed(()=>times.value[idx.value]);
+const secondValue=computed(()=>{
+ if(!p.secondary)return undefined;
+ if(timestamp.value!==undefined && p.secondaryTimes?.length===p.secondary.length){const i=p.secondaryTimes.indexOf(timestamp.value);return i>=0?p.secondary[i]:undefined;}
+ return undefined;
+});
+function display(v:unknown){return ["MiB/s","MB/s","Mbit/s"].includes(p.unit)?rate(v,p.unit):finite(v)?fmt(v,p.unit==="%"?1:2)+" "+p.unit:"—";}
+function move(e:PointerEvent){const r=(e.currentTarget as HTMLElement).getBoundingClientRect();cursor.value=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));}
+function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape"].includes(e.key))return;e.preventDefault();if(e.key==="Escape"){cursor.value=null;return;}const n=Math.max(1,values.value.length-1);cursor.value=e.key==="Home"?0:e.key==="End"?1:Math.max(0,Math.min(1,(Math.max(0,idx.value)+(e.key==="ArrowLeft"?-1:1))/n));}
 </script>
 <template>
-  <div class="sparkline tw:h-[64px] tw:relative tw:mt-[16px] tw:overflow-hidden" :aria-label="label" role="img">
-    <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient :id="id" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="var(--accent)" stop-opacity=".36" />
-          <stop offset="100%" stop-color="var(--accent)" stop-opacity="0" />
-        </linearGradient>
-        <pattern :id="grain" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".55" fill="var(--accent)" opacity=".2" /></pattern>
-      </defs>
-      <path v-for="y in [16,32,48]" :key="y" :d="`M0 ${y}H320`" stroke="var(--border)" stroke-dasharray="2 6" opacity=".7" />
-      <path v-if="area" :d="area" :fill="`url(#${id})`" />
-      <path v-if="area" :d="area" :fill="`url(#${grain})`" />
-      <path v-if="primary" class="spark-glow" :d="primary" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-      <path v-if="primary" :d="primary" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-      <path v-if="secondaryPath" :d="secondaryPath" fill="none" stroke="var(--accent-secondary)" stroke-width="1.3" stroke-dasharray="2 4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
-    </svg>
-    <span v-if="!primary && !secondaryPath" class="chart-empty tw:absolute tw:inset-0 tw:grid tw:place-items-center tw:text-[11px] tw:text-[color:var(--muted)]">Недостаточно данных</span>
+ <div class="signature-chart">
+  <div class="chart-toolbar"><span>{{ values.length }} изм.</span><div v-if="values.length>30 || limit===30" class="chart-ranges" aria-label="Диапазон измерений"><button v-for="n in [30,90]" :key="n" type="button" :aria-pressed="limit===n" @click="limit=n;cursor=null">{{ n===90?'Все':n }}</button></div><span>{{ display(max) }}</span></div>
+  <div class="sparkline signature-plot" :aria-label="label+'; стрелки для просмотра измерений'" role="group" tabindex="0" @pointermove="move" @pointerleave="cursor=null" @keydown="key" @blur="cursor=null">
+   <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient :id="id" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+    <path v-for="g in [3,32,61]" :key="g" :d="'M0 '+g+'H320'" stroke="var(--border)" stroke-dasharray="2 5" opacity=".8"/>
+    <path v-if="area" :d="area" :fill="'url(#'+id+')'"/>
+    <path v-if="primary" :d="primary" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+    <path v-if="second" :d="second" fill="none" stroke="var(--accent-secondary)" stroke-width="1.3" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>
+    <g v-if="idx>=0 && primary"><path :d="'M'+x+' 0V64'" stroke="var(--secondary)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/><path :d="'M'+x+' '+y+'h.01'" stroke="var(--accent-bright)" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></g>
+   </svg>
+   <span v-if="!primary && !second" class="chart-empty">Недостаточно данных</span>
   </div>
+  <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span v-else>{{ display(min) }}</span><span>Сейчас</span></div>
+ </div>
 </template>

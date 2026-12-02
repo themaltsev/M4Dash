@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { fmt, quantity, gib, finite, phaseLabel } from "~/utils/model";
+import { fmt, gib, finite, phaseLabel } from "~/utils/model";
 const d = useDash(),
   c = d.settings,
   l = computed(() => d.snapshot.value.llm);
@@ -78,34 +78,34 @@ const rows = computed(() =>
       <div class="llm-stats tw:grid tw:gap-[12px]">
         <div>
           <small>Текущая скорость · {{ phaseLabel(l?.phase) }}</small
-          ><strong class="live-number">{{ quantity(live, "t/s", 1) }}</strong>
+          ><strong class="live-number"><MetricValue :value="live" unit="t/s" :digits="1" /></strong>
         </div>
         <div>
           <small>Последний Prefill</small
-          ><strong>{{ quantity(l?.prefill_last_tps, "t/s", 1) }}</strong
+          ><strong><MetricValue :value="l?.prefill_last_tps" unit="t/s" :digits="1" /></strong
           ><small>Последний запрос</small>
         </div>
         <div>
           <small>Последний Decode</small
-          ><strong>{{ quantity(l?.decode_last_tps, "t/s", 1) }}</strong
+          ><strong><MetricValue :value="l?.decode_last_tps" unit="t/s" :digits="1" /></strong
           ><small>Последний запрос</small>
         </div>
         <div>
           <small>Cache Hit</small
-          ><strong>{{ quantity(l?.cache_hit_pct, "%", 1) }}</strong>
+          ><strong><MetricValue :value="l?.cache_hit_pct" unit="%" :digits="1" /></strong>
         </div>
       </div>
       <ProgressBar
         v-if="l?.phase === 'prefill' && finite(l.progress_pct)"
         :value="l.progress_pct"
         label="Прогресс prefill" /><Sparkline
-        :values="d.history.value.llm ?? []"
+        :values="d.history.value.llm ?? []" :times="d.historyTimes.value.llm ?? []" unit="t/s"
         :max="Math.max(1, ...(d.history.value.llm ?? []))"
         label="История активной скорости LLM, t/s"
     /></GlassCard>
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Контекстное окно" icon="layout"
       ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(contextPct, "%", 1) }}</div>
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="contextPct" unit="%" :digits="1" /></div>
         <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ fmt(l?.context_used) }} / {{ fmt(l?.context_total) }} токенов
         </div>
@@ -126,7 +126,7 @@ const rows = computed(() =>
     >
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Видеопамять" icon="gpu"
       ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(vramPct, "%", 1) }}</div>
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="vramPct" unit="%" :digits="1" /></div>
         <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ gib(l?.vram_used_bytes) }} / {{ gib(l?.vram_total_bytes) }}
         </div>

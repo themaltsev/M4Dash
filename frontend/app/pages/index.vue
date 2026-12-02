@@ -27,6 +27,13 @@ const count = computed(
       ...s.value.networks,
     ].filter(Boolean).length,
 );
+const aliasGroups = computed(() => [
+  { label:"Процессоры и память", icon:"cpu", items:[{id:"cpu",name:"CPU"},{id:"gpu",name:"GPU"},{id:"ram",name:"RAM"}] },
+  { label:"Материнская плата", icon:"board", items:[{id:"motherboard",name:"MBR"},...(s.value.motherboard?.sensors ?? [])] },
+  { label:"Вентиляторы", icon:"fan", items:s.value.fans },
+  { label:"Накопители", icon:"disk", items:s.value.disks },
+  { label:"Сеть", icon:"network", items:s.value.networks },
+].filter(g=>g.items.length));
 </script>
 <template>
   <div class="page-heading dashboard-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -51,7 +58,7 @@ const count = computed(
       :device="s.cpu"
       :title="title('cpu', 'CPU')"
       icon="cpu"
-      :series="d.history.value.cpu ?? []"
+      :series="d.history.value.cpu ?? []" :times="d.historyTimes.value.cpu ?? []"
       :enabled="enabled('cpu')"
       :disabled="!d.canEdit.value"
       @toggle="setEnabled('cpu', $event)"
@@ -61,7 +68,7 @@ const count = computed(
       :device="s.gpu"
       :title="title('gpu', 'GPU')"
       icon="gpu"
-      :series="d.history.value.gpu ?? []"
+      :series="d.history.value.gpu ?? []" :times="d.historyTimes.value.gpu ?? []"
       :enabled="enabled('gpu')"
       :disabled="!d.canEdit.value"
       @toggle="setEnabled('gpu', $event)"
@@ -81,15 +88,15 @@ const count = computed(
       /></template>
       <div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
         <div>
-          <span class="muted">Использование</span>
-          <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(s.ram?.usage_pct, "%") }}</div>
+          <span class="metric-kicker">Использование</span>
+          <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="s.ram?.usage_pct" unit="%" /></div>
         </div>
         <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ gib(s.ram?.used_bytes) }} / {{ gib(s.ram?.total_bytes) }}
         </div>
       </div>
       <ProgressBar :value="s.ram?.usage_pct" /><Sparkline
-        :values="d.history.value.ram ?? []"
+        :values="d.history.value.ram ?? []" :times="d.historyTimes.value.ram ?? []" unit="%"
         label="История RAM"
     /></GlassCard>
     <GlassCard
@@ -108,7 +115,7 @@ const count = computed(
       <div v-if="s.motherboard?.sensors.length" class="sensor-grid tw:grid tw:grid-cols-2 tw:gap-[9px]">
         <label v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile board-sensor-choice" :class="{ 'sensor-selected': boardSensorSelected(c, m.id) }">
           <span class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></span>
-          <span class="board-sensor-copy"><span>{{ title(m.id, m.name) }}</span><strong>{{ quantity(m.value, m.unit) }}</strong></span>
+          <span class="board-sensor-copy"><span>{{ title(m.id, m.name) }}</span><strong><MetricValue :value="m.value" :unit="m.unit" /></strong></span>
           <input type="checkbox" :checked="boardSensorSelected(c, m.id)" :disabled="!d.canEdit.value || !enabled('motherboard')" :aria-label="`Показывать датчик ${title(m.id, m.name)} в панели задач`" @change="setEnabled(m.id, ($event.target as HTMLInputElement).checked)" />
         </label>
       </div>
@@ -205,7 +212,7 @@ const count = computed(
         </div>
         <Sparkline
           :values="d.history.value[`${net.id}:rx`] ?? []"
-          :secondary="d.history.value[`${net.id}:tx`] ?? []"
+          :secondary="d.history.value[`${net.id}:tx`] ?? []" :times="d.historyTimes.value[`${net.id}:rx`] ?? []" :secondary-times="d.historyTimes.value[`${net.id}:tx`] ?? []" :unit="unit(net.id)" primary-label="↓" secondary-label="↑"
           :max="maxNet(net.id)"
           label="Скорость сети, общая шкала"
         />
@@ -223,15 +230,11 @@ const count = computed(
       <div class="llm-mini tw:grid tw:gap-[12px]">
         <div>
           <DashIcon name="activity" :size="21" /><small>Сейчас</small
-          ><strong>{{
-            s.llm?.phase === "decode" || s.llm?.phase === "prefill"
-              ? quantity(s.llm.speed_tps, "t/s", 1)
-              : "—"
-          }}</strong>
+          ><strong><MetricValue :value="s.llm?.phase === 'decode' || s.llm?.phase === 'prefill' ? s.llm.speed_tps : null" unit="t/s" :digits="1" /></strong>
         </div>
         <div>
           <DashIcon name="clock" :size="21" /><small>Последний Decode</small
-          ><strong>{{ quantity(s.llm?.decode_last_tps, "t/s", 1) }}</strong>
+          ><strong><MetricValue :value="s.llm?.decode_last_tps" unit="t/s" :digits="1" /></strong>
         </div>
         <div>
           <DashIcon name="layers" :size="21" /><small>Контекст</small
@@ -262,27 +265,16 @@ const count = computed(
       <span class="card-heading tw:min-w-0 tw:flex-1"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
       <DashIcon name="chevron-right" :size="20" />
     </summary>
-    <div class="alias-grid tw:grid tw:grid-cols-3 tw:gap-[10px]">
-        <label
-          v-for="item in [
-            { id: 'cpu', name: 'CPU' },
-            { id: 'gpu', name: 'GPU' },
-            { id: 'ram', name: 'RAM' },
-            { id: 'motherboard', name: 'MBR' },
-            ...(s.motherboard?.sensors ?? []),
-            ...s.fans,
-            ...s.disks,
-            ...s.networks,
-          ]"
-          :key="item.id"
-          ><span>{{ item.name }}</span
-          ><input
-            v-model="c.aliases[item.id]"
-            :placeholder="item.name"
-            :disabled="!d.canEdit.value"
-            maxlength="64"
-        /></label>
-      </div>
+    <div class="signature-alias-groups">
+      <section v-for="group in aliasGroups" :key="group.label" class="signature-alias-group">
+        <h3><DashIcon :name="group.icon" :size="16" />{{ group.label }} <small>{{ group.items.length }}</small></h3>
+        <label v-for="item in group.items" :key="item.id" class="signature-alias-row">
+          <span :title="item.name">{{ item.name }}</span>
+          <input v-model="c.aliases[item.id]" :placeholder="item.name" :disabled="!d.canEdit.value" :aria-label="'Название: '+item.name" maxlength="64" />
+          <button type="button" class="alias-reset" :disabled="!d.canEdit.value || !c.aliases[item.id]" :aria-label="'Сбросить название: '+item.name" title="Вернуть исходное название" @click.prevent="delete c.aliases[item.id]">↺</button>
+        </label>
+      </section>
+    </div>
   </details>
 </template>
 

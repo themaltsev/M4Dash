@@ -1,5 +1,6 @@
 import {
   defaults,
+  finite,
   emptySnapshot,
   parseSnapshot,
   pushHistory,
@@ -31,6 +32,7 @@ export function useDash() {
     "dash-history",
     () => ({}),
   );
+  const historyTimes = useState<Record<string, number[]>>("dash-history-times", () => ({}));
   const csrf = useState("dash-csrf", () => "");
   const dirty = computed(
     () => JSON.stringify(settings.value) !== JSON.stringify(saved.value),
@@ -59,10 +61,13 @@ export function useDash() {
       series[`${n.id}:tx`] = n.tx_bps;
     }
     const next: Record<string, number[]> = {};
+    const nextTimes: Record<string, number[]> = {};
     for (const [k, v] of Object.entries(series)) {
       next[k] = pushHistory(history.value[k] ?? [], v);
+      nextTimes[k] = finite(v) ? pushHistory(historyTimes.value[k] ?? [], s.timestamp_ms) : (historyTimes.value[k] ?? []);
     }
     history.value = next;
+    historyTimes.value = nextTimes;
   }
   async function request<T>(
     path: string,
@@ -193,6 +198,7 @@ export function useDash() {
     ready,
     demo,
     history,
+    historyTimes,
     dirty,
     canEdit,
     receive,
