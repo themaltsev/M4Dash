@@ -110,6 +110,26 @@ export type Settings = {
   strata_api: string;
   lms_path: string;
 };
+/** Individual motherboard sensors follow the native widget's opt-in default. */
+export function boardSensorSelected(settings: Settings, id: string): boolean {
+  return settings.enabled[id] === true;
+}
+export function boardSensorAvailable(settings: Settings, id: string): boolean {
+  return settings.enabled.motherboard !== false && boardSensorSelected(settings, id);
+}
+/** Merge live board sensors into the taskbar editor, without duplicating status options. */
+export function taskbarMetricOptions(settings: Settings, status: Status | null | undefined, snapshot: Snapshot) {
+  const board = snapshot.motherboard?.sensors ?? [];
+  const boardIds = new Set(board.map(m => m.id));
+  const options = new Map<string, string>();
+  for (const m of status?.metric_options ?? []) {
+    if (m.id && !boardIds.has(m.id) && settings.enabled[m.id] !== false) options.set(m.id, m.label);
+  }
+  for (const m of board) {
+    if (boardSensorAvailable(settings, m.id)) options.set(m.id, settings.aliases[m.id] || m.name);
+  }
+  return [{ id: "", label: "Не выбрано" }, ...Array.from(options, ([id, label]) => ({ id, label }))];
+}
 export const presets = [
   { name: "Amber", hex: "#FF8A00" },
   { name: "Blue", hex: "#438EFF" },

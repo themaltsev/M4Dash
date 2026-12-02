@@ -153,11 +153,8 @@ const rows = computed(() =>
                 v-model="c.llm_api"
                 type="url"
                 placeholder="http://127.0.0.1:1234" /></label
-            ><label
-              >Путь к LMS (необязательно)<input
-                v-model="c.lms_path"
-                placeholder="Автоматическое определение"
-            /></label>
+            >
+            <p class="muted">LMS CLI определяется автоматически для расширенной локальной телеметрии.</p>
           </div>
           <div v-if="c.llm_provider !== 'lmstudio'" class="subcard">
             <h3>RustingStrata</h3>

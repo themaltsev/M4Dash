@@ -1,15 +1,10 @@
 <script setup lang="ts">
-import { move } from "~/utils/model";
+import { move, taskbarMetricOptions } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
 const drag = ref(-1);
 const sounds = useUiSounds();
-const options = computed(() => [
-  { id: "", label: "Не выбрано" },
-  ...(d.status.value?.metric_options ?? []).filter(
-    (m) => m.id !== "" && c.value.enabled[m.id] !== false,
-  ),
-]);
+const options = computed(() => taskbarMetricOptions(c.value, d.status.value, d.snapshot.value));
 function add() {
   c.value.groups.push({
     id: crypto.randomUUID(),

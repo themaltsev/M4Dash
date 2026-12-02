@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rate, phaseLabel } from "~/utils/model";
+import { finite, fmt, gib, quantity, rate, phaseLabel, boardSensorSelected } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -106,10 +106,11 @@ const count = computed(
           @update:model-value="setEnabled('motherboard', $event)"
       /></template>
       <div v-if="s.motherboard?.sensors.length" class="sensor-grid">
-        <div v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile">
-          <div class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></div>
-          <div><span>{{ m.name }}</span><strong>{{ quantity(m.value, m.unit) }}</strong></div>
-        </div>
+        <label v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile board-sensor-choice" :class="{ 'sensor-selected': boardSensorSelected(c, m.id) }">
+          <span class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></span>
+          <span class="board-sensor-copy"><span>{{ title(m.id, m.name) }}</span><strong>{{ quantity(m.value, m.unit) }}</strong></span>
+          <input type="checkbox" :checked="boardSensorSelected(c, m.id)" :disabled="!d.canEdit.value || !enabled('motherboard')" :aria-label="`Показывать датчик ${title(m.id, m.name)} в панели задач`" @change="setEnabled(m.id, ($event.target as HTMLInputElement).checked)" />
+        </label>
       </div>
       <div v-else class="empty">Датчики платы недоступны</div></GlassCard
     >
@@ -268,6 +269,7 @@ const count = computed(
             { id: 'gpu', name: 'GPU' },
             { id: 'ram', name: 'RAM' },
             { id: 'motherboard', name: 'MBR' },
+            ...(s.motherboard?.sensors ?? []),
             ...s.fans,
             ...s.disks,
             ...s.networks,
@@ -322,7 +324,15 @@ const count = computed(
 .dashboard-grid :deep(.card.art-card .toggle){background:linear-gradient(180deg,var(--opt-deep),var(--opt-face));box-shadow:inset 0 1px 4px #0005}
 .dashboard-grid :deep(.card.art-card .toggle.on){background:linear-gradient(180deg,var(--opt-hot),var(--accent) 75%);box-shadow:inset 0 1px 0 #ffffff66,0 0 12px rgba(var(--accent-rgb),calc(var(--glow)*.35))}
 .dashboard-grid :deep(.toggle span){box-shadow:0 1px 3px #0006,inset 0 1px 1px #ffffff33}
-.dashboard-grid input[type=checkbox]{width:19px;height:19px;filter:drop-shadow(0 0 3px rgba(var(--accent-rgb),calc(var(--glow)*.28)))}
+/* The global M4Proxy checkbox style owns size, color and animation. */
+.dashboard-grid :deep(.card.art-card .board-sensor-choice){display:grid;grid-template-columns:20px minmax(0,1fr) 20px;gap:7px;align-items:center;cursor:pointer;min-height:62px;padding:9px}
+.dashboard-grid :deep(.board-sensor-choice .sensor-glyph){width:20px;height:24px;color:var(--accent-bright);display:grid;place-items:center}
+.dashboard-grid :deep(.board-sensor-choice .board-sensor-copy){min-width:0;display:block}
+.dashboard-grid :deep(.board-sensor-choice .board-sensor-copy strong){white-space:nowrap;font-size:18px}
+.dashboard-grid :deep(.board-sensor-choice.sensor-selected){border-color:color-mix(in srgb,var(--accent) 35%,var(--border))}
+.dashboard-grid :deep(.board-sensor-choice:has(input:disabled)){cursor:default}
+@media(max-width:380px){.dashboard-grid :deep(.card.art-card .board-sensor-choice){grid-template-columns:minmax(0,1fr) 20px;gap:5px}.dashboard-grid :deep(.board-sensor-choice .sensor-glyph){display:none}}
+
 .dashboard-grid :deep(.card.art-card select.compact){min-width:76px;font-size:12px;background:linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver)}
 .dashboard-grid :deep(.card.art-card .sensor-tile){background:radial-gradient(ellipse at 0 0,rgba(var(--accent-rgb),.09),transparent 75%),linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver),0 3px 9px -6px var(--shadow)}
 .dashboard-grid :deep(.card.art-card .sensor-tile strong){font-size:20px;font-weight:700}

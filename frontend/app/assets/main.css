@@ -426,3 +426,30 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(prefers-reduced-motion:reduce){.aliases-summary>svg{transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.art-card::before,.art-card::after,.aliases-card::before{display:none!important}.card.art-card,.aliases-card{background:var(--surface)!important}}
 @media print{.art-card::before,.art-card::after,.aliases-card::before{display:none!important}.card.art-card,.aliases-card{background:var(--surface)!important}}
+
+/* Native checkbox styling ported from M4Proxy AdminWorkspace.vue. */
+.shell input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  margin: 0;
+  border: 1px solid color-mix(in srgb,var(--accent) 42%,var(--border));
+  border-radius: 7px;
+  background: color-mix(in srgb,var(--surface) 72%,transparent);
+  box-shadow: inset 0 1px 0 color-mix(in srgb,var(--text) 12%,transparent);
+  transition: transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+  cursor: pointer;
+}
+.shell input[type="checkbox"]:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 4px color-mix(in srgb,var(--accent) 62%,#fff 38%),0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);
+  transform: rotate(-5deg) scale(1.04);
+}
+.shell input[type="checkbox"]:active { transform: scale(.92); }
+.shell input[type="checkbox"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.shell input[type="checkbox"]:disabled{cursor:not-allowed;opacity:.55}
+@media(prefers-reduced-motion:reduce){.shell input[type="checkbox"]{transition:none}}
+@media(forced-colors:active){.shell input[type="checkbox"]{appearance:auto;-webkit-appearance:auto;box-shadow:none;transform:none}}

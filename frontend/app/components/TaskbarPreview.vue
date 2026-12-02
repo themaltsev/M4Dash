@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { quantity, gib, rate, phaseLabel, validHex } from "~/utils/model";
+import { quantity, gib, rate, phaseLabel, validHex, boardSensorAvailable } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -18,10 +18,23 @@ function previewInk(background: string, fallback: string) {
 }
 const darkInk = computed(() => previewInk("#101116", "#ebebeb"));
 const lightInk = computed(() => previewInk("#e8ebf0", "#252936"));
+const stripStyle = computed(() => ({
+  gap: c.value.column_spacing + "px",
+  fontFamily: c.value.font_family,
+  fontSize: c.value.font_size + "px",
+  "--preview-ink-dark": darkInk.value,
+  "--preview-ink-light": lightInk.value,
+}));
 function metric(id: string) {
   if (!id) return "—";
   const x = s.value;
   const label = c.value.aliases[id] || id;
+  const boardSensor = x.motherboard?.sensors.find(m => m.id === id);
+  if (boardSensor) {
+    return boardSensorAvailable(c.value, id)
+      ? `${c.value.aliases[id] || boardSensor.name} ${quantity(boardSensor.value, boardSensor.unit)}`
+      : "—";
+  }
   switch (id) {
     case "cpu":
       return `${label === "cpu" ? "CPU" : label} ${quantity(x.cpu?.usage_pct, "%")} ${quantity(x.cpu?.temperature_c, "°C")}`;
@@ -65,13 +78,7 @@ function metric(id: string) {
     <div
       class="taskbar-strip"
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
-      :style="{
-        gap: c.column_spacing + 'px',
-        fontFamily: c.font_family,
-        fontSize: c.font_size + 'px',
-        "--preview-ink-dark": darkInk,
-        "--preview-ink-light": lightInk,
-      }"
+      :style="stripStyle"
     >
       <img src="/logo.png" width="28" height="28" alt="" />
       <div v-if="!c.show_taskbar" class="muted">Мониторинг панели выключен</div>
@@ -91,15 +98,15 @@ function metric(id: string) {
   </div>
 </template>
 
-<style scoped>
+<style>
 .taskbar-preview{--preview-bg:#101116;--preview-chrome:#24252d;--preview-caption:#b5b5bf;--preview-dot:#777985;--preview-mark:#ffffff70;--preview-wall:linear-gradient(130deg,#151823,#232630 60%,#14141a);--preview-ink:var(--preview-ink-dark,#ebebeb);background:var(--preview-bg);color:var(--preview-caption)}
-:global(.shell[data-theme=light]) .taskbar-preview{--preview-bg:#e8ebf0;--preview-chrome:#dfe3ea;--preview-caption:#505968;--preview-dot:#8993a2;--preview-mark:#596575;--preview-wall:linear-gradient(130deg,#f3f5f8,#e1e8ef 60%,#edf1f6);--preview-ink:var(--preview-ink-light,#252936)}
-.preview-chrome{background:var(--preview-chrome);border-bottom:1px solid var(--border)}
-.preview-chrome span{background:var(--preview-dot)}
-.preview-chrome small{color:var(--preview-caption)}
-.preview-desktop{background:radial-gradient(ellipse at 76% 20%,var(--accent-soft),transparent 60%),var(--preview-wall)}
-.preview-mark{color:var(--preview-mark)}
-.taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
-:global(.shell[data-theme=light]) .taskbar-strip{color:var(--preview-ink-light,#252936)}
-.taskbar-strip>img{flex:none;object-fit:contain;filter:var(--logo-tint,hue-rotate(0deg))}
+.shell[data-theme="light"] .taskbar-preview{--preview-bg:#e8ebf0;--preview-chrome:#dfe3ea;--preview-caption:#505968;--preview-dot:#8993a2;--preview-mark:#596575;--preview-wall:linear-gradient(130deg,#f3f5f8,#e1e8ef 60%,#edf1f6);--preview-ink:var(--preview-ink-light,#252936)}
+.taskbar-preview .preview-chrome{background:var(--preview-chrome);border-bottom:1px solid var(--border)}
+.taskbar-preview .preview-chrome span{background:var(--preview-dot)}
+.taskbar-preview .preview-chrome small{color:var(--preview-caption)}
+.taskbar-preview .preview-desktop{background:radial-gradient(ellipse at 76% 20%,var(--accent-soft),transparent 60%),var(--preview-wall)}
+.taskbar-preview .preview-mark{color:var(--preview-mark)}
+.taskbar-preview .taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
+.shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
+.taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain;filter:var(--logo-tint,hue-rotate(0deg))}
 </style>
