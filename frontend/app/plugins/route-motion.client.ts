@@ -20,7 +20,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     watchdog = undefined
     const previous = scope
     scope = undefined
-    previous?.revert()
+    try { previous?.revert() }
+    catch (error) { console.warn('[M4Dash] Route motion cleanup:', error) }
   }
 
   function interrupt() {
@@ -133,6 +134,7 @@ export default defineNuxtPlugin((nuxtApp) => {
   reduced.addEventListener('change', onMotionChange)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', interrupt)
+  window.addEventListener('m4dash:theme-change', interrupt)
   window.addEventListener('pointerdown', onInteraction, true)
   window.addEventListener('keydown', onInteraction, true)
   if (import.meta.hot) import.meta.hot.dispose(() => {
@@ -142,6 +144,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     reduced.removeEventListener('change', onMotionChange)
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', interrupt)
+    window.removeEventListener('m4dash:theme-change', interrupt)
     window.removeEventListener('pointerdown', onInteraction, true)
     window.removeEventListener('keydown', onInteraction, true)
   })

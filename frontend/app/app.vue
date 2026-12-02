@@ -49,6 +49,12 @@ const themeVars = computed(() => {
     "--glow": glow,
   };
 });
+// A theme change must never inherit an in-flight reveal's hidden state.
+watch(dark, (isDark) => {
+  if (!import.meta.client) return;
+  window.dispatchEvent(new Event("m4dash:theme-change"));
+  document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
+}, { flush: "sync" });
 function toggleTheme() {
   d.settings.value.theme = dark.value ? "light" : "dark";
 }

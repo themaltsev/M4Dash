@@ -79,7 +79,7 @@ const ribbon = base + "art/ribbon.svg";
      shell's isolated stacking context, never under a transformed card. */
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   user-select: none;

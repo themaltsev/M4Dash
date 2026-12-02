@@ -31,7 +31,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     cancelAnimationFrame(frame)
     // Restore original inline properties, including the artwork's computed
     // opacity and transforms. Never reset live metric values or progress widths.
-    scope?.revert()
+    try { scope?.revert() }
+    catch (error) { console.warn('[M4Dash] Startup cleanup:', error) }
     scope = undefined
     overlay?.remove()
     splashStyle?.remove()
@@ -40,6 +41,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     motion.removeEventListener('change', onMotionChange)
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', finish)
+    window.removeEventListener('m4dash:theme-change', finish)
     window.removeEventListener('pointerdown', onInteraction, true)
     window.removeEventListener('keydown', onInteraction, true)
   }
@@ -74,7 +76,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     try {
       // All from-states are installed behind the opaque splash, before it
       // begins to leave. No flash of fully rendered, unanimated cards.
-      scope = gsap.context(() => {
+      scope = gsap.context(() => {}, shell)
+      scope.add(() => {
         const tl = gsap.timeline({
           paused: true,
           defaults: { ease: 'power3.out', immediateRender: true },
@@ -121,7 +124,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         })
         if (footer) tl.from(footer, { opacity: 0, y: 6, duration: .40 }, .68 + Math.min(cards.length, 10) * stagger)
         tl.play(0)
-      }, shell)
+      })
     } catch (error) {
       console.warn('[M4Dash] Startup motion skipped:', error)
       finish()
@@ -150,6 +153,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     motion.addEventListener('change', onMotionChange)
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', finish, { once: true })
+    window.addEventListener('m4dash:theme-change', finish)
     window.addEventListener('pointerdown', onInteraction, true)
     window.addEventListener('keydown', onInteraction, true)
     // A failed route or interrupted mount must never leave the UI obscured.
