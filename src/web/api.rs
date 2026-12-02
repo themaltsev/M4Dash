@@ -208,6 +208,14 @@ fn front_snapshot(
     e: &ExtraSnapshot,
     l: &crate::llm::LlmSnapshot,
 ) -> FrontSnapshot {
+    #[cfg(windows)]
+    let cpu_frequency_mhz = e.cpu_frequency_mhz.and_then(finite_f32);
+    #[cfg(windows)]
+    let cpu_frequency_label = cpu_frequency_mhz.map(|_| "Средняя частота ядер".to_owned());
+    #[cfg(not(windows))]
+    let cpu_frequency_mhz = Some(s.cpu_frequency_mhz as f64);
+    #[cfg(not(windows))]
+    let cpu_frequency_label = None;
     let cpu = Some(Device {
         id: "cpu".into(),
         name: if s.cpu_name.is_empty() {
@@ -215,12 +223,12 @@ fn front_snapshot(
         } else {
             s.cpu_name.clone()
         },
-        detail: None,
+        detail: cpu_frequency_label,
         usage_pct: finite_f32(s.cpu_usage),
         temperature_c: e.cpu_temperature_c.and_then(finite_f32),
         used_bytes: None,
         total_bytes: None,
-        frequency_mhz: Some(s.cpu_frequency_mhz as f64),
+        frequency_mhz: cpu_frequency_mhz,
         threads: Some(s.cpu_threads as f64),
     });
     let gpu = s.gpu_name.as_ref().map(|name| Device {

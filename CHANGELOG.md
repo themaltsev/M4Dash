@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.60 — live CPU clock reporting
+
+- Read and average live per-core CPU clock sensors from LibreHardwareMonitor instead of showing the fixed system-reported processor frequency.
+- Hide the frequency value when live clock sensors are unavailable rather than presenting a stale nominal value as current.
+
 ## 0.1.59 — background updates and LLM telemetry accuracy
 
 - Check and download updates in the background; only restart when the user chooses “Перезапустить и обновить”.

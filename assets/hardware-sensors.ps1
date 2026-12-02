@@ -69,6 +69,8 @@ try {
         $cpuTemp = $null
         $cpuTempName = $null
         $cpuFallbacks = [System.Collections.Generic.List[object]]::new()
+        $cpuClockValues = [System.Collections.Generic.List[double]]::new()
+        $cpuFrequencyMhz = $null
         $boardName = $null
         $boardSensors = [System.Collections.Generic.List[object]]::new()
         $hardwareCount = 0
@@ -81,6 +83,11 @@ try {
                 try {
                     $hardware.Update()
                     foreach ($sensor in $hardware.Sensors) {
+                        if ($sensor.SensorType.ToString() -eq 'Clock' -and $sensor.Name -match 'Core' -and $null -ne $sensor.Value) {
+                            $clock = [double]$sensor.Value
+                            if ($clock -gt 0 -and $clock -lt 10000) { $cpuClockValues.Add($clock) }
+                            continue
+                        }
                         if ($sensor.SensorType.ToString() -ne 'Temperature' -or $null -eq $sensor.Value) { continue }
                         $value = [double]$sensor.Value
                         if ($value -lt 20 -or $value -gt 120) { continue }
@@ -100,6 +107,10 @@ try {
             }
         }
 
+        if ($cpuClockValues.Count -gt 0) {
+            $cpuFrequencyMhz = [double][Math]::Round(($cpuClockValues | Measure-Object -Average).Average)
+        }
+
         if ($null -eq $cpuTemp -and $cpuFallbacks.Count -gt 0) {
             $fallback = $cpuFallbacks | Sort-Object value -Descending | Select-Object -First 1
             $cpuTemp = [double]$fallback.value
@@ -116,6 +127,7 @@ try {
         $sample = [ordered]@{
             cpuTemperatureC = $cpuTemp
             cpuTemperatureSensor = $cpuTempName
+            cpuFrequencyMhz = $cpuFrequencyMhz
             memoryType = $memoryType
             memorySpeedMhz = $memorySpeedMhz
             cpuName = $cpuName
@@ -126,7 +138,7 @@ try {
         [Console]::WriteLine(($sample | ConvertTo-Json -Depth 5 -Compress))
         [Console]::Out.Flush()
         if (-not $script:LoggedSample) {
-            Write-ProviderDiagnostic "First sample: cpu='$cpuName' temperature=$cpuTemp source='$cpuTempName' board='$boardName' sensors=$($boardSensors.Count) hardware=$hardwareCount RAM='$memoryType' speedMHz=$memorySpeedMhz"
+            Write-ProviderDiagnostic "First sample: cpu='$cpuName' temperature=$cpuTemp source='$cpuTempName' cpuMHz=$cpuFrequencyMhz clocks=$($cpuClockValues.Count) board='$boardName' sensors=$($boardSensors.Count) hardware=$hardwareCount RAM='$memoryType' speedMHz=$memorySpeedMhz"
             $script:LoggedSample = $true
         }
         Start-Sleep -Milliseconds 1000
@@ -136,6 +148,7 @@ try {
     $sample = [ordered]@{
         cpuTemperatureC = $null
         cpuTemperatureSensor = $null
+        cpuFrequencyMhz = $null
         cpuName = $null
         motherboardName = $null
         motherboardSensors = @()
