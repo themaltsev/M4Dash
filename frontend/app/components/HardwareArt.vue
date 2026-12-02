@@ -6,7 +6,7 @@ const files = computed(() => {
   if (props.kind === "ribbon") return ["ribbon.svg"];
   // Prefer the new HD PNG assets, including the alternate motherboard name.
   const names = props.kind === "board" ? ["board", "motherboard"] : [props.kind];
-  return [...names.map(name => name + ".png"), ...names.map(name => name + ".webp"), props.kind + ".svg"];
+  return [...names.map(name => name + ".png"), ...names.map(name => name + ".webp"), "svg/" + props.kind + ".svg"];
 });
 const attempt = ref(0);
 const file = computed(() => files.value[attempt.value]);
