@@ -55,6 +55,8 @@ function drop(i: number) {
       ><div class="range-control">
         <input
           v-model.number="c.column_spacing"
+          class="spacing-slider"
+          :style="{ '--spacing-fill': Math.max(0, Math.min(100, c.column_spacing)) + '%' }"
           type="range"
           min="0"
           max="100"
@@ -174,3 +176,13 @@ function drop(i: number) {
     </button></GlassCard
   >
 </template>
+
+<style scoped>
+.spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
+.spacing-slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0 var(--spacing-fill),var(--spacing-track) var(--spacing-fill) 100%)}
+.spacing-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
+.spacing-slider::-moz-range-track{height:6px;background:var(--spacing-track);border-radius:99px}
+.spacing-slider::-moz-range-progress{height:6px;background:var(--accent);border-radius:99px}
+.spacing-slider::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
+@media(forced-colors:active){.spacing-slider{appearance:auto;-webkit-appearance:auto}}
+</style>

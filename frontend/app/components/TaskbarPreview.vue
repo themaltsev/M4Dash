@@ -1,8 +1,23 @@
 <script setup lang="ts">
-import { fmt, quantity, gib, rate, phaseLabel } from "~/utils/model";
+import { quantity, gib, rate, phaseLabel, validHex } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
+// Keep the configured native-widget text color intact. Only the preview
+// adapts an unreadable foreground to the current website theme.
+function luminance(hex: string) {
+  const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  return .2126 * rgb[0]! + .7152 * rgb[1]! + .0722 * rgb[2]!;
+}
+function previewInk(background: string, fallback: string) {
+  const selected = c.value.text_color;
+  if (!validHex(selected)) return fallback;
+  const a = luminance(background), b = luminance(selected);
+  return (Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5 ? selected : fallback;
+}
+const darkInk = computed(() => previewInk("#101116", "#ebebeb"));
+const lightInk = computed(() => previewInk("#e8ebf0", "#252936"));
 function metric(id: string) {
   if (!id) return "—";
   const x = s.value;
@@ -49,11 +64,13 @@ function metric(id: string) {
     </div>
     <div
       class="taskbar-strip"
+      title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
       :style="{
         gap: c.column_spacing + 'px',
         fontFamily: c.font_family,
         fontSize: c.font_size + 'px',
-        color: c.text_color,
+        "--preview-ink-dark": darkInk,
+        "--preview-ink-light": lightInk,
       }"
     >
       <img src="/logo.png" width="28" height="28" alt="" />
@@ -73,3 +90,16 @@ function metric(id: string) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.taskbar-preview{--preview-bg:#101116;--preview-chrome:#24252d;--preview-caption:#b5b5bf;--preview-dot:#777985;--preview-mark:#ffffff70;--preview-wall:linear-gradient(130deg,#151823,#232630 60%,#14141a);--preview-ink:var(--preview-ink-dark,#ebebeb);background:var(--preview-bg);color:var(--preview-caption)}
+:global(.shell[data-theme=light]) .taskbar-preview{--preview-bg:#e8ebf0;--preview-chrome:#dfe3ea;--preview-caption:#505968;--preview-dot:#8993a2;--preview-mark:#596575;--preview-wall:linear-gradient(130deg,#f3f5f8,#e1e8ef 60%,#edf1f6);--preview-ink:var(--preview-ink-light,#252936)}
+.preview-chrome{background:var(--preview-chrome);border-bottom:1px solid var(--border)}
+.preview-chrome span{background:var(--preview-dot)}
+.preview-chrome small{color:var(--preview-caption)}
+.preview-desktop{background:radial-gradient(ellipse at 76% 20%,var(--accent-soft),transparent 60%),var(--preview-wall)}
+.preview-mark{color:var(--preview-mark)}
+.taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
+:global(.shell[data-theme=light]) .taskbar-strip{color:var(--preview-ink-light,#252936)}
+.taskbar-strip>img{flex:none;object-fit:contain;filter:var(--logo-tint,hue-rotate(0deg))}
+</style>
