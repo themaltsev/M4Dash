@@ -96,13 +96,12 @@ const contextPercent = computed(() => {
           :disabled="!d.canEdit.value || !s.ram"
           @update:model-value="setEnabled('ram', $event)"
       /></template>
-      <div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div>
-          <span class="metric-kicker">Использование</span>
-          <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="s.ram?.usage_pct" unit="%" /></div>
-        </div>
-        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
-          {{ gib(s.ram?.used_bytes) }} / {{ gib(s.ram?.total_bytes) }}
+      <div class="metric-body ram-readout">
+        <span class="metric-kicker">Использование</span>
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="s.ram?.usage_pct" unit="%" /></div>
+        <div class="ram-capacity" aria-label="Использовано / всего">
+          <strong>{{ finite(s.ram?.used_bytes) ? fmt(s.ram.used_bytes / 1073741824, 1) : "—" }}</strong>
+          <span>/ {{ finite(s.ram?.total_bytes) ? gib(s.ram.total_bytes) : "—" }}</span>
         </div>
       </div>
       <ProgressBar :value="s.ram?.usage_pct" /><Sparkline compact

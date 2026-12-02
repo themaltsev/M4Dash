@@ -1146,3 +1146,74 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
   .disk-overview {margin-top:10px}
   .shell main.content .dashboard-grid .card.art-card[data-hardware="fan"] > .fan-list {flex:none;align-content:start}
 }
+
+/* Release polish — preserve the established materials, layout and navigation. */
+.shell main.content .dashboard-grid .card.art-card[data-hardware="ram"] .ram-readout {
+  display:grid;
+  justify-items:start;
+  align-content:start;
+  gap:2px;
+  margin:0 0 10px;
+  position:relative;
+  z-index:1;
+}
+.ram-capacity {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  gap:4px;
+  font-size:12px;
+  line-height:1.4;
+  font-variant-numeric:tabular-nums;
+  max-width:100%;
+}
+.ram-capacity strong {color:var(--text);font-weight:600}
+.ram-capacity span {color:var(--secondary)}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="ram"] {
+  --art-y:30%;
+  --art-r:2%;
+}
+.shell main.content .dashboard-grid .card.signature-hero .hero-details {
+  font-size:13px;
+  line-height:1.4;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] .board-sensor-copy > span {
+  color:var(--secondary);
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="board"] .board-sensor-copy > strong {
+  color:var(--text);
+  font-weight:620;
+}
+.shell main.content .dashboard-grid .llm-summary .llm-mini>div:not(.llm-context-readout)>strong {
+  font-weight:600;
+}
+.shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] .disk-overview {
+  margin-top:0;
+  padding-top:12px;
+}
+@media(min-width:1160px) and (pointer:fine) {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) {
+    flex:1 0 auto;
+    grid-auto-rows:minmax(min-content,74px);
+    align-content:space-between;
+    gap:12px;
+  }
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) > .disk-row {
+    min-height:56px;
+    align-self:stretch;
+  }
+}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .shell main.content .dashboard-grid .card.signature-hero .hero-details {font-size:12px}
+  .ram-capacity {font-size:12px}
+}
+@media(max-width:380px) {
+  .ram-capacity {font-size:11px}
+}
+@media print {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) {
+    flex:none;
+    grid-auto-rows:auto;
+    align-content:start;
+  }
+}

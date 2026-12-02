@@ -7,3 +7,10 @@ export function summarizeSamples(values: readonly number[]) {
     max: Math.max(...clean),
   };
 }
+
+// Display rounded values consistently even when floating-point averages
+// are fractionally below or above an integer. Do not round the samples.
+const compactNumber = new Intl.NumberFormat("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 1 });
+export function formatChartNumber(value: unknown): string {
+  return typeof value === "number" && Number.isFinite(value) ? compactNumber.format(value) : "—";
+}

@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { chartPoints, smoothChartPath, fmt, rate, rateValue, finite } from "~/utils/model";
-import { summarizeSamples } from "~/utils/chartStats";
+import { summarizeSamples, formatChartNumber } from "~/utils/chartStats";
 const p=withDefaults(defineProps<{values:number[];secondary?:number[];times?:number[];secondaryTimes?:number[];max?:number;min?:number;label?:string;unit?:string;primaryLabel?:string;secondaryLabel?:string;compact?:boolean;network?:boolean}>(),{max:100,min:0,label:"История показателя",unit:"%",primaryLabel:"",secondaryLabel:""});
 const id=useId(), limit=ref(90), cursor=ref<number|null>(null);
 const ranges=computed(()=>[30,60,90].filter(n=>n===90||p.values.length>n));
 const values=computed(()=>p.values.filter(finite).slice(-limit.value));
 const times=computed(()=>p.times?.length===p.values.length?p.times.slice(-limit.value):[]);
 const secondary=computed(()=> (p.secondary??[]).filter(finite).slice(-limit.value));
-const networkSummaries=computed(()=>[{name:"↓ Приём",stats:summarizeSamples(values.value),kind:"rx"},{name:"↑ Передача",stats:summarizeSamples(secondary.value),kind:"tx"}]);
-const summaries=computed(()=>[{name:p.primaryLabel,stats:summarizeSamples(values.value)},{name:p.secondaryLabel,stats:summarizeSamples(secondary.value)}].filter(row=>row.stats!==null));
+const primaryStats=computed(()=>summarizeSamples(values.value));
+const secondaryStats=computed(()=>summarizeSamples(secondary.value));
+const networkSummaries=computed(()=>[{name:"↓ Приём",stats:primaryStats.value,kind:"rx"},{name:"↑ Передача",stats:secondaryStats.value,kind:"tx"}]);
+const summaries=computed(()=>[{name:p.primaryLabel,stats:primaryStats.value},{name:p.secondaryLabel,stats:secondaryStats.value}].filter(row=>row.stats!==null));
 const points=computed(()=>chartPoints(values.value,p.min,p.max));
 const primary=computed(()=>smoothChartPath(points.value));
 const second=computed(()=>smoothChartPath(chartPoints(secondary.value,p.min,p.max)));
@@ -22,7 +24,7 @@ const secondValue=computed(()=>{
  if(timestamp.value!==undefined && p.secondaryTimes?.length===p.secondary.length){const i=p.secondaryTimes.indexOf(timestamp.value);return i>=0?p.secondary[i]:undefined;}
  return undefined;
 });
-function display(v:unknown){return ["MiB/s","MB/s","Mbit/s"].includes(p.unit)?rate(v,p.unit):finite(v)?fmt(v,p.unit==="%"?(Number.isInteger(v)?0:1):Number.isInteger(v)?0:1)+" "+p.unit:"—";}
+function display(v:unknown){return ["MiB/s","MB/s","Mbit/s"].includes(p.unit)?rate(v,p.unit):finite(v)?formatChartNumber(v)+" "+p.unit:"—";}
 function statRate(v:unknown){return fmt(rateValue(v,p.unit),2);}
 function move(e:PointerEvent){const r=(e.currentTarget as HTMLElement).getBoundingClientRect();cursor.value=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));}
 function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape"].includes(e.key))return;e.preventDefault();if(e.key==="Escape"){cursor.value=null;return;}const n=Math.max(1,values.value.length-1);cursor.value=e.key==="Home"?0:e.key==="End"?1:Math.max(0,Math.min(1,(Math.max(0,idx.value)+(e.key==="ArrowLeft"?-1:1))/n));}

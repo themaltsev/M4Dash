@@ -181,3 +181,7 @@ Disk read/write speeds and network current rates use shared rate conversion with
 ### Final Polish
 
 CPU/GPU bitmap elements preserve their intrinsic aspect ratio in the existing art stage, with masks following the actual bitmap bounds instead of a letterboxed object-fit container. Disk rows no longer stretch to fill the network card height; the spare area contains total reported capacity and aggregate read/write speeds (MiB/s). A total is unknown if any required measurement is missing. Fan summary distinguishes measured running, stopped and unavailable sensors without fabricating RPM limits. Chart statistics, axis labels and LLM token count receive localized typography improvements. The header, background, grid, footer, audio and animation plugins remain unchanged.
+
+### Release polish
+
+RAM capacity sits under the usage value rather than over its illustration. Desktop disk rows distribute available space with bounded grid tracks and a fixed separation before totals; mobile retains natural sizing. Chart numbers share a cached locale formatter with at most one fractional digit; statistics reuse computed summaries. Board sensor text and LLM readout weights are tuned without changing controls or theme materials. CPU/GPU secondary text is slightly larger. Header alignment from the preceding commit remains intact. Full application browser and runtime performance checks are separate from static review.
