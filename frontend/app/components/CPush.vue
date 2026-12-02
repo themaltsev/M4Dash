@@ -13,7 +13,7 @@ onBeforeUnmount(() => clearTimeout(timer));
       <section v-if="item" class="cpush-item glass" :data-tone="item.tone" :role="item.tone === 'error' ? 'alert' : 'status'">
         <div class="cpush-head tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:mb-[8px]">
           <span class="cpush-brand tw:flex tw:items-center tw:gap-[8px] tw:text-[color:var(--accent-bright)] tw:text-[11px] tw:font-[750] tw:tracking-[1px]"><img src="/logo.png" alt="" width="24" height="24" /> M4DASH</span>
-          <button type="button" class="cpush-close" aria-label="Закрыть уведомление" @click="close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
+          <button type="button" class="cpush-close" aria-label="Закрыть уведомление" @click="close"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         </div>
         <div class="cpush-body tw:flex tw:items-start tw:gap-[10px]">
           <DashIcon :name="item.tone === 'success' ? 'check' : 'info'" :size="20" />
@@ -25,10 +25,10 @@ onBeforeUnmount(() => clearTimeout(timer));
 </template>
 
 <style scoped>
-.cpush-close{width:40px;height:40px;flex:none;padding:0;color:var(--text);transition:background .18s,border-color .18s,transform .18s}
-.cpush-close svg{display:block;width:26px;height:26px;pointer-events:none}
+.cpush-close{width:32px;height:32px;flex:none;padding:0;color:var(--text);transition:background .18s,border-color .18s,transform .18s}
+.cpush-close svg{display:block;width:21px;height:21px;pointer-events:none}
 @media(hover:hover) and (pointer:fine){.cpush-close:hover{background:var(--accent-soft);border-color:var(--accent-border)}}
 .cpush-close:active{transform:scale(.94)}
-@media(max-width:720px),(max-width:1000px) and (pointer:coarse){.cpush-close{width:44px;height:44px}}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse){.cpush-close{width:36px;height:36px}.cpush-close svg{width:23.4px;height:23.4px}}
 @media(prefers-reduced-motion:reduce){.cpush-close{transition:none}}
 </style>
