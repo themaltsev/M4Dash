@@ -1,8 +1,8 @@
 # M4 Design System — Obsidian Glass
 
-Version: 1.0.0 · Status: proposed baseline · Language: RU
+Version: 1.0.0 · Status: M4Dash reference frozen; shared M4 baseline for adoption · Language: RU
 
-Единый визуальный стандарт для приложений M4: m4proxy, M4Dash, CRMIUS, Fixdevice и будущих продуктов. Документ задаёт общий язык интерфейсов, а не одинаковые экраны. Продукт может иметь собственный логотип, стартовый акцент и плотность данных.
+Единый визуальный стандарт для приложений M4: m4proxy, M4Dash, CRMIUS, Fixdevice и будущих продуктов. Документ задаёт общий язык интерфейсов, а не одинаковые экраны. Продукт может иметь собственный логотип, стартовый акцент и плотность данных. Реализованный M4Dash-профиль зафиксирован в разделе «M4Dash — переносимый референс»; общие рекомендации выше — база для адаптации, а не требование копировать экран или неподтверждённое поведение один в один.
 
 ## 1. ДНК дизайна
 
@@ -189,3 +189,64 @@ RAM capacity sits under the usage value rather than over its illustration. Deskt
 ### Obsidian Glass 1.0 — design freeze
 
 The dashboard's layout, brand, theme and controls are frozen as the reference visual language. Wide displays receive a larger intrinsic artwork stage (unchanged masks) and measured binary read/write activity indicators; unavailable values remain distinct from zero. The document scrollbar follows the live accent and theme. Layout, LLM and settings reuse the quiet glass material and numerical weights, with narrow-screen touch targets and wrapping safeguards. A keyboard skip link and chart measurement announcements improve navigation. Selects attach global dismissal listeners only while open and scroll their list locally; chart pointer updates snap to real sample indices. GSAP retains the cascade for visible and nearby cards, avoiding hidden start states for distant offscreen content. No dependency or agent API changes. Actual frame rate, device behavior, and full application checks require running the application.
+
+## M4Dash — переносимый референс
+
+Этот профиль описывает то, что реально реализовано во frontend M4Dash, и служит стартовой точкой для других продуктов. Переносить следует токены, визуальную иерархию и правила компонентов; сетку, плотность и набор компонентов подгонять под задачу нового продукта.
+
+### Визуальный характер
+
+- **Obsidian Glass:** тёмная графитовая основа, многослойная стеклянная поверхность с мягким верхним бликом, тонкой кромкой и неглубокой тенью. Размытие — опциональный материал поверхности, не эффект на тексте.
+- **Тихая атмосфера:** большие размытые акцентные световые объёмы и тонкие шелковистые линии остаются позади контента. Декор малоконтрастен и не должен мешать чтению данных.
+- **Техническая редакционная иерархия:** короткая uppercase eyebrow-метка с увеличенным трекингом → ясный заголовок → спокойное пояснение → карточки с крупным числом и компактной подписью.
+- **Данные прежде декора:** один главный показатель на карточку, единицы измерения рядом, вторичные параметры ниже; графики показывают реальные значения. Неизвестные данные обозначаются как неизвестные, а не как ноль.
+- **Bento-композиция:** 12-колоночная адаптивная сетка для разнородных метрик; одинаковые края и ритм важнее механически одинаковой высоты карточек.
+- **Оборудование как акцент:** тематические иллюстрации допустимы в hero/карточках, но не заменяют метрики и не маскируют отсутствие данных.
+
+### Реальные стартовые значения M4Dash
+
+| Роль | Dark | Light | Примечание |
+|---|---|---|---|
+| Canvas | `#101014` | `#EEF0F4` | Основной фон |
+| Surface fallback | `#1C1C23` | `#FFFFFF` | Непрозрачный fallback |
+| Основной текст | `#F4F4F5` | `#191A22` | Высокий контраст |
+| Вторичный текст | `#B5B5BF` | `#4B4D59` | Подписи и пояснения |
+| Muted | `#A7A7B2` | `#626571` | Вспомогательный текст |
+| Accent по умолчанию | `#FF8A00` | `#FF8A00` | Настраиваемый пользователем |
+| Стекло | opacity `0.72` | opacity `0.72` | Общий диапазон в UI: 0.55–1 |
+| Blur | `20px` | `20px` | CSS backdrop blur; 0–32px |
+| Glow | `0.65` | `0.65` | Интенсивность фоновой атмосферы |
+| Радиус карточки | `20px` | `20px` | На узком экране `16px` |
+| Карточная сетка | gap `16px` | gap `12px` на mobile | 12 колонок, адаптивное схлопывание |
+| Контейнер | max-width `1512px` | поля `14px` | Desktop outer padding `24px` |
+
+Семантические статусы не перекрашиваются пользовательским акцентом: success `#38C98B` / `#16794F`, warning `#FFB454` / `#925000`, danger `#FF626D` / `#BB293C`, info `#69A7FF` / `#245FB7` (dark / light). Проверять читаемость акцентного текста: цвет foreground выбирается по контрасту (`on-accent`), а не фиксируется как белый.
+
+### Геометрия и интерактивность
+
+- Шрифт интерфейса — `Inter`, затем `Segoe UI Variable`, `Segoe UI`, `system-ui`, sans-serif; числовые метрики используют табличные цифры.
+- Основной текст 14px, пояснения 13–14px, подписи 11–12px, заголовок карточки 16px, крупные значения около 38–44px с адаптивным уменьшением.
+- Ритм отступов строится на 4px; основные шаги 8/12/16/20/24px. Панели и controls имеют мягкие радиусы 10–14px.
+- Активная навигация выделяется заливкой accent; неактивная — нейтральная. На телефоне навигация превращается в компактные равные сенсорные цели.
+- На touch-экране кнопки и icon-button имеют не менее 44px; поля — не менее 44px. Не полагаться на hover как единственный способ доступа к действию.
+- Focus-visible заметен; состояния передачи данных имеют текст плюс маркер/иконку. Уважать `prefers-reduced-motion`, `prefers-reduced-transparency` и forced-colors; при отключённой прозрачности стекло становится читаемой непрозрачной поверхностью.
+- Анимация короткая, служит ориентации при первом появлении/смене страницы, не запускает бесконечные декоративные циклы и не задерживает доступ к содержимому.
+
+### Как переносить в другой продукт
+
+1. Скопировать **семантические роли**, а не имена CSS-классов: `background`, `surface`, `surface-raised`, `text`, `text-secondary`, `muted`, `border`, `accent`, `on-accent`, `success`, `warning`, `danger`, `info`, `blur`, `opacity`, `glow`.
+2. Реализовать два theme-набора (dark/light) и fallback без backdrop filter; сверить контраст, включая выбранный акцент. Если настройка blur/opacity недоступна на целевой платформе — убрать фиктивный control, сохранить качественный fallback.
+3. Перенести базовые паттерны: shell/header, nav, glass card, metric/readout, status badge, control, empty/loading/error state. Сначала собрать один экран и проверить иерархию и плотность на реальных данных.
+4. Перенастроить контейнер, число колонок и размеры для целевых экранов. Для мобильного состояния явно задать stacking, wrapping и touch targets; не уменьшать desktop-макет простым масштабированием.
+5. Подключать атмосферу и иллюстрации последними, с низким визуальным приоритетом и режимами reduced-transparency/print. Данные и подписи должны оставаться ясными без декора.
+6. Сохранить только полезные адаптации продукта: логотип, брендовый стартовый цвет, семантику данных и специфичные контролы. Зафиксировать отклонения рядом с продуктом, не менять ради унификации его информационную архитектуру.
+
+### Источники реализации M4Dash
+
+- Тема, токены glass и адаптивные состояния: `frontend/app/assets/main.css` и `frontend/app/app.vue`.
+- Значения темы по умолчанию, акцент и пресеты: `frontend/app/utils/model.ts`.
+- Переиспользуемая карточка и метрика: `frontend/app/components/GlassCard.vue`, `MetricCard.vue`.
+- Атмосферный фон: `frontend/app/components/AmbientBackdrop.vue`.
+- Примеры иерархии/сетки: `frontend/app/pages/index.vue`, `llm.vue`, `settings.vue`, `layout.vue`.
+
+Эти ссылки — карта для чтения исходника, не требование переносить Nuxt/Vue/Tailwind. Дизайн-система должна быть выражена средствами целевого приложения.
