@@ -3,6 +3,11 @@ import { fmt, quantity, gib, finite, phaseLabel } from "~/utils/model";
 const d = useDash(),
   c = d.settings,
   l = computed(() => d.snapshot.value.llm);
+const providerOptions = [
+  {value:"automatic",label:"Автоопределение"},
+  {value:"rustingstrata",label:"RustingStrata"},
+  {value:"lmstudio",label:"LM Studio"},
+] as const;
 const contextPct = computed(() =>
   finite(l.value?.context_used) &&
   finite(l.value?.context_total) &&
@@ -139,11 +144,7 @@ const rows = computed(() =>
       subtitle="Автоматический режим: RustingStrata → LM Studio"
       ><fieldset :disabled="!d.canEdit.value">
         <SettingRow label="Режим провайдера"
-          ><select v-model="c.llm_provider">
-            <option value="automatic">Автоопределение</option>
-            <option value="rustingstrata">RustingStrata</option>
-            <option value="lmstudio">LM Studio</option>
-          </select></SettingRow
+          ><M4Select v-model="c.llm_provider" :options="providerOptions" label="Провайдер LLM" /></SettingRow
         >
         <div class="provider-grid tw:grid tw:grid-cols-2 tw:gap-[16px] tw:mt-[16px]">
           <div v-if="c.llm_provider !== 'rustingstrata'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">

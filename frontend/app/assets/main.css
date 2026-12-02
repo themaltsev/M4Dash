@@ -604,3 +604,37 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Browser canvas matches the saved theme before and after mount. */
 html[data-m4-startup-theme="light"],
 html[data-m4-startup-theme="light"] body { background-color:#eef0f4; }
+
+/* Obsidian Glass 2.0: quiet material hierarchy, no shell-level opacity.
+   Header design and existing appearance sliders are unchanged. */
+.shell[data-theme="dark"] main.content .dashboard-grid .card.art-card,
+.shell[data-theme="dark"] main.content .aliases-card.glass {
+  background-color:rgba(21,22,28,var(--opacity));
+  background-image:radial-gradient(ellipse at 8% -15%,#ffffff0d,transparent 65%),
+    radial-gradient(ellipse at 100% 0,rgba(var(--accent-rgb),calc(var(--glow)*.045)),transparent 58%),
+    linear-gradient(160deg,#ffffff04,transparent 42%),linear-gradient(0deg,#0002,transparent 60%);
+}
+.shell[data-theme="dark"] main.content .card.art-card,
+.shell[data-theme="dark"] main.content .aliases-card.glass {
+  border-color:#ffffff19;
+  box-shadow:inset 0 1px 0 #ffffff13,0 10px 26px -18px #0009;
+}
+.shell[data-theme="light"] main.content .card.art-card,
+.shell[data-theme="light"] main.content .aliases-card.glass {
+  border-color:#d8dfe7;
+  box-shadow:inset 0 1px 0 #fff,0 10px 28px -21px #26374c40;
+}
+.shell[data-theme="light"] > main.content {--m4-opt-silver:#ffffffaa;--m4-opt-edge-glow:calc(var(--glow)*.10);--m4-opt-bottom-glow:calc(var(--glow)*.07)}
+.shell main.content .card-heading h2 {font-weight:650;letter-spacing:-.18px}
+.shell main.content .setting-row small,.shell main.content .setting-row p {line-height:1.5}
+.shell main.content .big-number,.shell main.content .llm-mini strong,.shell main.content .llm-stats strong,.shell main.content .three-stats strong {font-variant-numeric:tabular-nums lining-nums}
+.shell main.content .io-values,.shell main.content .metric-details {font-variant-numeric:tabular-nums}
+.shell main.content .setting-control > .m4-select {width:min(195px,100%)}
+.shell main.content .group-fields .m4-select {width:100%}
+.shell[data-theme="dark"] main.content input[type="checkbox"]:checked {
+  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 72%,#fff 28%),0 0 0 2px rgba(var(--accent-rgb),.09);
+}
+.shell[data-theme="dark"] main.content .card.art-card .toggle.on {box-shadow:inset 0 1px 0 #ffffff40,0 0 7px rgba(var(--accent-rgb),calc(var(--glow)*.13))}
+@media(prefers-reduced-transparency:reduce),print{
+  .shell main.content .card.art-card,.shell main.content .aliases-card.glass{background:var(--surface)!important;box-shadow:none}
+}

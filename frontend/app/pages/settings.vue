@@ -24,6 +24,9 @@ const fonts = [
   "Ubuntu",
   "Roboto",
 ];
+const languageOptions = [{value:"ru",label:"Русский"},{value:"en",label:"English"}] as const;
+const refreshOptions = computed(() => [...new Set([200,500,1000,2000,5000,c.value.refresh_ms])].sort((a,b)=>a-b).map(value=>({value,label:value+" мс"})));
+const fontOptions = computed(() => [...new Set([...fonts,c.value.font_family])].map(value=>({value,label:value})));
 </script>
 <template>
   <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -47,24 +50,11 @@ const fonts = [
         <SettingRow
           label="Язык системной панели"
           description="Веб-интерфейс этой сборки на русском"
-          ><select v-model="c.language">
-            <option value="ru">Русский</option>
-            <option value="en">English</option>
-          </select></SettingRow
+          ><M4Select v-model="c.language" :options="languageOptions" label="Язык системной панели" /></SettingRow
         ><SettingRow
           label="Интервал обновления"
           description="Частота опроса датчиков агентом"
-          ><select v-model.number="c.refresh_ms">
-            <option
-              v-for="n in [
-                ...new Set([200, 500, 1000, 2000, 5000, c.refresh_ms]),
-              ].sort((a, b) => a - b)"
-              :key="n"
-              :value="n"
-            >
-              {{ n }} мс
-            </option>
-          </select></SettingRow
+          ><M4Select v-model="c.refresh_ms" :options="refreshOptions" label="Интервал обновления" /></SettingRow
         ><SettingRow
           label="Системная панель"
           description="Показывать мониторинг в панели задач"
@@ -94,14 +84,7 @@ const fonts = [
         :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
       >
         <SettingRow label="Шрифт"
-          ><select v-model="c.font_family">
-            <option
-              v-for="f in [...new Set([...fonts, c.font_family])]"
-              :key="f"
-            >
-              {{ f }}
-            </option>
-          </select></SettingRow
+          ><M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" /></SettingRow
         ><SettingRow label="Размер текста"
           ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input

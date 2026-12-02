@@ -165,3 +165,7 @@ A single fixed viewport background replaces the old page-height-dependent ambien
 ### Atmosphere scoped-selector fix
 
 The light-mode vignette now consumes an inherited `--atmos-vignette-opacity` token instead of a mixed `:global()` descendant selector. Vue scoped CSS can discard the trailing selector after `:global(...)`, so the old rule set opacity to zero on the entire `.shell`. Both themes use the same fixed Atmosphere component again. Theme/accent persistence and startup choreography are retained.
+
+### Obsidian Glass 2.0
+
+Quiet optical rims, reduced secondary glow, clearer numeric typography and denser but readable technical labels. Both themes retain their own palette. Native selects are replaced by a generic typed M4Select with a teleported viewport-positioned listbox, keyboard navigation, typeahead, dismissal and selected-state indicators; existing value types, unavailable sensor choices and disabled fieldsets are preserved. No new dependencies or changes to agent API, header, startup timing or fixed background geometry. Mixed scoped global selectors are removed in favor of explicit global ancestor selectors or inherited tokens.

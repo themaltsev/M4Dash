@@ -5,6 +5,11 @@ const d = useDash(),
 const drag = ref(-1);
 const sounds = useUiSounds();
 const options = computed(() => taskbarMetricOptions(c.value, d.status.value, d.snapshot.value));
+function choices(value: string) {
+  const all = options.value.map(m => ({ value: m.id, label: m.label }));
+  return value && !all.some(m => m.value === value)
+    ? [{ value, label: value + " (недоступен)" }, ...all] : all;
+}
 function add() {
   c.value.groups.push({
     id: crypto.randomUUID(),
@@ -103,30 +108,10 @@ function drop(i: number) {
         <div class="group-fields tw:grid tw:grid-cols-[1fr_1fr_90px] tw:gap-[10px] tw:min-w-0">
           <label
             ><small>Верхняя строка</small
-            ><select v-model="g.top">
-              <option
-                v-if="g.top && !options.some((m) => m.id === g.top)"
-                :value="g.top"
-              >
-                {{ g.top }} (недоступен)
-              </option>
-              <option v-for="m in options" :key="m.id" :value="m.id">
-                {{ m.label }}
-              </option>
-            </select></label
+            ><M4Select v-model="g.top" :options="choices(g.top)" label="Верхний показатель" /></label
           ><label
             ><small>Нижняя строка</small
-            ><select v-model="g.bottom">
-              <option
-                v-if="g.bottom && !options.some((m) => m.id === g.bottom)"
-                :value="g.bottom"
-              >
-                {{ g.bottom }} (недоступен)
-              </option>
-              <option v-for="m in options" :key="m.id" :value="m.id">
-                {{ m.label }}
-              </option>
-            </select></label
+            ><M4Select v-model="g.bottom" :options="choices(g.bottom)" label="Нижний показатель" /></label
           ><label
             ><small>Ширина, px</small
             ><input

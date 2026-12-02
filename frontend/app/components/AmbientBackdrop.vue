@@ -33,13 +33,13 @@ const ribbon = base + "art/ribbon.svg";
         </linearGradient>
         <linearGradient id="m4-atmos-west-fill" x1="0" y1="1" x2=".8" y2="0">
           <stop stop-color="currentColor" stop-opacity="0" />
-          <stop offset=".52" stop-color="currentColor" stop-opacity=".12" />
+          <stop offset=".52" stop-color="currentColor" stop-opacity=".17" />
           <stop offset=".78" stop-color="var(--atmos-silver)" stop-opacity=".045" />
           <stop offset="1" stop-color="currentColor" stop-opacity="0" />
         </linearGradient>
         <linearGradient id="m4-atmos-east-fill" x1="1" y1="0" x2="0" y2="1">
           <stop stop-color="currentColor" stop-opacity="0" />
-          <stop offset=".46" stop-color="currentColor" stop-opacity=".095" />
+          <stop offset=".46" stop-color="currentColor" stop-opacity=".13" />
           <stop offset="1" stop-color="currentColor" stop-opacity="0" />
         </linearGradient>
         <radialGradient id="m4-atmos-ring" cx=".36" cy=".2" r=".82">
@@ -52,8 +52,8 @@ const ribbon = base + "art/ribbon.svg";
       <!-- Sculptural silk folds: broad translucent volumes, narrow optical rims. -->
       <g>
         <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656L1530 708C1150 850 1042 655 827 560S560 715 385 772 73 759-150 614Z" fill="url(#m4-atmos-west-fill)" />
-        <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656" stroke="url(#m4-atmos-west-line)" stroke-width="20" opacity=".075" />
-        <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656" stroke="url(#m4-atmos-west-line)" stroke-width="5" opacity=".17" />
+        <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656" stroke="url(#m4-atmos-west-line)" stroke-width="20" opacity=".045" />
+        <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656" stroke="url(#m4-atmos-west-line)" stroke-width="5" opacity=".12" />
         <path d="M-150 560C72 713 182 795 370 714S640 440 839 512 1130 807 1530 656" stroke="url(#m4-atmos-west-line)" stroke-width="1.35" />
         <path d="M-150 581C80 746 198 813 381 738S650 465 836 535 1137 823 1530 675" stroke="url(#m4-atmos-west-line)" stroke-width=".85" opacity=".58" />
         <path d="M-150 614C73 759 210 835 385 772S612 462 827 560 1150 850 1530 708" stroke="url(#m4-atmos-west-line)" stroke-width=".7" opacity=".30" />
