@@ -60,6 +60,12 @@ export function useDash() {
       series[`${n.id}:rx`] = n.rx_bps;
       series[`${n.id}:tx`] = n.tx_bps;
     }
+    const networkTotal = (key: "rx_bps" | "tx_bps") =>
+      s.networks.length > 0 && s.networks.every((network) => finite(network[key]))
+        ? s.networks.reduce((sum, network) => sum + (network[key] ?? 0), 0)
+        : null;
+    series["network:total:rx"] = networkTotal("rx_bps");
+    series["network:total:tx"] = networkTotal("tx_bps");
     const next: Record<string, number[]> = {};
     const nextTimes: Record<string, number[]> = {};
     for (const [k, v] of Object.entries(series)) {

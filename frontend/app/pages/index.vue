@@ -9,6 +9,14 @@ const setEnabled = (id: string, value: boolean) => {
 };
 const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
 const unit = (id: string) => c.value.units[id] ?? "MiB/s";
+const networkTotalUnit = computed(() => unit("network:total"));
+const networkTotal = computed(() => {
+  const total = (key: "rx_bps" | "tx_bps") =>
+    s.value.networks.length > 0 && s.value.networks.every(net => finite(net[key]))
+      ? s.value.networks.reduce((sum, net) => sum + (net[key] ?? 0), 0)
+      : null;
+  return { rx_bps: total("rx_bps"), tx_bps: total("tx_bps") };
+});
 const maxNet = (id: string) =>
   Math.max(
     1,
@@ -212,36 +220,53 @@ const contextPercent = computed(() => {
       title="Сеть"
       icon="network"
       art="network"
-      :subtitle="`${s.networks.length} подключений`"
-      ><div v-for="net in s.networks" :key="net.id" class="network-block">
-        <div class="device-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
-          <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
-            ><input
-              type="checkbox"
-              :checked="enabled(net.id)"
-              :disabled="!d.canEdit.value"
-              @change="
-                setEnabled(net.id, ($event.target as HTMLInputElement).checked)
-              "
-            /><strong>{{ title(net.id, net.name) }}</strong></label
-          ><UnitSelect
-            :model-value="unit(net.id)"
-            :label="`Единицы ${net.name}`"
+      subtitle="Суммарный поток по всем сетевым интерфейсам"
+      ><template v-if="s.networks.length">
+        <div class="network-aggregate-head">
+          <strong>Суммарная скорость</strong>
+          <UnitSelect
+            :model-value="networkTotalUnit"
+            label="Единицы суммарной скорости сети"
             :disabled="!d.canEdit.value"
-            @update:model-value="c.units[net.id] = $event"
+            @update:model-value="c.units['network:total'] = $event"
           />
         </div>
         <div class="network-values precision-network-readouts">
-          <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Приём</small><strong><MetricValue :value="rateValue(net.rx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
-          <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Передача</small><strong><MetricValue :value="rateValue(net.tx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
+          <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Приём · всего</small><strong><MetricValue :value="rateValue(networkTotal.rx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
+          <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Передача · всего</small><strong><MetricValue :value="rateValue(networkTotal.tx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
         </div>
         <Sparkline network
-          :values="d.history.value[`${net.id}:rx`] ?? []"
-          :secondary="d.history.value[`${net.id}:tx`] ?? []" :times="d.historyTimes.value[`${net.id}:rx`] ?? []" :secondary-times="d.historyTimes.value[`${net.id}:tx`] ?? []" :unit="unit(net.id)" primary-label="↓" secondary-label="↑"
-          :max="maxNet(net.id)"
-          label="Скорость сети, общая шкала"
+          :values="d.history.value['network:total:rx'] ?? []"
+          :secondary="d.history.value['network:total:tx'] ?? []"
+          :times="d.historyTimes.value['network:total:rx'] ?? []"
+          :secondary-times="d.historyTimes.value['network:total:tx'] ?? []"
+          :unit="networkTotalUnit"
+          primary-label="↓ Приём"
+          secondary-label="↑ Передача"
+          :max="maxNet('network:total')"
+          label="Суммарная скорость приёма и передачи по всем сетевым интерфейсам"
         />
-      </div>
+        <details class="network-interfaces">
+          <summary>Интерфейсы и настройки панели задач</summary>
+          <div v-for="net in s.networks" :key="net.id" class="device-row network-interface-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
+            <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer">
+              <input
+                type="checkbox"
+                :checked="enabled(net.id)"
+                :disabled="!d.canEdit.value"
+                @change="setEnabled(net.id, ($event.target as HTMLInputElement).checked)"
+              />
+              <strong>{{ title(net.id, net.name) }}</strong>
+            </label>
+            <UnitSelect
+              :model-value="unit(net.id)"
+              :label="`Единицы ${net.name} на панели задач`"
+              :disabled="!d.canEdit.value"
+              @update:model-value="c.units[net.id] = $event"
+            />
+          </div>
+        </details>
+      </template>
       <div v-if="!s.networks.length" class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">
         Нет сетевых данных
       </div></GlassCard
@@ -304,6 +329,12 @@ const contextPercent = computed(() => {
 </template>
 
 <style scoped>
+
+.network-aggregate-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
+.network-aggregate-head strong{font-size:13px;font-weight:620}
+.network-interfaces{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.network-interfaces summary{font-size:12px}
+.network-interface-row:last-child{border-bottom:0}
 
 /* Optical Glass — isolated to the sensor dashboard. */
 .dashboard-grid,.aliases-card,.dashboard-heading{--opt-hot:var(--m4-opt-hot,color-mix(in srgb,var(--accent) 58%,white));--opt-face:var(--m4-opt-face,color-mix(in srgb,var(--surface) 84%,#08080b));--opt-deep:var(--m4-opt-deep,color-mix(in srgb,var(--surface) 46%,#08080b));--opt-silver:var(--m4-opt-silver,#ffffff16);--opt-track-shadow:var(--m4-opt-track-shadow,#0004);--opt-toggle-shadow:var(--m4-opt-toggle-shadow,#0005);--opt-chart-fill:var(--m4-opt-chart-fill,.24);--opt-chart-blur:var(--m4-opt-chart-blur,2px);--opt-chart-glow:var(--m4-opt-chart-glow,calc(var(--glow)*.32));--opt-edge-glow:var(--m4-opt-edge-glow,calc(var(--glow)*.22));--opt-bottom-glow:var(--m4-opt-bottom-glow,calc(var(--glow)*.16))}

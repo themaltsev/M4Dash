@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.58 — PNG hardware artwork and aggregate network history
+
+- Use the full-resolution PNG artwork from `frontend/public/art` instead of SVG fallbacks in hardware cards.
+- Show one receive/transmit history chart summed across all network interfaces on the dashboard.
+
 ## 0.1.57 — sticky navigation and refreshed branding
 
 - Keep the main navigation visible while scrolling long pages.
