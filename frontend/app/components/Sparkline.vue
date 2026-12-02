@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { chartPoints, smoothChartPath, fmt, rate, finite } from "~/utils/model";
-const p=withDefaults(defineProps<{values:number[];secondary?:number[];times?:number[];secondaryTimes?:number[];max?:number;min?:number;label?:string;unit?:string;primaryLabel?:string;secondaryLabel?:string}>(),{max:100,min:0,label:"История показателя",unit:"%",primaryLabel:"",secondaryLabel:""});
+const p=withDefaults(defineProps<{values:number[];secondary?:number[];times?:number[];secondaryTimes?:number[];max?:number;min?:number;label?:string;unit?:string;primaryLabel?:string;secondaryLabel?:string;compact?:boolean}>(),{max:100,min:0,label:"История показателя",unit:"%",primaryLabel:"",secondaryLabel:""});
 const id=useId(), limit=ref(90), cursor=ref<number|null>(null);
+const ranges=computed(()=>[30,60,90].filter(n=>n===90||p.values.length>n));
 const values=computed(()=>p.values.filter(finite).slice(-limit.value));
 const times=computed(()=>p.times?.length===p.values.length?p.times.slice(-limit.value):[]);
 const secondary=computed(()=> (p.secondary??[]).filter(finite).slice(-limit.value));
@@ -18,13 +19,14 @@ const secondValue=computed(()=>{
  if(timestamp.value!==undefined && p.secondaryTimes?.length===p.secondary.length){const i=p.secondaryTimes.indexOf(timestamp.value);return i>=0?p.secondary[i]:undefined;}
  return undefined;
 });
-function display(v:unknown){return ["MiB/s","MB/s","Mbit/s"].includes(p.unit)?rate(v,p.unit):finite(v)?fmt(v,p.unit==="%"?1:2)+" "+p.unit:"—";}
+function display(v:unknown){return ["MiB/s","MB/s","Mbit/s"].includes(p.unit)?rate(v,p.unit):finite(v)?fmt(v,p.unit==="%"?(Number.isInteger(v)?0:1):Number.isInteger(v)?0:1)+" "+p.unit:"—";}
 function move(e:PointerEvent){const r=(e.currentTarget as HTMLElement).getBoundingClientRect();cursor.value=Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width)));}
 function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape"].includes(e.key))return;e.preventDefault();if(e.key==="Escape"){cursor.value=null;return;}const n=Math.max(1,values.value.length-1);cursor.value=e.key==="Home"?0:e.key==="End"?1:Math.max(0,Math.min(1,(Math.max(0,idx.value)+(e.key==="ArrowLeft"?-1:1))/n));}
 </script>
 <template>
- <div class="signature-chart">
-  <div class="chart-toolbar"><span>{{ values.length }} изм.</span><div v-if="values.length>30 || limit===30" class="chart-ranges" aria-label="Диапазон измерений"><button v-for="n in [30,90]" :key="n" type="button" :aria-pressed="limit===n" @click="limit=n;cursor=null">{{ n===90?'Все':n }}</button></div><span>{{ display(max) }}</span></div>
+ <div class="signature-chart" :class="{ 'chart-compact':compact }">
+  <div class="chart-toolbar"><div class="chart-title"><strong>История</strong><span>{{ values.length }} изм.</span></div><div v-if="!compact && ranges.length>1" class="chart-ranges" role="group" aria-label="Диапазон измерений"><button v-for="n in ranges" :key="n" type="button" :aria-pressed="limit===n" :aria-label="n===90?'Все доступные измерения':'Последние '+n+' измерений'" @click="limit=n;cursor=null">{{ n===90&&p.values.length<90?'Все':n }}</button></div></div>
+  <div class="chart-body">
   <div class="sparkline signature-plot" :aria-label="label+'; стрелки для просмотра измерений'" role="group" tabindex="0" @pointermove="move" @pointerleave="cursor=null" @keydown="key" @blur="cursor=null">
    <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
     <defs><linearGradient :id="id" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="var(--accent)" stop-opacity=".22"/><stop offset="100%" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
@@ -36,6 +38,8 @@ function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape
    </svg>
    <span v-if="!primary && !second" class="chart-empty">Недостаточно данных</span>
   </div>
-  <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span v-else>{{ display(min) }}</span><span>Сейчас</span></div>
+  <div class="chart-axis" aria-hidden="true"><span>{{ display(max) }}</span><span v-if="!compact">{{ display((max+min)/2) }}</span><span>{{ display(min) }}</span></div>
+  </div>
+  <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary.length"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span v-else class="chart-hint">Выберите точку</span><span>Сейчас</span></div>
  </div>
 </template>

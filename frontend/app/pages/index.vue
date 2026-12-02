@@ -95,7 +95,7 @@ const aliasGroups = computed(() => [
           {{ gib(s.ram?.used_bytes) }} / {{ gib(s.ram?.total_bytes) }}
         </div>
       </div>
-      <ProgressBar :value="s.ram?.usage_pct" /><Sparkline
+      <ProgressBar :value="s.ram?.usage_pct" /><Sparkline compact
         :values="d.history.value.ram ?? []" :times="d.historyTimes.value.ram ?? []" unit="%"
         label="История RAM"
     /></GlassCard>
@@ -327,7 +327,7 @@ const aliasGroups = computed(() => [
 .dashboard-grid :deep(.card.art-card select.compact){min-width:76px;font-size:12px;background:linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver)}
 .dashboard-grid :deep(.card.art-card .sensor-tile){background:radial-gradient(ellipse at 0 0,rgba(var(--accent-rgb),.09),transparent 75%),linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver),0 3px 9px -6px var(--shadow)}
 .dashboard-grid :deep(.card.art-card .sensor-tile strong){font-size:20px;font-weight:700}
-.dashboard-grid :deep(.card.art-card .sensor-tile span){font-size:12px}
+.dashboard-grid :deep(.card.art-card .board-sensor-copy > span){font-size:12px}
 .dashboard-grid :deep(.card.art-card .device-row){font-size:14px}
 .dashboard-grid :deep(.card.art-card .disk-row){display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}
 .dashboard-grid :deep(.card.art-card .disk-row small){font-size:12px}

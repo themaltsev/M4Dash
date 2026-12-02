@@ -1,9 +1,9 @@
 <script setup lang="ts">
-defineProps<{ title: string; icon?: string; subtitle?: string; art?: "cpu" | "gpu" | "ram" | "board" | "fan" | "disk" | "network" | "llm" }>();
+defineProps<{ title: string; icon?: string; subtitle?: string; inlineArt?: boolean; art?: "cpu" | "gpu" | "ram" | "board" | "fan" | "disk" | "network" | "llm" }>();
 </script>
 <template>
   <section class="glass card tw:min-w-0 tw:relative" :class="{ 'art-card': art }" :data-hardware="art">
-    <HardwareArt v-if="art" :kind="art" />
+    <HardwareArt v-if="art && !inlineArt" :kind="art" />
     <div class="card-head tw:flex tw:items-center tw:gap-[12px] tw:mb-[20px] tw:min-w-0">
       <div v-if="icon" class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none">
         <DashIcon :name="icon" :size="22" />
