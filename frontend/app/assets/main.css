@@ -1217,3 +1217,38 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     align-content:start;
   }
 }
+
+/* Wide desktop: keep the original animated icons and reveal concise labels
+   only when the full single-row header has enough room. */
+.header-tools .header-action-label {
+  display:none;
+}
+@media screen and (min-width:1440px) and (pointer:fine) {
+  .liquid-header .header-tools {gap:6px}
+  .liquid-header .header-tools .header-action {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:7px;
+    width:auto;
+    min-width:40px;
+    height:40px;
+    padding:0 11px;
+    border-radius:20px;
+    white-space:nowrap;
+  }
+  .liquid-header .header-tools .header-action-label {
+    display:inline-block;
+    color:var(--secondary);
+    font-size:12px;
+    font-weight:550;
+    line-height:1;
+  }
+  .liquid-header .header-tools .header-action[aria-pressed="false"] .header-action-label {
+    color:var(--muted);
+  }
+  .liquid-header .header-tools .header-action:not(:disabled):hover .header-action-label,
+  .liquid-header .header-tools .header-action:focus-visible .header-action-label {
+    color:var(--text);
+  }
+}

@@ -216,9 +216,9 @@ onBeforeUnmount(() => {
         >
       </nav>
       <div class="header-tools">
-        <button type="button" class="header-action" data-sound="theme" :disabled="!d.canEdit.value" :aria-label="dark ? 'Светлая тема' : 'Тёмная тема'" :title="dark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme"><HeaderMorphIcon kind="theme" :active="dark" /></button>
-        <button type="button" class="header-action accent-action" data-sound="accent" :disabled="!d.canEdit.value" aria-label="Сменить акцент" title="Сменить акцент" @click="cycleAccent"><HeaderMorphIcon kind="accent" :accent="d.settings.value.accent" /></button>
-        <button type="button" class="header-action" data-sound="none" :aria-pressed="sounds.enabled.value" :aria-label="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" :title="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" @click="sounds.setEnabled(!sounds.enabled.value)"><HeaderMorphIcon kind="sound" :active="sounds.enabled.value" /></button>
+        <button type="button" class="header-action" data-sound="theme" :disabled="!d.canEdit.value" :aria-label="dark ? 'Светлая тема' : 'Тёмная тема'" :title="dark ? 'Светлая тема' : 'Тёмная тема'" @click="toggleTheme"><HeaderMorphIcon kind="theme" :active="dark" /><span class="header-action-label" aria-hidden="true">Тема</span></button>
+        <button type="button" class="header-action accent-action" data-sound="accent" :disabled="!d.canEdit.value" aria-label="Сменить акцент" title="Сменить акцент" @click="cycleAccent"><HeaderMorphIcon kind="accent" :accent="d.settings.value.accent" /><span class="header-action-label" aria-hidden="true">Цвет</span></button>
+        <button type="button" class="header-action" data-sound="none" :aria-pressed="sounds.enabled.value" :aria-label="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" :title="sounds.enabled.value ? 'Выключить звук' : 'Включить звук'" @click="sounds.setEnabled(!sounds.enabled.value)"><HeaderMorphIcon kind="sound" :active="sounds.enabled.value" /><span class="header-action-label" aria-hidden="true">Звук</span></button>
       </div>
       <div class="head-status">
         <span class="state" :class="d.connection.value"
