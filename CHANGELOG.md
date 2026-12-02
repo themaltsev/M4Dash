@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.57 — sticky navigation and refreshed branding
+
+- Keep the main navigation visible while scrolling long pages.
+- Use the current frontend logo across the app, browser icon, installer, window, and tray.
+
 ## 0.1.55 — shrink the taskbar overlay window
 
 - Size the taskbar overlay window to the rendered metrics width and anchor it next to the notification area, so the invisible part no longer covers pinned taskbar icons.

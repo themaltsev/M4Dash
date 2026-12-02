@@ -80,7 +80,7 @@ function metric(id: string) {
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
       :style="stripStyle"
     >
-      <img :src="'/logo.svg'" width="28" height="28" alt="" />
+      <img :src="'/logo.png'" width="28" height="28" alt="" />
       <div v-if="!c.show_taskbar" class="muted">Мониторинг панели выключен</div>
       <template v-else
         ><div
@@ -108,5 +108,5 @@ function metric(id: string) {
 .taskbar-preview .preview-mark{color:var(--preview-mark)}
 .taskbar-preview .taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
 .shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
-.taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain;filter:var(--logo-tint,hue-rotate(0deg))}
+.taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain}
 </style>

@@ -1,27 +1,29 @@
 #!/usr/bin/env python3
-"""Generate the M4Dash icon pack from assets/icons/M4Dash.svg.
-Requires ImageMagick (`convert`) and Pillow (`python -m pip install Pillow`).
+"""Generate M4Dash application icons from the frontend's canonical logo PNG.
+Requires Pillow (`python -m pip install Pillow`).
 """
 from pathlib import Path
 import io
 import struct
-import subprocess
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[1] / "assets" / "icons"
-SOURCE = ROOT / "M4Dash.svg"
+PROJECT = Path(__file__).resolve().parents[1]
+ROOT = PROJECT / "assets" / "icons"
+SOURCE = PROJECT / "frontend" / "public" / "logo.png"
+(ROOT / "windows").mkdir(parents=True, exist_ok=True)
 SIZES = [16, 24, 32, 48, 64, 128, 256, 512, 1024]
+source = Image.open(SOURCE).convert("RGBA")
 images = {}
 for size in SIZES:
     output = ROOT / "linux" / "hicolor" / f"{size}x{size}" / "apps" / "m4dash.png"
     output.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run(["convert", "-background", "none", str(SOURCE), "-resize", f"{size}x{size}", str(output)], check=True)
-    images[size] = Image.open(output).convert("RGBA")
+    images[size] = source.resize((size, size), Image.Resampling.LANCZOS)
+    images[size].save(output, format="PNG")
 
-(ROOT / "linux" / "scalable" / "apps" / "m4dash.svg").write_bytes(SOURCE.read_bytes())
 images[256].save(ROOT / "windows" / "M4Dash.ico", format="ICO", sizes=[(n, n) for n in [16, 24, 32, 48, 64, 128, 256]])
 (ROOT.parent / "M4Dash.ico").write_bytes((ROOT / "windows" / "M4Dash.ico").read_bytes())
 (ROOT / "app-64.rgba").write_bytes(images[64].tobytes())
+images[256].save(PROJECT / "frontend" / "public" / "favicon.ico", format="ICO", sizes=[(n, n) for n in [16, 24, 32, 48, 64, 128, 256]])
 
 # macOS ICNS using PNG-backed icon family chunks.
 entries = [(16, b"icp4"), (32, b"icp5"), (64, b"icp6"), (128, b"ic07"), (256, b"ic08"), (512, b"ic09"), (1024, b"ic10")]

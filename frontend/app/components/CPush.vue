@@ -12,7 +12,7 @@ onBeforeUnmount(() => clearTimeout(timer));
     <Transition name="cpush">
       <section v-if="item" class="cpush-item glass" :data-tone="item.tone" :role="item.tone === 'error' ? 'alert' : 'status'">
         <div class="cpush-head tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:mb-[8px]">
-          <span class="cpush-brand tw:flex tw:items-center tw:gap-[8px] tw:text-[color:var(--accent-bright)] tw:text-[11px] tw:font-[750] tw:tracking-[1px]"><img :src="'/logo.svg'" alt="" width="24" height="24" /> M4DASH</span>
+          <span class="cpush-brand tw:flex tw:items-center tw:gap-[8px] tw:text-[color:var(--accent-bright)] tw:text-[11px] tw:font-[750] tw:tracking-[1px]"><img :src="'/logo.png'" alt="" width="24" height="24" /> M4DASH</span>
           <button type="button" class="cpush-close" aria-label="Закрыть уведомление" @click="close"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         </div>
         <div class="cpush-body tw:flex tw:items-start tw:gap-[10px]">
