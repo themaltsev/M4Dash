@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected, summarizeDisks, summarizeFans } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -34,6 +34,8 @@ const aliasGroups = computed(() => [
   { label:"Накопители", icon:"disk", items:s.value.disks },
   { label:"Сеть", icon:"network", items:s.value.networks },
 ].filter(g=>g.items.length));
+const diskTotals = computed(() => summarizeDisks(s.value.disks));
+const fanTotals = computed(() => summarizeFans(s.value.fans));
 const aliasCount = computed(() => {
   const ids = new Set(aliasGroups.value.flatMap(group => group.items.map(item => item.id)));
   return [...ids].filter(id => (c.value.aliases[id] ?? "").trim().length > 0).length;
@@ -135,7 +137,7 @@ const contextPercent = computed(() => {
       icon="fan"
       art="fan"
       :subtitle="`${s.fans.length} обнаружено`"
-      ><div v-if="s.fans.length" class="device-list fan-list tw:grid tw:gap-[6px]">
+      ><template v-if="s.fans.length"><div class="device-list fan-list tw:grid tw:gap-[6px]">
         <div v-for="f in s.fans" :key="f.id" class="device-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
             ><input
@@ -151,6 +153,11 @@ const contextPercent = computed(() => {
           }}</strong>
         </div>
       </div>
+      <div class="fan-overview" aria-label="Состояние вентиляторов">
+        <span><i class="fan-state running" aria-hidden="true" /><b>{{ fanTotals.running }}</b> работают</span>
+        <span><i class="fan-state" aria-hidden="true" /><b>{{ fanTotals.stopped }}</b> остановлены</span>
+        <span v-if="fanTotals.unknown"><b>{{ fanTotals.unknown }}</b> нет данных</span>
+      </div></template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет доступных вентиляторов</div></GlassCard
     >
     <GlassCard
@@ -159,7 +166,7 @@ const contextPercent = computed(() => {
       icon="disk"
       art="disk"
       :subtitle="`${s.disks.length} устройств`"
-      ><div v-if="s.disks.length" class="device-list tw:grid tw:gap-[6px]">
+      ><template v-if="s.disks.length"><div class="device-list tw:grid tw:gap-[6px]">
         <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <div>
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
@@ -188,6 +195,11 @@ const contextPercent = computed(() => {
           />
         </div>
       </div>
+      <div class="disk-overview" aria-label="Суммарная статистика накопителей" title="Сумма по всем обнаруженным дискам. Прочерк означает, что не все измерения доступны.">
+        <div><small>Общий объём</small><strong><MetricValue :value="diskTotals.capacity === null ? null : diskTotals.capacity / 1073741824" unit="ГиБ" :digits="1" /></strong></div>
+        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read)" unit="MiB/s" :digits="2" /></strong></div>
+        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write)" unit="MiB/s" :digits="2" /></strong></div>
+      </div></template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
     <GlassCard

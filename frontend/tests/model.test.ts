@@ -1,4 +1,5 @@
 import {test} from 'node:test'
+import { summarizeDisks, summarizeFans, sumMeasured } from '../app/utils/model.ts'
 import assert from 'node:assert/strict'
 import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex} from '../app/utils/model.ts'
 test('Unknown is not zero',()=>{assert.equal(fmt(null),'—');assert.equal(gib(undefined),'—');assert.equal(rate(null),'—');assert.equal(fmt(0),'0')})
@@ -29,3 +30,18 @@ test('Board sensor selection is independent, opt-in and respects master toggle',
 })
 
 test('Rate conversion preserves missing values and the existing units',()=>{assert.equal(rateValue(null),null);assert.equal(rateValue(NaN),null);assert.equal(rateValue(0),0);assert.equal(rateValue(1048576,'MiB/s'),1);assert.equal(rateValue(1000000,'MB/s'),1);assert.equal(rateValue(125000,'Mbit/s'),1);assert.equal(rate(125000,'Mbit/s'),'1,00 Mbit/s')});
+
+test('Disk totals preserve missing measurements, zeros and raw byte units',()=>{
+  const disks=[{id:'a',name:'A',total_bytes:100,read_bps:10,write_bps:0},{id:'b',name:'B',total_bytes:200,read_bps:20,write_bps:5}];
+  assert.deepEqual(summarizeDisks(disks),{capacity:300,read:30,write:5});
+  assert.deepEqual(summarizeDisks([{...disks[0]!,read_bps:null},disks[1]!]),{capacity:300,read:null,write:5});
+  assert.deepEqual(summarizeDisks([]),{capacity:null,read:null,write:null});
+  assert.equal(sumMeasured([0,0]),0);
+  assert.equal(sumMeasured([1,NaN]),null);
+  assert.equal(sumMeasured([1,-1]),null);
+});
+test('Fan states distinguish stopped and unavailable telemetry',()=>{
+  const fan=(value:number|null)=>({id:'fan',name:'Fan',value,unit:'об/мин'});
+  assert.deepEqual(summarizeFans([fan(1800),fan(1200),fan(0),fan(null),fan(-1)]),{running:2,stopped:1,unknown:2});
+  assert.deepEqual(summarizeFans([]),{running:0,stopped:0,unknown:0});
+});

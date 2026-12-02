@@ -190,6 +190,29 @@ export const quantity = (v: unknown, unit: string, digits = 0) =>
   finite(v) ? `${fmt(v, digits)} ${unit}` : "—";
 export const gib = (v: unknown) =>
   finite(v) ? quantity(v / 1073741824, "ГиБ", 1) : "—";
+/** Totals remain unknown when even one contributing measurement is unavailable. */
+export function sumMeasured(values: readonly (number | null | undefined)[]): number | null {
+  if (!values.length || !values.every(v => finite(v) && v >= 0)) return null;
+  const total = values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
+  return finite(total) ? total : null;
+}
+export function summarizeDisks(disks: readonly Disk[]) {
+  return {
+    capacity: sumMeasured(disks.map(d => d.total_bytes)),
+    read: sumMeasured(disks.map(d => d.read_bps)),
+    write: sumMeasured(disks.map(d => d.write_bps)),
+  };
+}
+export function summarizeFans(fans: readonly Metric[]) {
+  let running = 0, stopped = 0, unknown = 0;
+  for (const fan of fans) {
+    if (!finite(fan.value) || fan.value < 0) unknown++;
+    else if (fan.value === 0) stopped++;
+    else running++;
+  }
+  return { running, stopped, unknown };
+}
+
 export function rateValue(v: unknown, unit = "MiB/s"): number | null {
   if (!finite(v)) return null;
   return unit === "Mbit/s" ? (v * 8) / 1e6 : unit === "MB/s" ? v / 1e6 : v / 1048576;

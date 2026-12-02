@@ -177,3 +177,7 @@ The hero telemetry row and graph plot are compacted without changing the grid or
 ### Master Precision
 
 Disk read/write speeds and network current rates use shared rate conversion with separated numeric/unit typography. Network charts keep the common-scale plot and range interaction, move RX/TX statistics into a dedicated accessible table, and use a neutral dashed TX line. Local LLM retains its horizontal summary and chip art, adds a bounded context percentage and a real context meter, and preserves token counts; unavailable context remains unknown. Alias summary shows the number of configured names for known sensors. The demo notice is more compact. Header and backdrop are untouched.
+
+### Final Polish
+
+CPU/GPU bitmap elements preserve their intrinsic aspect ratio in the existing art stage, with masks following the actual bitmap bounds instead of a letterboxed object-fit container. Disk rows no longer stretch to fill the network card height; the spare area contains total reported capacity and aggregate read/write speeds (MiB/s). A total is unknown if any required measurement is missing. Fan summary distinguishes measured running, stopped and unavailable sensors without fabricating RPM limits. Chart statistics, axis labels and LLM token count receive localized typography improvements. The header, background, grid, footer, audio and animation plugins remain unchanged.
