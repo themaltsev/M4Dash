@@ -1252,3 +1252,20 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     color:var(--text);
   }
 }
+
+/* Match the wide header controls breakpoint: equal navigation segments. */
+@media screen and (min-width:1440px) and (pointer:fine) {
+  .liquid-header > nav {
+    display:grid;
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    width:max-content;
+    flex:0 0 auto;
+    align-items:stretch;
+  }
+  .liquid-header > nav > a {
+    min-width:136px;
+    padding-inline:10px;
+    justify-content:center;
+  }
+  .liquid-header > nav > a > svg {flex-shrink:0}
+}
