@@ -74,7 +74,11 @@ const themeVars = computed(() => {
 });
 // Synchronize the browser canvas, including the pre-Vue loading screen.
 watch(dark, (isDark) => {
-  if (import.meta.client) document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
+  if (import.meta.client) {
+    document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
+    const nativeWindow = window as Window & { ipc?: { postMessage(message: string): void } };
+    nativeWindow.ipc?.postMessage(isDark ? "theme:dark" : "theme:light");
+  }
 }, { immediate: true, flush: "sync" });
 watch(() => themeVars.value["--accent"], (accent) => {
   if (import.meta.client) document.documentElement.style.setProperty("--m4-scroll-accent", accent);

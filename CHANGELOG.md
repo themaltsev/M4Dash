@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.61 — synchronize native title bar with app theme
+
+- Send the active light/dark theme from the WebView to the Windows shell and apply it to the native title bar.
+- Use the actual window handle and report DWM failures instead of silently leaving the title bar in its previous theme.
+
 ## 0.1.60 — live CPU clock reporting
 
 - Read and average live per-core CPU clock sensors from LibreHardwareMonitor instead of showing the fixed system-reported processor frequency.

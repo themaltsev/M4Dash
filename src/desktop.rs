@@ -5,6 +5,7 @@ use tray_icon::{
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
     Icon, TrayIcon, TrayIconAttributes, TrayIconEvent,
 };
+use winit::raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use winit::{
     application::ApplicationHandler,
     dpi::LogicalSize,
@@ -20,6 +21,7 @@ const QUIT_ID: &str = "m4dash.quit";
 enum UserEvent {
     Tray(TrayIconEvent),
     Menu(MenuEvent),
+    Theme(bool),
 }
 
 struct DesktopApp {
@@ -51,9 +53,19 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
             }
         };
         let url = format!("http://{}/", self.address);
+        let theme_proxy = event_loop.create_proxy();
         let webview = match WebViewBuilder::new()
             .with_url(&url)
             .with_navigation_handler(|url| url.starts_with("http://127.0.0.1:17856/"))
+            .with_ipc_handler(move |request| match request.body().as_str() {
+                "theme:dark" => {
+                    let _ = theme_proxy.send_event(UserEvent::Theme(true));
+                }
+                "theme:light" => {
+                    let _ = theme_proxy.send_event(UserEvent::Theme(false));
+                }
+                _ => {}
+            })
             .build(&window)
         {
             Ok(webview) => webview,
@@ -69,6 +81,13 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
+            UserEvent::Theme(dark) => {
+                if let Some(window) = &self.window {
+                    if let Err(error) = set_windows_titlebar_theme(window, dark) {
+                        tracing::warn!("Cannot update native title bar theme: {error:#}");
+                    }
+                }
+            }
             UserEvent::Menu(event) if event.id() == &self.show_id => self.show_window(),
             UserEvent::Menu(event) if event.id() == &self.quit_id => event_loop.exit(),
             UserEvent::Tray(TrayIconEvent::DoubleClick { .. }) => self.show_window(),
@@ -98,6 +117,56 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
             std::time::Instant::now() + std::time::Duration::from_millis(200),
         ));
     }
+}
+
+fn set_windows_titlebar_theme(window: &Window, dark: bool) -> Result<()> {
+    use windows::Win32::{
+        Foundation::{COLORREF, HWND},
+        Graphics::Dwm::{
+            DwmSetWindowAttribute, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+        },
+    };
+
+    let handle = window.window_handle().context("get native window handle")?;
+    let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+        anyhow::bail!("M4Dash window does not have a Win32 handle");
+    };
+    let hwnd = HWND(handle.hwnd.get() as *mut std::ffi::c_void);
+    let (caption_rgb, text_rgb) = if dark {
+        ([16, 16, 20], [244, 244, 245])
+    } else {
+        ([255, 255, 255], [24, 24, 28])
+    };
+    let to_colorref =
+        |rgb: [u8; 3]| COLORREF(rgb[0] as u32 | ((rgb[1] as u32) << 8) | ((rgb[2] as u32) << 16));
+    let dark_mode = i32::from(dark);
+    let caption = to_colorref(caption_rgb);
+    let text = to_colorref(text_rgb);
+    unsafe {
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_USE_IMMERSIVE_DARK_MODE,
+            (&dark_mode as *const i32).cast(),
+            std::mem::size_of::<i32>() as u32,
+        )
+        .context("set native title bar theme")?;
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_CAPTION_COLOR,
+            (&caption as *const COLORREF).cast(),
+            std::mem::size_of::<COLORREF>() as u32,
+        )
+        .context("set native title bar color")?;
+        DwmSetWindowAttribute(
+            hwnd,
+            DWMWA_TEXT_COLOR,
+            (&text as *const COLORREF).cast(),
+            std::mem::size_of::<COLORREF>() as u32,
+        )
+        .context("set native title bar text color")?;
+    }
+    Ok(())
 }
 
 impl DesktopApp {

@@ -1,6 +1,6 @@
 [package]
 name = "M4Dash"
-version = "0.1.60"
+version = "0.1.61"
 edition = "2021"
 description = "Compact Windows hardware and local LLM monitor"
 
