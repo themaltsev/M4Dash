@@ -1331,3 +1331,6 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
 @media(prefers-reduced-transparency:reduce),print {
   .shell main.content > .card,.shell main.content > .bento:not(.dashboard-grid) > .card {background:var(--surface)!important;box-shadow:none}
 }
+
+/* Keep the primary tabs reachable while a long settings page is scrolled. */
+.shell > .header.liquid-header {position:sticky;top:12px;z-index:20}
