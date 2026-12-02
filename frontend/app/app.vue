@@ -1,22 +1,14 @@
 <script setup lang="ts">
 import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
-import { readBrowserAppearance, writeBrowserAppearance } from "~/utils/appearanceStorage";
 import { clamp, onAccent, validHex, presets, accentLogoFilter } from "~/utils/model";
 const d = useDash(),
   route = useRoute();
 // The public /m4dash/ deployment is a synthetic preview, not a Rust client.
 const baseURL = useRuntimeConfig().app.baseURL;
 const hostedDemo = baseURL === "/m4dash/";
-const initialDemo = hostedDemo || route.query.demo === "1";
-// Restore before the first Vue render. The agent still owns live settings.
-const cachedAppearance = import.meta.client ? readBrowserAppearance(initialDemo) : null;
-if (cachedAppearance && !d.ready.value) {
-  Object.assign(d.settings.value, cachedAppearance);
-  Object.assign(d.saved.value, cachedAppearance);
-}
 const sounds = useUiSounds();
 let removeSounds: (() => void) | undefined;
-const prefersDark = ref(import.meta.client ? matchMedia("(prefers-color-scheme: dark)").matches : true);
+const prefersDark = ref(true);
 let media: MediaQueryList | undefined,
   stream: EventSource | undefined,
   timer: ReturnType<typeof setInterval> | undefined,
@@ -49,12 +41,6 @@ const themeVars = computed(() => {
     "--glow": glow,
   };
 });
-// A theme change must never inherit an in-flight reveal's hidden state.
-watch(dark, (isDark) => {
-  if (!import.meta.client) return;
-  window.dispatchEvent(new Event("m4dash:theme-change"));
-  document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
-}, { flush: "sync", immediate: true });
 function toggleTheme() {
   d.settings.value.theme = dark.value ? "light" : "dark";
 }
@@ -119,9 +105,8 @@ onMounted(() => {
   d.demo.value = hostedDemo || route.query.demo === "1";
   if (d.demo.value) {
     d.status.value = demoStatus;
-    const appearance = readBrowserAppearance(true);
-    d.settings.value = { ...demoSettings(), ...(appearance ?? {}) };
-    d.saved.value = { ...demoSettings(), ...(appearance ?? {}) };
+    d.settings.value = demoSettings();
+    d.saved.value = demoSettings();
     d.ready.value = true;
     d.connection.value = "demo";
     let t = 0;
@@ -141,18 +126,6 @@ onMounted(() => {
     }, 5000);
   }
 });
-// Demo remembers theme/accent immediately, even without pressing Save.
- // Cancel restores the previous saved values and the same watcher remembers them.
- // Live mode only mirrors the agent's committed appearance, not unsaved edits.
-watch(
-  () => [d.ready.value, d.demo.value, d.settings.value.accent, d.settings.value.theme, d.saved.value.accent, d.saved.value.theme] as const,
-  () => {
-    if (!d.ready.value) return;
-    const source = d.demo.value ? d.settings.value : d.saved.value;
-    writeBrowserAppearance(d.demo.value, { accent: source.accent, theme: source.theme });
-  },
-  { flush: "post" },
-);
 onBeforeUnmount(() => {
   removeSounds?.();
   stopped = true;
@@ -169,7 +142,7 @@ onBeforeUnmount(() => {
     :data-theme="dark ? 'dark' : 'light'"
     :style="themeVars"
   >
-    <AmbientBackdrop v-if="dark" />
+    <AmbientBackdrop />
     <header class="header glass liquid-header">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />

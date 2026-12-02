@@ -20,8 +20,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     watchdog = undefined
     const previous = scope
     scope = undefined
-    try { previous?.revert() }
-    catch (error) { console.warn('[M4Dash] Route motion cleanup:', error) }
+    previous?.revert()
   }
 
   function interrupt() {
@@ -36,7 +35,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     // The boot timeline already owns the initial document reveal.
     if (reduced.matches || document.hidden || document.getElementById('m4-startup')) return
     const main = document.querySelector<HTMLElement>('.shell > main.content')
-    if (!main || main.closest('.shell')?.getAttribute('data-theme') === 'light') return
+    if (!main) return
     const heading = main.querySelector<HTMLElement>('.page-heading')
     const cards = [...main.querySelectorAll<HTMLElement>('.card')]
       .filter(el => !el.parentElement?.closest('.card') && el.getClientRects().length > 0)
@@ -134,7 +133,6 @@ export default defineNuxtPlugin((nuxtApp) => {
   reduced.addEventListener('change', onMotionChange)
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', interrupt)
-  window.addEventListener('m4dash:theme-change', interrupt)
   window.addEventListener('pointerdown', onInteraction, true)
   window.addEventListener('keydown', onInteraction, true)
   if (import.meta.hot) import.meta.hot.dispose(() => {
@@ -144,7 +142,6 @@ export default defineNuxtPlugin((nuxtApp) => {
     reduced.removeEventListener('change', onMotionChange)
     document.removeEventListener('visibilitychange', onVisibility)
     window.removeEventListener('pagehide', interrupt)
-    window.removeEventListener('m4dash:theme-change', interrupt)
     window.removeEventListener('pointerdown', onInteraction, true)
     window.removeEventListener('keydown', onInteraction, true)
   })

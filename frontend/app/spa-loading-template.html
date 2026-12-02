@@ -5,16 +5,16 @@
     <svg class="m4-startup-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 228" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="m4s-metal" x1="0" y1="0" x2="1" y2="1">
-          <stop stop-color="var(--m4s-hot)"/><stop offset=".28" stop-color="var(--m4s-bright)"/><stop offset=".6" stop-color="var(--m4s-accent)"/><stop offset="1" stop-color="var(--m4s-deep)"/>
+          <stop stop-color="#fff1d4"/><stop offset=".28" stop-color="#ffb75c"/><stop offset=".6" stop-color="#ff8500"/><stop offset="1" stop-color="#a64b0c"/>
         </linearGradient>
-        <linearGradient id="m4s-silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--m4s-text)"/><stop offset="1" stop-color="var(--m4s-muted)"/></linearGradient>
-        <linearGradient id="m4s-shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="var(--m4s-hot)"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-        <linearGradient id="m4s-pulse"><stop stop-color="var(--m4s-accent)" stop-opacity="0"/><stop offset=".24" stop-color="var(--m4s-accent)" stop-opacity=".6"/><stop offset=".50" stop-color="var(--m4s-hot)"/><stop offset=".78" stop-color="var(--m4s-accent)" stop-opacity=".7"/><stop offset="1" stop-color="var(--m4s-accent)" stop-opacity="0"/></linearGradient>
+        <linearGradient id="m4s-silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a8a8b4"/></linearGradient>
+        <linearGradient id="m4s-shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6de"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="m4s-pulse"><stop stop-color="#ff8a00" stop-opacity="0"/><stop offset=".24" stop-color="#ff8a00" stop-opacity=".6"/><stop offset=".50" stop-color="#fff0c7"/><stop offset=".78" stop-color="#ff8a00" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></linearGradient>
         <clipPath id="m4s-word-clip">
           <text x="280" y="137" text-anchor="middle" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="93" font-weight="800" letter-spacing="-5">M4Dash</text>
         </clipPath>
       </defs>
-      <g class="m4-startup-orbits" stroke="var(--m4s-accent)">
+      <g class="m4-startup-orbits" stroke="#ff9d39">
         <path d="M42 58H128 M432 58H518 M56 186H160 M400 186H504" stroke-opacity=".22"/>
         <path d="M42 58v16m476-16v16M56 186v-16m448 16v-16" stroke-opacity=".32"/>
         <circle cx="280" cy="105" r="104" stroke-opacity=".055"/>
@@ -27,9 +27,9 @@
       <g clip-path="url(#m4s-word-clip)">
         <rect class="m4-startup-shine" x="-145" y="34" width="145" height="125" fill="url(#m4s-shine)" transform="skewX(-17)" opacity=".8"/>
       </g>
-      <path class="m4-startup-pulse-base" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="var(--m4s-accent)" stroke-opacity=".12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="m4-startup-pulse-base" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="#ff9a36" stroke-opacity=".12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
       <path class="m4-startup-pulse" pathLength="1" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="url(#m4s-pulse)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="m4-startup-trail" pathLength="1" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="var(--m4s-hot)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="m4-startup-trail" pathLength="1" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="#fff2d8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <div class="m4-startup-caption" aria-hidden="true">SYSTEM MONITOR <span></span> OBSIDIAN GLASS</div>
     <div class="m4-startup-track" aria-hidden="true"><span></span></div>
@@ -37,21 +37,21 @@
   </div>
 </div>
 <style>
-#m4-startup{--m4s-accent:var(--m4-startup-accent,#FF8A00);--m4s-hot:color-mix(in srgb,var(--m4s-accent) 25%,white);--m4s-bright:color-mix(in srgb,var(--m4s-accent) 70%,white);--m4s-deep:color-mix(in srgb,var(--m4s-accent) 65%,#141418);--m4s-bg:#0c0c10;--m4s-text:#f5f5f7;--m4s-muted:#a9a9b5;position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:24px;background:var(--m4s-bg);color:var(--m4s-text);font-family:Inter,'Segoe UI',system-ui,sans-serif;isolation:isolate}
-.m4-startup-field{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 460px 270px at 50% 43%,color-mix(in srgb,var(--m4s-accent) 7%,transparent),transparent 75%),radial-gradient(ellipse 450px 200px at 0 0,color-mix(in srgb,var(--m4s-accent) 10%,transparent),transparent),radial-gradient(ellipse 500px 240px at 100% 100%,color-mix(in srgb,var(--m4s-accent) 4%,transparent),transparent)}
+#m4-startup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:24px;background:#0c0c10;color:#f5f5f7;font-family:Inter,'Segoe UI',system-ui,sans-serif;isolation:isolate}
+.m4-startup-field{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 460px 270px at 50% 43%,#ff8a0011,transparent 75%),radial-gradient(ellipse 450px 200px at 0 0,#ff8a0018,transparent),radial-gradient(ellipse 500px 240px at 100% 100%,#ff8a000b,transparent)}
 .m4-startup-stage{position:relative;width:min(560px,100%);text-align:center}
 .m4-startup-logo{display:block;width:100%;height:auto;overflow:visible}
 .m4-startup-orbits{animation:m4s-appear .8s ease-out both}
-.m4-startup-draw{stroke-dasharray:620;stroke-dashoffset:620;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--m4s-accent) 40%,transparent));animation:m4s-draw 1.15s cubic-bezier(.2,.65,.25,1) both,m4s-outline-out .5s .85s ease-out forwards}
-.m4-startup-solid{opacity:0;filter:drop-shadow(0 4px 14px color-mix(in srgb,var(--m4s-accent) 14%,transparent));animation:m4s-appear .65s .56s ease-out both}
+.m4-startup-draw{stroke-dasharray:620;stroke-dashoffset:620;filter:drop-shadow(0 0 8px #ff900066);animation:m4s-draw 1.15s cubic-bezier(.2,.65,.25,1) both,m4s-outline-out .5s .85s ease-out forwards}
+.m4-startup-solid{opacity:0;filter:drop-shadow(0 4px 14px #ff850023);animation:m4s-appear .65s .56s ease-out both}
 .m4-startup-shine{animation:m4s-sweep .92s .8s cubic-bezier(.22,.6,.3,1) both}
-.m4-startup-pulse{stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px var(--m4s-accent));animation:m4s-pulse .85s .24s cubic-bezier(.2,.6,.3,1) both}
-.m4-startup-trail{stroke-dasharray:.055 2;stroke-dashoffset:.055;opacity:0;filter:drop-shadow(0 0 5px var(--m4s-bright));animation:m4s-trail .85s .24s linear both}
-.m4-startup-caption{display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(8px,2vw,11px);font-weight:650;letter-spacing:clamp(1.2px,.4vw,3px);color:var(--m4s-muted);animation:m4s-appear .6s .48s both}
-.m4-startup-caption span{width:4px;height:4px;border-radius:50%;background:var(--m4s-accent);box-shadow:0 0 12px var(--m4s-accent)}
+.m4-startup-pulse{stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px #ff8a00);animation:m4s-pulse .85s .24s cubic-bezier(.2,.6,.3,1) both}
+.m4-startup-trail{stroke-dasharray:.055 2;stroke-dashoffset:.055;opacity:0;filter:drop-shadow(0 0 5px #ffad57);animation:m4s-trail .85s .24s linear both}
+.m4-startup-caption{display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(8px,2vw,11px);font-weight:650;letter-spacing:clamp(1.2px,.4vw,3px);color:#a9a9b5;animation:m4s-appear .6s .48s both}
+.m4-startup-caption span{width:4px;height:4px;border-radius:50%;background:#ff9a36;box-shadow:0 0 12px #ff8a00}
 .m4-startup-track{height:2px;width:min(184px,56%);margin:26px auto 12px;border-radius:99px;overflow:hidden;background:#ffffff12}
-.m4-startup-track span{display:block;width:44%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,var(--m4s-accent),var(--m4s-hot),transparent);animation:m4s-progress 1.45s .18s ease-in-out infinite}
-.m4-startup-status{font-size:12px;letter-spacing:.25px;color:var(--m4s-muted);animation:m4s-appear .6s .5s both}
+.m4-startup-track span{display:block;width:44%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#ff9a36,#ffe6bd,transparent);animation:m4s-progress 1.45s .18s ease-in-out infinite}
+.m4-startup-status{font-size:12px;letter-spacing:.25px;color:#a2a2ae;animation:m4s-appear .6s .5s both}
 @keyframes m4s-draw{to{stroke-dashoffset:0}}
 @keyframes m4s-outline-out{to{opacity:0}}
 @keyframes m4s-appear{from{opacity:0}to{opacity:1}}
@@ -70,6 +70,4 @@
 #m4-startup[data-handoff] .m4-startup-trail{animation:none;opacity:0}
 #m4-startup[data-handoff] .m4-startup-pulse{animation:none;stroke-dashoffset:0}
 #m4-startup[data-handoff] .m4-startup-track span{animation:none;transform:none;width:100%}
-html[data-m4-startup-theme="light"] #m4-startup{--m4s-bg:#eef0f4;--m4s-text:#242630;--m4s-muted:#626571;--m4s-deep:color-mix(in srgb,var(--m4s-accent) 65%,#304050)}
-html[data-m4-startup-theme="light"] .m4-startup-track{background:#191a2220}
 </style>
