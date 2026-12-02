@@ -149,3 +149,7 @@ Tailwind and its Vite plugin are required build dependencies. After pulling a de
 ### GSAP startup orchestration
 
 The original inline SVG splash is handed off outside Nuxt's temporary loader wrapper and retained until the first route has rendered. GSAP animates the splash exit, header entrance (without any header markup or design changes), page heading, staggered cards, artwork, internal metrics, and real SVG charts. The first-frame setup is hidden behind the opaque splash. Animations use the existing layout and accent palette, with a shorter mobile stagger. No simulated counters, API waits, scroll hijacking, or recurring animation on ordinary navigation. Reduced-motion, background tabs, route interruption, HMR, input, and a bounded watchdog all restore the normal UI and remove the splash. Run npm install after pulling the new GSAP dependency.
+
+### Route motion
+
+After the first full-document intro, successful path changes animate the resolved page heading and top-level cards with a compact GSAP cascade. Artwork, content and real chart masks follow each card. Query-only changes do not replay the entrance. No header, splash, layout geometry or reactive metric values are changed. Reduced motion, hidden tabs, quick navigation, interaction, errors and HMR revert transient animation styles. No new dependencies.
