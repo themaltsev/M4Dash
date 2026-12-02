@@ -161,3 +161,7 @@ Light dashboard tokens are inherited from `main.content` under the light theme i
 ### M4 Atmosphere
 
 A single fixed viewport background replaces the old page-height-dependent ambient ribbon. `AmbientBackdrop.vue` keeps the original `public/art/ribbon.svg`, adds two custom silk-wave families, fine orbital curves and four feathered radial light volumes. All follow the active accent and glow slider, with softer light-theme and mobile values. The background does not animate with scroll or tab changes, has no pointer interactions, timers, WebGL or new packages, and is hidden for reduced transparency, forced colors and print. The existing `.ambient-ribbon` GSAP startup target is preserved; header markup, card geometry and hardware artwork are unchanged.
+
+### Persistent appearance
+
+Demo accent (including custom HEX) and theme are remembered immediately in localStorage; Cancel still restores the current saved baseline, and on reload the remembered appearance becomes the new baseline. Other demo settings remain in memory. Live mode restores the last committed appearance while connecting and mirrors the agent's saved values; API persistence remains authoritative. Nuxt injects an early head script to colour the SVG splash before Vue loads, with a client-plugin fallback. No telemetry, API endpoints, or credentials are stored by this feature.

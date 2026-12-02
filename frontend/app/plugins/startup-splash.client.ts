@@ -1,8 +1,16 @@
 import { gsap } from 'gsap'
+import { readBrowserAppearance } from '~/utils/appearanceStorage'
 
 // One timeline per full document load. Nuxt owns its SPA wrapper; we temporarily
 // move only our inner splash and its CSS outside that wrapper for the handoff.
 export default defineNuxtPlugin((nuxtApp) => {
+  // Fallback for dev or deployments that defer execution of the head script.
+  const demo = useRuntimeConfig().app.baseURL === '/m4dash/' || new URLSearchParams(location.search).get('demo') === '1'
+  const cached = readBrowserAppearance(demo)
+  if (cached) {
+    document.documentElement.style.setProperty('--m4-startup-accent', cached.accent)
+    document.documentElement.dataset.m4StartupTheme = cached.theme === 'light' || (cached.theme === 'system' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark'
+  }
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
   let overlay: HTMLElement | null = null
   let splashStyle: HTMLStyleElement | null = null
