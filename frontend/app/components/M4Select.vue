@@ -28,7 +28,16 @@ function position() {
   placement.value = {...vars, width:width+"px",left:Math.max(vx+8,Math.min(r.left,vx+vw-width-8))+"px",
     maxHeight:height+"px", ...(up ? {bottom:innerHeight-r.top+6+"px",top:"auto"} : {top:r.bottom+6+"px",bottom:"auto"})};
 }
-function scrollActive() { nextTick(() => menu.value?.querySelector('[data-active="true"]')?.scrollIntoView({block:"nearest"})); }
+function scrollActive() {
+  nextTick(() => {
+    const list = menu.value;
+    const option = list?.querySelector<HTMLElement>('[data-active="true"]');
+    if (!list || !option) return;
+    const outer = list.getBoundingClientRect(), inner = option.getBoundingClientRect();
+    if (inner.top < outer.top) list.scrollTop += inner.top - outer.top - 4;
+    else if (inner.bottom > outer.bottom) list.scrollTop += inner.bottom - outer.bottom + 4;
+  });
+}
 function show() {
   if (props.disabled || trigger.value?.matches(":disabled") || !props.options.length) return;
   active.value = Math.max(0,props.options.findIndex(o=>o.value===props.modelValue));
@@ -65,24 +74,26 @@ function outside(e: Event) {
   if(node instanceof Node && !trigger.value?.contains(node) && !menu.value?.contains(node)) close();
 }
 function scroll(e: Event) { if(e.target instanceof Node && menu.value?.contains(e.target)) return; close(); }
-onMounted(()=>{
+function attachListeners() {
   document.addEventListener("pointerdown",outside,true);
   document.addEventListener("scroll",scroll,true);
   window.addEventListener("resize",close);
   window.visualViewport?.addEventListener("resize",close);
-});
-onBeforeUnmount(()=>{
+}
+function detachListeners() {
   document.removeEventListener("pointerdown",outside,true);
   document.removeEventListener("scroll",scroll,true);
   window.removeEventListener("resize",close);
   window.visualViewport?.removeEventListener("resize",close);
-});
+}
+watch(open, value => { if(value) attachListeners(); else detachListeners(); }, {flush:"sync"});
+onBeforeUnmount(detachListeners);
 watch(()=>props.disabled,v=>{if(v)close();});
 watch(()=>props.options.length, n=>{if(!n)close();else active.value=Math.min(active.value,n-1);});
 </script>
 <template>
   <button ref="trigger" type="button" class="m4-select" :class="{ 'm4-select--compact':compact, 'm4-select--open':open }"
-    role="combobox" aria-haspopup="listbox" :aria-label="label" :aria-expanded="open"
+    role="combobox" aria-haspopup="listbox" :aria-label="label + ': ' + text" :aria-expanded="open"
     :aria-controls="open?id:undefined" :aria-activedescendant="open&&active>=0?id+'-'+active:undefined"
     :disabled="disabled" @click="open?close():show()" @keydown="key" @blur="close">
     <span>{{ text }}</span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>

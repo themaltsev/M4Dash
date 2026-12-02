@@ -34,6 +34,8 @@ const aliasGroups = computed(() => [
   { label:"Накопители", icon:"disk", items:s.value.disks },
   { label:"Сеть", icon:"network", items:s.value.networks },
 ].filter(g=>g.items.length));
+const activityState = (value: unknown) => !finite(value) || value < 0 ? "unknown" : value > 0 ? "active" : "idle";
+const activityLabel = (value: unknown) => ({ active:"активно", idle:"нет операций", unknown:"нет данных" }[activityState(value)]);
 const diskTotals = computed(() => summarizeDisks(s.value.disks));
 const fanTotals = computed(() => summarizeFans(s.value.fans));
 const aliasCount = computed(() => {
@@ -181,6 +183,10 @@ const contextPercent = computed(() => {
                 "
               /><strong>{{ title(disk.id, disk.name) }}</strong></label
             ><small>{{ disk.detail }} · {{ gib(disk.total_bytes) }}</small>
+          </div>
+          <div class="disk-activity" role="group" :aria-label="'Активность '+title(disk.id,disk.name)">
+            <span :data-activity="activityState(disk.read_bps)" :aria-label="'Чтение: '+activityLabel(disk.read_bps)" :title="'Чтение: '+activityLabel(disk.read_bps)"><i aria-hidden="true" />Чтение</span>
+            <span :data-activity="activityState(disk.write_bps)" :aria-label="'Запись: '+activityLabel(disk.write_bps)" :title="'Запись: '+activityLabel(disk.write_bps)"><i aria-hidden="true" />Запись</span>
           </div>
           <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
             <span class="disk-rate disk-read" aria-label="Чтение"><span class="rate-direction" aria-hidden="true">↓</span><MetricValue :value="rateValue(disk.read_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>

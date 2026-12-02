@@ -1269,3 +1269,65 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
   }
   .liquid-header > nav > a > svg {flex-shrink:0}
 }
+
+/* Obsidian Glass 1.0 — responsive finishing touches and accessibility. */
+html {
+  --m4-scroll-track:#111218;
+  --m4-scroll-base:#46434a;
+  scrollbar-color:color-mix(in srgb,var(--m4-scroll-accent,#ff8a00) 29%,var(--m4-scroll-base)) var(--m4-scroll-track);
+}
+html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:#9ba4b1}
+.shell,.m4-select-menu {
+  scrollbar-color:color-mix(in srgb,var(--accent) 29%,var(--secondary)) var(--control);
+}
+.m4-sr-only,.m4-skip-link:not(:focus) {
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;
+}
+.m4-skip-link:focus {
+  position:fixed;top:12px;left:12px;z-index:1200;background:var(--surface);color:var(--text);
+  border:2px solid var(--accent);border-radius:10px;padding:10px 14px;
+}
+#m4-main:focus {outline:none}
+.disk-activity {display:none}
+@media screen and (min-width:1440px) and (pointer:fine) {
+  .shell main.content .dashboard-grid .card.signature-hero .hero-telemetry,
+  .shell main.content .dashboard-grid .card.signature-hero .hero-art-stage {min-height:128px}
+}
+@media screen and (min-width:1600px) and (pointer:fine) {
+  .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] .disk-row {
+    grid-template-columns:minmax(0,1fr) minmax(110px,.55fr) auto auto;
+    column-gap:12px;
+  }
+  .disk-activity {display:grid;grid-template-columns:1fr 1fr;gap:10px;justify-self:center}
+  .disk-activity>span {display:grid;justify-items:center;gap:3px;font-size:10px;color:var(--secondary);white-space:nowrap}
+  .disk-activity i {display:block;width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.45}
+  .disk-activity [data-activity="active"] i {background:var(--accent-bright);opacity:1}
+  .disk-activity [data-activity="unknown"] i {background:transparent;border:1px dashed var(--muted);opacity:1}
+}
+/* Apply the existing quiet glass language to the other pages, without altering the dashboard. */
+.shell main.content > .card,
+.shell main.content > .bento:not(.dashboard-grid) > .card {
+  border-radius:var(--m4-card-radius,18px);
+  background-image:linear-gradient(123deg,var(--surface-sheen),transparent 45%),radial-gradient(ellipse at 95% 0,rgba(var(--accent-rgb),calc(var(--glow)*.045)),transparent 67%);
+  box-shadow:inset 0 1px 0 var(--surface-edge),0 12px 28px -23px var(--shadow);
+}
+.shell main.content > .card .card-heading h2,
+.shell main.content > .bento:not(.dashboard-grid) > .card .card-heading h2 {font-weight:650;letter-spacing:-.2px}
+.shell main.content .llm-stats strong,.shell main.content .three-stats strong {font-weight:600}
+.shell main.content .llm-stats .signature-value,.shell main.content .three-stats .signature-value {max-width:100%;flex-wrap:wrap}
+.shell main.content .group-fields input,.shell main.content .group-fields .m4-select {min-width:0;max-width:100%}
+.shell main.content .setting-control {min-width:0}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .shell main.content .group-actions .icon-button {min-width:44px;min-height:44px}
+  .shell main.content .chart-ranges button {min-height:36px;min-width:36px}
+  .shell main.content .llm-stats small,.shell main.content .three-stats small {overflow-wrap:anywhere}
+  .shell main.content .setting-control > .m4-select {width:min(235px,100%)}
+}
+@media(forced-colors:active) {
+  html,.shell,.m4-select-menu {scrollbar-color:auto}
+  .disk-activity i {background:CanvasText}
+  .disk-activity [data-activity="active"] i {background:Highlight}
+}
+@media(prefers-reduced-transparency:reduce),print {
+  .shell main.content > .card,.shell main.content > .bento:not(.dashboard-grid) > .card {background:var(--surface)!important;box-shadow:none}
+}

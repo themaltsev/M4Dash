@@ -39,6 +39,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const heading = main.querySelector<HTMLElement>('.page-heading')
     const cards = [...main.querySelectorAll<HTMLElement>('.card')]
       .filter(el => !el.parentElement?.closest('.card') && el.getClientRects().length > 0)
+      .filter(el => { const r = el.getBoundingClientRect(); return r.bottom >= -120 && r.top <= window.innerHeight + 120 })
     if (!heading && !cards.length) return
 
     const compact = window.matchMedia('(max-width: 720px), (max-width: 1000px) and (pointer: coarse)').matches

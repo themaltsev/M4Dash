@@ -76,6 +76,12 @@ const themeVars = computed(() => {
 watch(dark, (isDark) => {
   if (import.meta.client) document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
 }, { immediate: true, flush: "sync" });
+watch(() => themeVars.value["--accent"], (accent) => {
+  if (import.meta.client) document.documentElement.style.setProperty("--m4-scroll-accent", accent);
+}, { immediate: true, flush: "sync" });
+function focusMain() {
+  document.getElementById("m4-main")?.focus();
+}
 function toggleTheme() {
   d.settings.value.theme = dark.value ? "light" : "dark";
 }
@@ -177,6 +183,7 @@ watch(
 );
 onBeforeUnmount(() => {
   removeSounds?.();
+  document.documentElement.style.removeProperty("--m4-scroll-accent");
   saveBarObserver?.disconnect();
   window.removeEventListener("resize", measureSaveBar);
   clearSaveReserve();
@@ -195,6 +202,7 @@ onBeforeUnmount(() => {
     :style="themeVars"
   >
     <AmbientBackdrop />
+    <a class="m4-skip-link" href="#m4-main" @click.prevent="focusMain">Перейти к содержимому</a>
     <header class="header glass liquid-header">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />
@@ -236,7 +244,7 @@ onBeforeUnmount(() => {
         >
       </div>
     </header>
-    <main class="content tw:mt-[30px]">
+    <main id="m4-main" tabindex="-1" class="content tw:mt-[30px]">
       <div v-if="d.demo.value" class="banner demo-banner tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
         <DashIcon name="info" /><span>Демо · синтетические данные, изменения не затрагивают систему.</span>
         <a v-if="!hostedDemo" :href="baseURL">Выйти из демо</a>

@@ -48,7 +48,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     const main = shell?.querySelector<HTMLElement>('main.content')
     const heading = main?.querySelector<HTMLElement>('.page-heading')
     const cards = Array.from(main?.querySelectorAll<HTMLElement>('.card') ?? [])
-      .filter(card => !card.parentElement?.closest('.card'))
+      .filter(card => !card.parentElement?.closest('.card') && card.getClientRects().length > 0)
+      .filter(card => { const r = card.getBoundingClientRect(); return r.bottom >= -120 && r.top <= window.innerHeight + 120 })
     if (!shell || !main || (!heading && !cards.length)) return
     running = true
     observer?.disconnect()
@@ -66,7 +67,8 @@ export default defineNuxtPlugin((nuxtApp) => {
     try {
       // All from-states are installed behind the opaque splash, before it
       // begins to leave. No flash of fully rendered, unanimated cards.
-      scope = gsap.context(() => {
+      scope = gsap.context(() => {}, shell)
+      scope.add(() => {
         const tl = gsap.timeline({
           paused: true,
           defaults: { ease: 'power3.out', immediateRender: true },
@@ -113,7 +115,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         })
         if (footer) tl.from(footer, { opacity: 0, y: 6, duration: .40 }, .68 + Math.min(cards.length, 10) * stagger)
         tl.play(0)
-      }, shell)
+      })
     } catch (error) {
       console.warn('[M4Dash] Startup motion skipped:', error)
       finish()

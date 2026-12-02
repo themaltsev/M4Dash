@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { summarizeSamples, formatChartNumber } from "../app/utils/chartStats.ts";
+import { summarizeSamples, formatChartNumber, sampleFraction } from "../app/utils/chartStats.ts";
 
 test("statistics use only actual selected finite measurements", () => {
   assert.deepEqual(summarizeSamples([10,20,30,NaN,Infinity]), {min:10,avg:20,max:30});
@@ -19,4 +19,14 @@ test("chart numbers use the same precision for min, average and max", () => {
   assert.equal(formatChartNumber(0), "0");
   assert.equal(formatChartNumber(null), "—");
   assert.equal(formatChartNumber(Infinity), "—");
+});
+
+test("pointer positions snap to real samples and handle empty history",()=>{
+  assert.equal(sampleFraction(.49,3),.5);
+  assert.equal(sampleFraction(.51,3),.5);
+  assert.equal(sampleFraction(-1,3),0);
+  assert.equal(sampleFraction(2,3),1);
+  assert.equal(sampleFraction(.7,1),0);
+  assert.equal(sampleFraction(.7,0),null);
+  assert.equal(sampleFraction(NaN,3),null);
 });
