@@ -14,7 +14,7 @@ const secondaryPath = computed(() => smoothChartPath(chartPoints(props.secondary
 const area = computed(() => primary.value ? primary.value + " L320,64 L0,64 Z" : "");
 </script>
 <template>
-  <div class="sparkline" :aria-label="label" role="img">
+  <div class="sparkline tw:h-[64px] tw:relative tw:mt-[16px] tw:overflow-hidden" :aria-label="label" role="img">
     <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient :id="id" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -30,6 +30,6 @@ const area = computed(() => primary.value ? primary.value + " L320,64 L0,64 Z" :
       <path v-if="primary" :d="primary" fill="none" stroke="var(--accent-bright)" stroke-width="1.8" stroke-linecap="round" vector-effect="non-scaling-stroke" />
       <path v-if="secondaryPath" :d="secondaryPath" fill="none" stroke="var(--accent-secondary)" stroke-width="1.3" stroke-dasharray="2 4" stroke-linecap="round" vector-effect="non-scaling-stroke" />
     </svg>
-    <span v-if="!primary && !secondaryPath" class="chart-empty">Недостаточно данных</span>
+    <span v-if="!primary && !secondaryPath" class="chart-empty tw:absolute tw:inset-0 tw:grid tw:place-items-center tw:text-[11px] tw:text-[color:var(--muted)]">Недостаточно данных</span>
   </div>
 </template>

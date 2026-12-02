@@ -29,9 +29,9 @@ const rows = computed(() =>
 );
 </script>
 <template>
-  <div class="page-heading">
+  <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
     <div>
-      <div class="eyebrow"><span /> LOCAL INTELLIGENCE</div>
+      <div class="eyebrow tw:text-[10px] tw:tracking-[2px] tw:text-[color:var(--muted)] tw:font-bold tw:flex tw:items-center tw:gap-[8px] tw:mb-[8px]"><span /> LOCAL INTELLIGENCE</div>
       <h1>Мониторинг <span class="accent-text">LLM</span></h1>
       <p>
         Фазы inference, скорость токенизации и генерации, использование
@@ -54,9 +54,9 @@ const rows = computed(() =>
       }}</span
     >
   </div>
-  <div class="bento">
+  <div class="bento tw:grid tw:grid-cols-12 tw:gap-[16px] tw:items-stretch">
     <GlassCard
-      class="span-12 llm-hero"
+      class="span-12 llm-hero tw:[grid-column:span_12]"
       title="Активная модель"
       icon="brain"
       art="llm"
@@ -69,8 +69,8 @@ const rows = computed(() =>
           ><i />{{ phaseLabel(l?.phase) }}</span
         ></template
       >
-      <h2 class="model-name">{{ l?.model ?? "Модель не обнаружена" }}</h2>
-      <div class="llm-stats">
+      <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[20px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
+      <div class="llm-stats tw:grid tw:gap-[12px]">
         <div>
           <small>Текущая скорость · {{ phaseLabel(l?.phase) }}</small
           ><strong class="live-number">{{ quantity(live, "t/s", 1) }}</strong>
@@ -98,15 +98,15 @@ const rows = computed(() =>
         :max="Math.max(1, ...(d.history.value.llm ?? []))"
         label="История активной скорости LLM, t/s"
     /></GlassCard>
-    <GlassCard class="span-6" title="Контекстное окно" icon="layout"
-      ><div class="metric-body">
-        <div class="big-number">{{ quantity(contextPct, "%", 1) }}</div>
-        <div class="metric-details">
+    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Контекстное окно" icon="layout"
+      ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(contextPct, "%", 1) }}</div>
+        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ fmt(l?.context_used) }} / {{ fmt(l?.context_total) }} токенов
         </div>
       </div>
       <ProgressBar :value="contextPct" />
-      <div class="three-stats">
+      <div class="three-stats tw:grid tw:gap-[12px]">
         <div>
           <small>Prompt</small><strong>{{ fmt(l?.prompt_tokens) }}</strong>
         </div>
@@ -119,10 +119,10 @@ const rows = computed(() =>
         </div>
       </div></GlassCard
     >
-    <GlassCard class="span-6" title="Видеопамять" icon="gpu"
-      ><div class="metric-body">
-        <div class="big-number">{{ quantity(vramPct, "%", 1) }}</div>
-        <div class="metric-details">
+    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Видеопамять" icon="gpu"
+      ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(vramPct, "%", 1) }}</div>
+        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ gib(l?.vram_used_bytes) }} / {{ gib(l?.vram_total_bytes) }}
         </div>
       </div>
@@ -133,7 +133,7 @@ const rows = computed(() =>
       </p></GlassCard
     >
     <GlassCard
-      class="span-12"
+      class="span-12 tw:[grid-column:span_12]"
       title="Провайдер LLM"
       icon="settings"
       subtitle="Автоматический режим: RustingStrata → LM Studio"
@@ -145,8 +145,8 @@ const rows = computed(() =>
             <option value="lmstudio">LM Studio</option>
           </select></SettingRow
         >
-        <div class="provider-grid">
-          <div v-if="c.llm_provider !== 'rustingstrata'" class="subcard">
+        <div class="provider-grid tw:grid tw:grid-cols-2 tw:gap-[16px] tw:mt-[16px]">
+          <div v-if="c.llm_provider !== 'rustingstrata'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
             <h3>LM Studio</h3>
             <label
               >Адрес API<input
@@ -156,7 +156,7 @@ const rows = computed(() =>
             >
             <p class="muted">LMS CLI определяется автоматически для расширенной локальной телеметрии.</p>
           </div>
-          <div v-if="c.llm_provider !== 'lmstudio'" class="subcard">
+          <div v-if="c.llm_provider !== 'lmstudio'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
             <h3>RustingStrata</h3>
             <label
               >Адрес API<input
@@ -173,11 +173,11 @@ const rows = computed(() =>
       </fieldset></GlassCard
     >
     <GlassCard
-      class="span-12"
+      class="span-12 tw:[grid-column:span_12]"
       title="История запросов"
       icon="clock"
       subtitle="Завершённые запросы · не live"
-      ><div v-if="rows.length" class="table-scroll">
+      ><div v-if="rows.length" class="table-scroll tw:overflow-x-auto">
         <table>
           <thead>
             <tr>
@@ -203,7 +203,7 @@ const rows = computed(() =>
           </tbody>
         </table>
       </div>
-      <div v-else class="empty">Нет завершённых запросов</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет завершённых запросов</div></GlassCard
     >
   </div>
 </template>

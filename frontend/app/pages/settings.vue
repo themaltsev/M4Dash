@@ -26,9 +26,9 @@ const fonts = [
 ];
 </script>
 <template>
-  <div class="page-heading">
+  <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
     <div>
-      <div class="eyebrow"><span /> MAKE IT YOURS</div>
+      <div class="eyebrow tw:text-[10px] tw:tracking-[2px] tw:text-[color:var(--muted)] tw:font-bold tw:flex tw:items-center tw:gap-[8px] tw:mb-[8px]"><span /> MAKE IT YOURS</div>
       <h1>Общие <span class="accent-text">настройки</span></h1>
       <p>Управление приложением, оформлением и системной интеграцией.</p>
     </div>
@@ -37,9 +37,9 @@ const fonts = [
       {{ d.status.value?.version ?? "—" }}</span
     >
   </div>
-  <div class="bento">
+  <div class="bento tw:grid tw:grid-cols-12 tw:gap-[16px] tw:items-stretch">
     <GlassCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       title="Основные настройки"
       icon="settings"
       subtitle="Поведение фонового агента"
@@ -81,12 +81,12 @@ const fonts = [
             :disabled="!d.status.value?.capabilities.autostart"
         /></SettingRow>
       </fieldset>
-      <div class="inline-note">
+      <div class="inline-note tw:flex tw:items-start tw:gap-[8px] tw:p-[12px] tw:rounded-[12px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:mt-[15px]">
         <DashIcon name="info" /><span>{{ d.demo.value ? "Демо: изменения сохраняются только в памяти страницы." : "Настройки хранятся в Rust-агенте, закрытие вкладки не останавливает мониторинг." }}</span>
       </div></GlassCard
     >
     <GlassCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       title="Системная панель"
       icon="monitor"
       subtitle="Шрифт и цвет нативного виджета"
@@ -103,7 +103,7 @@ const fonts = [
             </option>
           </select></SettingRow
         ><SettingRow label="Размер текста"
-          ><div class="range-control">
+          ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input
               v-model.number="c.font_size"
               type="range"
@@ -114,7 +114,7 @@ const fonts = [
             /><output>{{ c.font_size }} px</output>
           </div></SettingRow
         ><SettingRow label="Цвет текста"
-          ><div class="color-control">
+          ><div class="color-control tw:flex tw:items-center tw:gap-[9px]">
             <input
               v-model="c.text_color"
               type="color"
@@ -126,13 +126,13 @@ const fonts = [
       <TaskbarPreview
     /></GlassCard>
     <GlassCard
-      class="span-8"
+      class="span-8 tw:[grid-column:span_8]"
       title="Оформление"
       icon="palette"
       subtitle="M4 Obsidian Glass · изменения видны сразу"
       ><template #action
         ><button
-          class="button secondary"
+          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :disabled="!d.canEdit.value"
           @click="Object.assign(c, appearance)"
         >
@@ -141,7 +141,7 @@ const fonts = [
       >
       <fieldset :disabled="!d.canEdit.value">
         <SettingRow label="Тема интерфейса"
-          ><div class="segments">
+          ><div class="segments tw:flex tw:items-center tw:p-[3px] tw:rounded-[11px] tw:gap-[3px] tw:flex-wrap">
             <button
               v-for="t in [
                 { id: 'system', label: 'Система' },
@@ -160,7 +160,7 @@ const fonts = [
         ><SettingRow
           label="Акцентный цвет"
           description="Единый цвет кнопок, графиков и навигации"
-          ><div class="swatches">
+          ><div class="swatches tw:flex tw:gap-[9px] tw:flex-wrap tw:justify-end">
             <button
               v-for="p in presets"
               :key="p.hex"
@@ -173,7 +173,7 @@ const fonts = [
               @click="c.accent = p.hex"
             /></div></SettingRow
         ><SettingRow label="Свой цвет"
-          ><div class="color-control">
+          ><div class="color-control tw:flex tw:items-center tw:gap-[9px]">
             <input v-model="c.accent" type="color" aria-label="Акцент" /><input
               v-model="hex"
               class="hex"
@@ -185,7 +185,7 @@ const fonts = [
               @keydown.enter="setHex"
             /></div></SettingRow
         ><SettingRow label="Прозрачность карточек"
-          ><div class="range-control">
+          ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input
               v-model.number="c.opacity"
               type="range"
@@ -198,7 +198,7 @@ const fonts = [
         ><SettingRow
           label="Размытие фона"
           description="CSS blur содержимого страницы, не рабочего стола"
-          ><div class="range-control">
+          ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input
               v-model.number="c.blur"
               type="range"
@@ -209,7 +209,7 @@ const fonts = [
             /><output>{{ c.blur }} px</output>
           </div></SettingRow
         ><SettingRow label="Интенсивность свечения"
-          ><div class="range-control">
+          ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
             <input
               v-model.number="c.glow"
               type="range"
@@ -223,44 +223,44 @@ const fonts = [
       </fieldset></GlassCard
     >
     <GlassCard
-      class="span-4"
+      class="span-4 tw:[grid-column:span_4]"
       title="Предпросмотр"
       icon="activity"
       subtitle="Образец оформления · не метрики"
       ><div class="appearance-preview">
-        <div class="subcard">
-          <div class="preview-label">
+        <div class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
+          <div class="preview-label tw:flex tw:items-center tw:gap-[12px]">
             <span>Пример карточки</span
             ><span class="state live"><i />Active</span>
           </div>
-          <strong class="big-number">72%</strong
+          <strong class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">72%</strong
           ><ProgressBar :value="72" /><Sparkline
             :values="[24, 29, 18, 42, 35, 59, 45, 66, 54, 72]"
             label="Демонстрационный график"
           />
         </div>
-        <div class="preview-controls">
-          <button class="button primary" disabled>Primary</button
-          ><button class="button secondary" disabled>Secondary</button>
+        <div class="preview-controls tw:flex tw:items-center tw:gap-[12px]">
+          <button class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" disabled>Primary</button
+          ><button class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" disabled>Secondary</button>
         </div>
-        <div class="inline-note">
+        <div class="inline-note tw:flex tw:items-start tw:gap-[8px] tw:p-[12px] tw:rounded-[12px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:mt-[15px]">
           <DashIcon name="check" /> Цвет статусов не зависит от акцента.
         </div>
       </div></GlassCard
     >
-    <GlassCard class="span-12" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
+    <GlassCard class="span-12 tw:[grid-column:span_12]" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
       <SettingRow label="Звуковые эффекты" description="Нажатия, переключатели, настройки и уведомления">
         <GlassToggle data-sound="none" :model-value="sounds.enabled.value" label="Звуковые эффекты" @update:model-value="sounds.setEnabled" />
       </SettingRow>
       <SettingRow label="Громкость">
-        <div class="range-control"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
+        <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
       </SettingRow>
       <SettingRow label="Проверка звука и cPush">
-        <button type="button" class="button secondary" data-sound="none" @click="cPush.show({ title: 'M4Dash', text: 'Звуки и уведомления работают.', tone: 'success' })">Проверить</button>
+        <button type="button" class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" data-sound="none" @click="cPush.show({ title: 'M4Dash', text: 'Звуки и уведомления работают.', tone: 'success' })">Проверить</button>
       </SettingRow>
     </GlassCard>
-    <GlassCard class="span-12" title="Обновления" icon="refresh"
-      ><div class="update-row">
+    <GlassCard class="span-12 tw:[grid-column:span_12]" title="Обновления" icon="refresh"
+      ><div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
           <h2>{{ d.status.value?.version ?? "—" }}</h2>
@@ -270,7 +270,7 @@ const fonts = [
           </p>
         </div>
         <button
-          class="button secondary"
+          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :disabled="
             !d.canEdit.value ||
             d.demo.value ||

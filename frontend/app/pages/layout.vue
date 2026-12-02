@@ -23,21 +23,21 @@ function drop(i: number) {
 }
 </script>
 <template>
-  <div class="page-heading">
+  <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
     <div>
-      <div class="eyebrow"><span /> PERSONAL WORKSPACE</div>
+      <div class="eyebrow tw:text-[10px] tw:tracking-[2px] tw:text-[color:var(--muted)] tw:font-bold tw:flex tw:items-center tw:gap-[8px] tw:mb-[8px]"><span /> PERSONAL WORKSPACE</div>
       <h1>Расположение <span class="accent-text">показателей</span></h1>
       <p>Настройте группы, последовательность и вид системной панели.</p>
     </div>
     <button
-      class="button primary"
+      class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
       :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
       @click="add"
     >
       <DashIcon name="plus" />Добавить группу
     </button>
   </div>
-  <div v-if="!d.status.value?.capabilities.taskbar" class="banner warning">
+  <div v-if="!d.status.value?.capabilities.taskbar" class="banner warning tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
     Интеграция системной панели на этой платформе пока недоступна.
   </div>
   <GlassCard
@@ -47,7 +47,7 @@ function drop(i: number) {
     ><TaskbarPreview /><SettingRow
       label="Отступ между колонками"
       description="Расстояние между группами в пикселях"
-      ><div class="range-control">
+      ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
         <input
           v-model.number="c.column_spacing"
           class="spacing-slider"
@@ -62,24 +62,24 @@ function drop(i: number) {
     ></GlassCard
   >
   <GlassCard
-    class="section-gap"
+    class="section-gap tw:mt-[16px]"
     title="Пользовательские группы"
     icon="layout"
     subtitle="Перетаскивайте группы или меняйте порядок стрелками. Каждая группа содержит две строки."
     ><template #action
       ><span class="pill">{{ c.groups.length }} групп</span></template
     >
-    <div v-if="!c.groups.length" class="empty">
+    <div v-if="!c.groups.length" class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">
       Нет групп. Добавьте первую группу.
     </div>
     <fieldset
       :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
-      class="groups"
+      class="groups tw:grid tw:gap-[10px]"
     >
       <div
         v-for="(g, i) in c.groups"
         :key="g.id"
-        class="group-row"
+        class="group-row tw:grid tw:grid-cols-[minmax(130px,1fr)_minmax(0,3.5fr)_auto] tw:gap-[14px] tw:items-center tw:rounded-[13px] tw:p-[12px]"
         :class="{ dragging: drag === i }"
         :draggable="d.canEdit.value && !!d.status.value?.capabilities.taskbar"
         @dragstart="
@@ -90,8 +90,8 @@ function drop(i: number) {
         @dragover.prevent
         @drop.prevent="drop(i)"
       >
-        <div class="group-name">
-          <DashIcon name="grip" /><span class="group-index">{{
+        <div class="group-name tw:flex tw:items-center tw:gap-[8px] tw:min-w-0">
+          <DashIcon name="grip" /><span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
             String(i + 1).padStart(2, "0")
           }}</span
           ><input
@@ -100,7 +100,7 @@ function drop(i: number) {
             :aria-label="`Название группы ${i + 1}`"
           />
         </div>
-        <div class="group-fields">
+        <div class="group-fields tw:grid tw:grid-cols-[1fr_1fr_90px] tw:gap-[10px] tw:min-w-0">
           <label
             ><small>Верхняя строка</small
             ><select v-model="g.top">
@@ -137,23 +137,23 @@ function drop(i: number) {
               step="5"
           /></label>
         </div>
-        <div class="group-actions">
+        <div class="group-actions tw:flex tw:gap-[5px]">
           <button
-            class="icon-button"
+            class="icon-button tw:grid tw:place-items-center tw:rounded-[9px] tw:w-[33px] tw:h-[33px] tw:flex-none"
             :disabled="i === 0"
             aria-label="Переместить вверх"
             @click="reorder(i, i - 1)"
           >
             <DashIcon name="up" /></button
           ><button
-            class="icon-button"
+            class="icon-button tw:grid tw:place-items-center tw:rounded-[9px] tw:w-[33px] tw:h-[33px] tw:flex-none"
             :disabled="i === c.groups.length - 1"
             aria-label="Переместить вниз"
             @click="reorder(i, i + 1)"
           >
             <DashIcon name="down" /></button
           ><button
-            class="icon-button danger"
+            class="icon-button danger tw:grid tw:place-items-center tw:rounded-[9px] tw:w-[33px] tw:h-[33px] tw:flex-none"
             aria-label="Удалить группу"
             @click="c.groups.splice(i, 1)"
           >
@@ -163,7 +163,7 @@ function drop(i: number) {
       </div>
     </fieldset>
     <button
-      class="button secondary section-gap"
+      class="button secondary section-gap tw:mt-[16px] tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
       :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
       @click="add"
     >

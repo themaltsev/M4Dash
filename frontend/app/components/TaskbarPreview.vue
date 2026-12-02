@@ -63,20 +63,20 @@ function metric(id: string) {
 }
 </script>
 <template>
-  <div class="taskbar-preview">
-    <div class="preview-chrome">
+  <div class="taskbar-preview tw:rounded-[13px] tw:overflow-hidden tw:mt-[10px]">
+    <div class="preview-chrome tw:flex tw:gap-[5px] tw:items-center tw:py-[9px] tw:px-[12px]">
       <span /><span /><span /><small
         >Предпросмотр ·
         {{ d.status.value?.platform ?? "Системная панель" }}</small
       >
     </div>
-    <div class="preview-desktop">
-      <div class="preview-mark">
+    <div class="preview-desktop tw:h-[88px] tw:grid tw:place-items-center">
+      <div class="preview-mark tw:flex tw:gap-[8px] tw:items-center tw:text-[13px] tw:tracking-[.8px]">
         <DashIcon name="monitor" :size="30" /> M4Dash
       </div>
     </div>
     <div
-      class="taskbar-strip"
+      class="taskbar-strip tw:flex tw:items-center tw:min-h-[46px] tw:py-[5px] tw:px-[8px] tw:overflow-auto tw:gap-[10px] tw:whitespace-nowrap"
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
       :style="stripStyle"
     >
@@ -86,7 +86,7 @@ function metric(id: string) {
         ><div
           v-for="g in c.groups"
           :key="g.id"
-          class="taskbar-group"
+          class="taskbar-group tw:flex tw:flex-col tw:justify-center tw:gap-[2px] tw:flex-none tw:min-w-0 tw:leading-[1.3]"
           :style="{ width: g.width + 'px' }"
         >
           <span>{{ metric(g.top) }}</span

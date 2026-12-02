@@ -1,1 +1,27 @@
-{"name":"m4dash-frontend","version":"0.2.0","private":true,"type":"module","scripts":{"dev":"nuxt dev --host 127.0.0.1","generate":"nuxt generate","build":"nuxt generate","typecheck":"nuxt typecheck","test":"node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"},"dependencies":{"nuxt":"^4.0.0","vue":"^3.5.0","vue-router":"^5.6.0"},"devDependencies":{"typescript":"^5.8.0","vue-tsc":"^2.2.0"},"engines":{"node":">=22.13.0"}}
+{
+  "name": "m4dash-frontend",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nuxt dev --host 127.0.0.1",
+    "generate": "nuxt generate",
+    "build": "nuxt generate",
+    "typecheck": "nuxt typecheck",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "nuxt": "^4.0.0",
+    "vue": "^3.5.0",
+    "vue-router": "^5.6.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.0",
+    "vue-tsc": "^2.2.0",
+    "tailwindcss": "^4.1.0",
+    "@tailwindcss/vite": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  }
+}

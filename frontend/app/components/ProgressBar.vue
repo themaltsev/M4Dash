@@ -4,7 +4,7 @@ defineProps<{ value: number | null | undefined; label?: string }>();
 </script>
 <template>
   <div
-    class="progress"
+    class="progress tw:h-[7px] tw:rounded-[8px] tw:overflow-hidden"
     :role="finite(value) ? 'progressbar' : undefined"
     :aria-label="label ?? 'Загрузка'"
     :aria-valuemin="0"

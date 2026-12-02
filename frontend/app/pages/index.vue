@@ -29,25 +29,25 @@ const count = computed(
 );
 </script>
 <template>
-  <div class="page-heading dashboard-heading">
+  <div class="page-heading dashboard-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
     <div>
-      <div class="eyebrow"><span /> SYSTEM OVERVIEW</div>
+      <div class="eyebrow tw:text-[10px] tw:tracking-[2px] tw:text-[color:var(--muted)] tw:font-bold tw:flex tw:items-center tw:gap-[8px] tw:mb-[8px]"><span /> SYSTEM OVERVIEW</div>
       <h1>Датчики <span class="accent-text">и оборудование</span></h1>
       <p>
         Мониторинг системы в реальном времени. Выберите показатели для системной
         панели.
       </p>
     </div>
-    <div class="hero-meta">
+    <div class="hero-meta tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
       <span class="pill"
         ><DashIcon name="monitor" :size="15" />
         {{ d.status.value?.hostname ?? "—" }}</span
       ><span class="pill">{{ count }} датчиков и устройств</span>
     </div>
   </div>
-  <div class="bento dashboard-grid">
+  <div class="bento dashboard-grid tw:grid tw:grid-cols-12 tw:gap-[16px] tw:items-stretch">
     <MetricCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       :device="s.cpu"
       :title="title('cpu', 'CPU')"
       icon="cpu"
@@ -57,7 +57,7 @@ const count = computed(
       @toggle="setEnabled('cpu', $event)"
     />
     <MetricCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       :device="s.gpu"
       :title="title('gpu', 'GPU')"
       icon="gpu"
@@ -67,7 +67,7 @@ const count = computed(
       @toggle="setEnabled('gpu', $event)"
     />
     <GlassCard
-      class="span-4"
+      class="span-4 tw:[grid-column:span_4]"
       :title="title('ram', 'Оперативная память')"
       icon="ram"
       art="ram"
@@ -79,12 +79,12 @@ const count = computed(
           :disabled="!d.canEdit.value || !s.ram"
           @update:model-value="setEnabled('ram', $event)"
       /></template>
-      <div class="metric-body">
+      <div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
         <div>
           <span class="muted">Использование</span>
-          <div class="big-number">{{ quantity(s.ram?.usage_pct, "%") }}</div>
+          <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(s.ram?.usage_pct, "%") }}</div>
         </div>
-        <div class="metric-details">
+        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
           {{ gib(s.ram?.used_bytes) }} / {{ gib(s.ram?.total_bytes) }}
         </div>
       </div>
@@ -93,7 +93,7 @@ const count = computed(
         label="История RAM"
     /></GlassCard>
     <GlassCard
-      class="span-4"
+      class="span-4 tw:[grid-column:span_4]"
       :title="title('motherboard', 'Материнская плата')"
       icon="board"
       art="board"
@@ -105,24 +105,24 @@ const count = computed(
           :disabled="!d.canEdit.value || !s.motherboard"
           @update:model-value="setEnabled('motherboard', $event)"
       /></template>
-      <div v-if="s.motherboard?.sensors.length" class="sensor-grid">
+      <div v-if="s.motherboard?.sensors.length" class="sensor-grid tw:grid tw:grid-cols-2 tw:gap-[9px]">
         <label v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile board-sensor-choice" :class="{ 'sensor-selected': boardSensorSelected(c, m.id) }">
           <span class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></span>
           <span class="board-sensor-copy"><span>{{ title(m.id, m.name) }}</span><strong>{{ quantity(m.value, m.unit) }}</strong></span>
           <input type="checkbox" :checked="boardSensorSelected(c, m.id)" :disabled="!d.canEdit.value || !enabled('motherboard')" :aria-label="`Показывать датчик ${title(m.id, m.name)} в панели задач`" @change="setEnabled(m.id, ($event.target as HTMLInputElement).checked)" />
         </label>
       </div>
-      <div v-else class="empty">Датчики платы недоступны</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Датчики платы недоступны</div></GlassCard
     >
     <GlassCard
-      class="span-4 fans-card"
+      class="span-4 fans-card tw:[grid-column:span_4]"
       title="Вентиляторы"
       icon="fan"
       art="fan"
       :subtitle="`${s.fans.length} обнаружено`"
-      ><div v-if="s.fans.length" class="device-list fan-list">
-        <div v-for="f in s.fans" :key="f.id" class="device-row">
-          <label class="check-label"
+      ><div v-if="s.fans.length" class="device-list fan-list tw:grid tw:gap-[6px]">
+        <div v-for="f in s.fans" :key="f.id" class="device-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
+          <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
             ><input
               type="checkbox"
               :checked="enabled(f.id)"
@@ -136,18 +136,18 @@ const count = computed(
           }}</strong>
         </div>
       </div>
-      <div v-else class="empty">Нет доступных вентиляторов</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет доступных вентиляторов</div></GlassCard
     >
     <GlassCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       title="Диски"
       icon="disk"
       art="disk"
       :subtitle="`${s.disks.length} устройств`"
-      ><div v-if="s.disks.length" class="device-list">
-        <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row">
+      ><div v-if="s.disks.length" class="device-list tw:grid tw:gap-[6px]">
+        <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <div>
-            <label class="check-label"
+            <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
               ><input
                 type="checkbox"
                 :checked="enabled(disk.id)"
@@ -161,7 +161,7 @@ const count = computed(
               /><strong>{{ title(disk.id, disk.name) }}</strong></label
             ><small>{{ disk.detail }} · {{ gib(disk.total_bytes) }}</small>
           </div>
-          <div class="io-values">
+          <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
             <span>↓ {{ rate(disk.read_bps, unit(disk.id)) }}</span
             ><span>↑ {{ rate(disk.write_bps, unit(disk.id)) }}</span>
           </div>
@@ -173,17 +173,17 @@ const count = computed(
           />
         </div>
       </div>
-      <div v-else class="empty">Нет данных о дисках</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
     <GlassCard
-      class="span-6"
+      class="span-6 tw:[grid-column:span_6]"
       title="Сеть"
       icon="network"
       art="network"
       :subtitle="`${s.networks.length} подключений`"
       ><div v-for="net in s.networks" :key="net.id" class="network-block">
-        <div class="device-row">
-          <label class="check-label"
+        <div class="device-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
+          <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
             ><input
               type="checkbox"
               :checked="enabled(net.id)"
@@ -199,7 +199,7 @@ const count = computed(
             @update:model-value="c.units[net.id] = $event"
           />
         </div>
-        <div class="network-values">
+        <div class="network-values tw:flex tw:gap-[20px] tw:text-[14px] tw:font-semibold tw:pt-[9px] tw:flex-wrap">
           <span class="accent-text">↓ {{ rate(net.rx_bps, unit(net.id)) }}</span
           ><span class="info-text">↑ {{ rate(net.tx_bps, unit(net.id)) }}</span>
         </div>
@@ -210,17 +210,17 @@ const count = computed(
           label="Скорость сети, общая шкала"
         />
       </div>
-      <div v-if="!s.networks.length" class="empty">
+      <div v-if="!s.networks.length" class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">
         Нет сетевых данных
       </div></GlassCard
     >
-    <section class="glass card art-card span-12 llm-summary" data-hardware="llm">
-      <div class="card-head llm-title">
-        <div class="icon-box"><DashIcon name="brain" :size="22" /></div>
-        <div class="card-heading"><h2>Локальная LLM</h2><p>{{ s.llm?.model ?? "Модель не обнаружена" }}</p></div>
+    <section class="glass card art-card span-12 llm-summary tw:min-w-0 tw:relative tw:[grid-column:span_12]" data-hardware="llm">
+      <div class="card-head llm-title tw:flex tw:items-center tw:gap-[12px] tw:mb-[20px] tw:min-w-0">
+        <div class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="brain" :size="22" /></div>
+        <div class="card-heading tw:min-w-0 tw:flex-1"><h2>Локальная LLM</h2><p>{{ s.llm?.model ?? "Модель не обнаружена" }}</p></div>
       </div>
       <HardwareArt kind="llm" class="llm-inline-art" />
-      <div class="llm-mini">
+      <div class="llm-mini tw:grid tw:gap-[12px]">
         <div>
           <DashIcon name="activity" :size="21" /><small>Сейчас</small
           ><strong>{{
@@ -241,7 +241,7 @@ const count = computed(
           >
         </div>
       </div>
-      <div class="llm-controls"><div class="card-actions"><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
+      <div class="llm-controls"><div class="card-actions tw:flex tw:items-center tw:gap-[9px] tw:flex-wrap tw:justify-end"><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
         ><GlassToggle
           :model-value="enabled('llm')"
           label="Показывать LLM"
@@ -249,20 +249,20 @@ const count = computed(
           @update:model-value="setEnabled('llm', $event)"
       /></div>
         <NuxtLink
-          class="button secondary"
+          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :to="{ path: '/llm', query: d.demo.value ? { demo: '1' } : {} }"
           >Подробнее →</NuxtLink
         >
       </div>
     </section>
   </div>
-  <details class="glass card aliases-card">
+  <details class="glass card aliases-card tw:min-w-0 tw:relative">
     <summary class="aliases-summary">
-      <span class="icon-box"><DashIcon name="settings" :size="22" /></span>
-      <span class="card-heading"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
+      <span class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="settings" :size="22" /></span>
+      <span class="card-heading tw:min-w-0 tw:flex-1"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
       <DashIcon name="chevron-right" :size="20" />
     </summary>
-    <div class="alias-grid">
+    <div class="alias-grid tw:grid tw:grid-cols-3 tw:gap-[10px]">
         <label
           v-for="item in [
             { id: 'cpu', name: 'CPU' },

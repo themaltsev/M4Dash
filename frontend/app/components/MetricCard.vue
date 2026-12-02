@@ -26,12 +26,12 @@ const emit = defineEmits<{ toggle: [value: boolean] }>();
         :label="`Показывать ${title}`"
         @update:model-value="emit('toggle', $event)"
     /></template>
-    <div class="metric-body">
+    <div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
       <div>
         <span class="muted">Загрузка</span>
-        <div class="big-number">{{ quantity(device?.usage_pct, "%") }}</div>
+        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">{{ quantity(device?.usage_pct, "%") }}</div>
       </div>
-      <div class="metric-details">
+      <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
         <span v-if="device?.detail">{{ device.detail }}</span
         ><span v-if="finite(device?.frequency_mhz)">{{
           quantity(device?.frequency_mhz, "МГц")

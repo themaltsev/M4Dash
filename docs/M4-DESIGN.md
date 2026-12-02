@@ -137,3 +137,7 @@ Changelog: 1.0.0 — initial Obsidian Glass baseline.
 Cinematic finish: мягкая оптическая кромка, компактная LLM-сводка, плавные графики через исходные точки без новых экстремумов. Растровые файлы, добавленные локально, необходимо отдельно закоммитить; SVG гарантируют резервное отображение.
 
 Reference refinement: full-card clipping with per-image feathering, neutral glass edges and localized palette-dependent caustics, four independent desktop LLM areas (title, art, metrics, controls), collapsible alias summary. User raster files not modified.
+
+### Tailwind CSS 4
+
+Basic layout, sizing, spacing and typography are expressed as prefixed `tw:` utilities in Vue templates. Tailwind is integrated via `@tailwindcss/vite`. Preflight is intentionally omitted; unlayered existing CSS retains precedence for responsive overrides, optical glass, theme variables, hardware masks, native input pseudo-elements and SVG morphing. Existing semantic classes remain as styling hooks. Run `npm install`, `npm run typecheck`, `npm test` and `npm run build` in `frontend/` after updating dependencies.

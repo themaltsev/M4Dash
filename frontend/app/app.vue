@@ -184,12 +184,12 @@ onBeforeUnmount(() => {
         >
       </div>
     </header>
-    <main class="content">
-      <div v-if="d.demo.value" class="banner demo-banner">
+    <main class="content tw:mt-[30px]">
+      <div v-if="d.demo.value" class="banner demo-banner tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
         <DashIcon name="info" /><span>Демо · синтетические данные, изменения не затрагивают систему.</span>
         <a v-if="!hostedDemo" :href="baseURL">Выйти из демо</a>
       </div>
-      <div v-else-if="d.connection.value !== 'live'" class="banner warning">
+      <div v-else-if="d.connection.value !== 'live'" class="banner warning tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
         <DashIcon name="info" /><span
           >{{
             d.connection.value === "connecting"
@@ -202,7 +202,7 @@ onBeforeUnmount(() => {
       <NuxtPage />
     </main>
     <CPush />
-    <footer class="footer">
+    <footer class="footer tw:flex tw:justify-between tw:gap-[12px] tw:text-[color:var(--muted)] tw:text-[10px] tw:tracking-[1px] tw:[margin:25px_0_10px]">
       <span>M4 DESIGN SYSTEM <b> / </b> OBSIDIAN GLASS</span
       ><span
         ><i class="footer-dot" />
@@ -226,14 +226,14 @@ onBeforeUnmount(() => {
           >
         </div>
         <button
-          class="button secondary"
+          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :disabled="d.pending.value"
           data-sound="none"
           @click="d.reset"
         >
           Отменить</button
         ><button
-          class="button primary"
+          class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :disabled="!d.canEdit.value || d.pending.value"
           data-sound="none"
           @click="d.save"

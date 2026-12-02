@@ -8,14 +8,14 @@ watch(item, (value) => {
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
 <template>
-  <div class="cpush-host" aria-live="polite">
+  <div class="cpush-host tw:fixed tw:z-[1000] tw:top-[max(16px,env(safe-area-inset-top))] tw:right-[16px] tw:w-[min(360px,calc(100vw_-_32px))] tw:pointer-events-none" aria-live="polite">
     <Transition name="cpush">
       <section v-if="item" class="cpush-item glass" :data-tone="item.tone" :role="item.tone === 'error' ? 'alert' : 'status'">
-        <div class="cpush-head">
-          <span class="cpush-brand"><img src="/logo.png" alt="" width="24" height="24" /> M4DASH</span>
+        <div class="cpush-head tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:mb-[8px]">
+          <span class="cpush-brand tw:flex tw:items-center tw:gap-[8px] tw:text-[color:var(--accent-bright)] tw:text-[11px] tw:font-[750] tw:tracking-[1px]"><img src="/logo.png" alt="" width="24" height="24" /> M4DASH</span>
           <button type="button" class="cpush-close" aria-label="Закрыть уведомление" @click="close"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19" /></svg></button>
         </div>
-        <div class="cpush-body">
+        <div class="cpush-body tw:flex tw:items-start tw:gap-[10px]">
           <DashIcon :name="item.tone === 'success' ? 'check' : 'info'" :size="20" />
           <div><strong>{{ item.title }}</strong><p v-if="item.text">{{ item.text }}</p></div>
         </div>
