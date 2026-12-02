@@ -167,8 +167,7 @@ onBeforeUnmount(() => {
     :data-theme="dark ? 'dark' : 'light'"
     :style="themeVars"
   >
-    <AmbientBackdrop v-if="dark" />
-    <HardwareArt v-else kind="ribbon" class="ambient-ribbon daylight-ribbon" />
+    <AmbientBackdrop />
     <header class="header glass liquid-header">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />

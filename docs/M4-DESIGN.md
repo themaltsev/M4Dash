@@ -161,3 +161,7 @@ Light dashboard tokens are inherited from `main.content` under the light theme i
 ### M4 Atmosphere
 
 A single fixed viewport background replaces the old page-height-dependent ambient ribbon. `AmbientBackdrop.vue` keeps the original `public/art/ribbon.svg`, adds two custom silk-wave families, fine orbital curves and four feathered radial light volumes. All follow the active accent and glow slider, with softer light-theme and mobile values. The background does not animate with scroll or tab changes, has no pointer interactions, timers, WebGL or new packages, and is hidden for reduced transparency, forced colors and print. The existing `.ambient-ribbon` GSAP startup target is preserved; header markup, card geometry and hardware artwork are unchanged.
+
+### Atmosphere scoped-selector fix
+
+The light-mode vignette now consumes an inherited `--atmos-vignette-opacity` token instead of a mixed `:global()` descendant selector. Vue scoped CSS can discard the trailing selector after `:global(...)`, so the old rule set opacity to zero on the entire `.shell`. Both themes use the same fixed Atmosphere component again. Theme/accent persistence and startup choreography are retained.

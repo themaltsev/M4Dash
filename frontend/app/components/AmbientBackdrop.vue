@@ -123,8 +123,9 @@ const ribbon = base + "art/ribbon.svg";
 .atmos-waves { color: var(--accent); opacity: var(--atmos-wave); }
 .atmos-vignette {
   background: radial-gradient(ellipse 72% 75% at 50% 45%,transparent 58%,rgba(0,0,0,.08));
+  opacity: var(--atmos-vignette-opacity, 1);
 }
-:global(.shell[data-theme="light"]) .atmos-vignette { opacity: 0; }
+
 @media (max-width: 720px), (max-width: 1000px) and (pointer: coarse) {
   .atmos-original { top: 0; left: -42%; width: 185%; height: 32vh; }
   .sphere-north { right: -50%; top: -26%; }
