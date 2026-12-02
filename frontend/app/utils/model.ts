@@ -190,18 +190,12 @@ export const quantity = (v: unknown, unit: string, digits = 0) =>
   finite(v) ? `${fmt(v, digits)} ${unit}` : "—";
 export const gib = (v: unknown) =>
   finite(v) ? quantity(v / 1073741824, "ГиБ", 1) : "—";
+export function rateValue(v: unknown, unit = "MiB/s"): number | null {
+  if (!finite(v)) return null;
+  return unit === "Mbit/s" ? (v * 8) / 1e6 : unit === "MB/s" ? v / 1e6 : v / 1048576;
+}
 export function rate(v: unknown, unit = "MiB/s") {
-  return finite(v)
-    ? quantity(
-        unit === "Mbit/s"
-          ? (v * 8) / 1e6
-          : unit === "MB/s"
-            ? v / 1e6
-            : v / 1048576,
-        unit,
-        2,
-      )
-    : "—";
+  return quantity(rateValue(v, unit), unit, 2);
 }
 export function clamp(v: number, min: number, max: number) {
   return Math.max(min, Math.min(max, v));

@@ -961,3 +961,65 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     align-content:start;
   }
 }
+
+/* Master Precision — telemetry hierarchy only, no header/background changes. */
+.shell main.content .dashboard-grid .card[data-hardware="disk"] .io-values {
+  display:grid;gap:3px;justify-items:end;min-width:0;
+}
+.disk-rate {display:inline-flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.disk-rate .signature-digits {font-size:13px;font-weight:600;color:var(--text)}
+.disk-rate .signature-unit {font-size:10px;color:var(--secondary);font-weight:450}
+.disk-read .rate-direction {color:var(--accent-bright)}
+.disk-write .rate-direction {color:var(--secondary)}
+.shell main.content .dashboard-grid .card[data-hardware="network"] .precision-network-readouts {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 0 9px;
+}
+.net-readout {min-width:0;display:grid;gap:2px}
+.net-readout+ .net-readout {padding-left:14px;border-left:1px solid var(--border)}
+.net-readout small {font-size:11px;color:var(--secondary);font-weight:500}
+.net-readout strong {font-size:clamp(23px,2vw,30px);line-height:1.15;letter-spacing:-.035em;font-weight:580;color:var(--text)}
+.net-rx small span,.net-rx .signature-digits {color:var(--accent-bright)}
+.net-readout .signature-unit {font-size:.48em;letter-spacing:0}
+.chart-network {margin-top:4px}
+.chart-network .chart-toolbar {justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;margin-bottom:5px}
+.shell main.content .card .chart-network .signature-plot {height:62px}
+.chart-network .chart-caption {min-height:17px}
+.chart-network .chart-axis {font-size:10px}
+.chart-network .chart-ranges {margin-left:auto}
+.chart-network .signature-plot path[stroke-dasharray="3 4"][stroke-width="1.3"] {stroke:var(--secondary)}
+.network-stat-table {width:100%;table-layout:fixed;border-collapse:collapse;margin-top:7px;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.35}
+.network-stat-table th,.network-stat-table td {padding:5px 2px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.network-stat-table th:first-child {width:30%;text-align:left}
+.network-stat-table thead th {font-size:10px;color:var(--secondary);font-weight:550;letter-spacing:.04em;border-bottom:1px solid var(--border)}
+.network-stat-table tbody th {font-weight:500;color:var(--secondary)}
+.network-stat-table tbody td {color:var(--text);font-weight:600}
+.network-stat-table .net-stat-rx th {color:var(--accent-bright)}
+.network-stat-table tbody tr+tr {border-top:1px solid var(--border)}
+.shell main.content .dashboard-grid .llm-summary .llm-mini .llm-context-readout>svg {grid-row:1 / span 2}
+.shell main.content .dashboard-grid .llm-summary .llm-context-readout>strong {font-size:clamp(18px,1.7vw,24px);font-weight:620}
+.llm-context-meter,.llm-context-count {grid-column:2;min-width:0}
+.shell main.content .dashboard-grid .llm-summary .llm-context-meter {margin-top:4px}
+.shell main.content .dashboard-grid .llm-summary .llm-context-meter .progress {height:4px}
+.llm-context-count {font-size:10px;line-height:1.35;color:var(--secondary);margin-top:4px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.shell main.content .aliases-card.glass>.aliases-summary {min-height:64px;padding-top:10px;padding-bottom:10px}
+.shell main.content .aliases-card .aliases-summary .card-heading strong {color:var(--text);font-size:16px;font-weight:650}
+.alias-count {display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap;padding:5px 9px;background:var(--control);border:1px solid var(--border);border-radius:99px;font-size:11px;color:var(--secondary)}
+.alias-count strong {font-size:12px;color:var(--text);font-weight:650}
+.shell main.content .aliases-card .aliases-summary>svg:last-child {flex:none;transition:transform .2s ease,color .2s ease}
+.shell main.content .aliases-card[open] .aliases-summary>svg:last-child {transform:rotate(90deg);color:var(--accent-bright)}
+.shell main.content .demo-banner {padding-top:6px;padding-bottom:6px;margin-bottom:16px;align-items:center}
+.shell main.content .demo-banner svg {margin-top:0;flex-shrink:0}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .net-readout strong {font-size:24px}
+  .shell main.content .card .chart-network .signature-plot {height:54px}
+  .network-stat-table {font-size:11px}
+  .alias-count {padding:4px 7px}
+  .shell main.content .aliases-card.glass>.aliases-summary {min-height:60px;gap:9px}
+}
+@media(max-width:380px) {
+  .alias-count>span {display:none}
+  .net-readout .signature-unit {font-size:10px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .shell main.content .aliases-card .aliases-summary>svg:last-child {transition:none!important}
+}

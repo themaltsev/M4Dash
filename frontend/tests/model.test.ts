@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,validHex} from '../app/utils/model.ts'
+import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex} from '../app/utils/model.ts'
 test('Unknown is not zero',()=>{assert.equal(fmt(null),'—');assert.equal(gib(undefined),'—');assert.equal(rate(null),'—');assert.equal(fmt(0),'0')})
 test('Binary and decimal rates',()=>{assert.match(rate(1048576),/^1,00 MiB\/s$/);assert.match(rate(125000,'Mbit/s'),/^1,00 Mbit\/s$/)})
 test('Bounded history and unavailable samples',()=>{let a:number[]=[];for(let i=0;i<1000;i++)a=pushHistory(a,i);assert.equal(a.length,90);assert.equal(a[0],910);assert.equal(pushHistory(a,null),a)})
@@ -27,3 +27,5 @@ test('Board sensor selection is independent, opt-in and respects master toggle',
  assert.equal(boardSensorAvailable(s,'m1'),true);
  assert.equal(boardSensorAvailable(s,'m2'),false);
 })
+
+test('Rate conversion preserves missing values and the existing units',()=>{assert.equal(rateValue(null),null);assert.equal(rateValue(NaN),null);assert.equal(rateValue(0),0);assert.equal(rateValue(1048576,'MiB/s'),1);assert.equal(rateValue(1000000,'MB/s'),1);assert.equal(rateValue(125000,'Mbit/s'),1);assert.equal(rate(125000,'Mbit/s'),'1,00 Mbit/s')});

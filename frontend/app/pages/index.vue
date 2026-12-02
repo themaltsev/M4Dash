@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rate, phaseLabel, boardSensorSelected } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -34,6 +34,14 @@ const aliasGroups = computed(() => [
   { label:"Накопители", icon:"disk", items:s.value.disks },
   { label:"Сеть", icon:"network", items:s.value.networks },
 ].filter(g=>g.items.length));
+const aliasCount = computed(() => {
+  const ids = new Set(aliasGroups.value.flatMap(group => group.items.map(item => item.id)));
+  return [...ids].filter(id => (c.value.aliases[id] ?? "").trim().length > 0).length;
+});
+const contextPercent = computed(() => {
+  const used = s.value.llm?.context_used, total = s.value.llm?.context_total;
+  return finite(used) && used >= 0 && finite(total) && total > 0 ? clamp(used / total * 100, 0, 100) : null;
+});
 </script>
 <template>
   <div class="page-heading dashboard-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -169,8 +177,8 @@ const aliasGroups = computed(() => [
             ><small>{{ disk.detail }} · {{ gib(disk.total_bytes) }}</small>
           </div>
           <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
-            <span>↓ {{ rate(disk.read_bps, unit(disk.id)) }}</span
-            ><span>↑ {{ rate(disk.write_bps, unit(disk.id)) }}</span>
+            <span class="disk-rate disk-read" aria-label="Чтение"><span class="rate-direction" aria-hidden="true">↓</span><MetricValue :value="rateValue(disk.read_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
+            <span class="disk-rate disk-write" aria-label="Запись"><span class="rate-direction" aria-hidden="true">↑</span><MetricValue :value="rateValue(disk.write_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
           </div>
           <UnitSelect
             :model-value="unit(disk.id)"
@@ -206,11 +214,11 @@ const aliasGroups = computed(() => [
             @update:model-value="c.units[net.id] = $event"
           />
         </div>
-        <div class="network-values tw:flex tw:gap-[20px] tw:text-[14px] tw:font-semibold tw:pt-[9px] tw:flex-wrap">
-          <span class="accent-text">↓ {{ rate(net.rx_bps, unit(net.id)) }}</span
-          ><span class="info-text">↑ {{ rate(net.tx_bps, unit(net.id)) }}</span>
+        <div class="network-values precision-network-readouts">
+          <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Приём</small><strong><MetricValue :value="rateValue(net.rx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
+          <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Передача</small><strong><MetricValue :value="rateValue(net.tx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
         </div>
-        <Sparkline
+        <Sparkline network
           :values="d.history.value[`${net.id}:rx`] ?? []"
           :secondary="d.history.value[`${net.id}:tx`] ?? []" :times="d.historyTimes.value[`${net.id}:rx`] ?? []" :secondary-times="d.historyTimes.value[`${net.id}:tx`] ?? []" :unit="unit(net.id)" primary-label="↓" secondary-label="↑"
           :max="maxNet(net.id)"
@@ -236,12 +244,11 @@ const aliasGroups = computed(() => [
           <DashIcon name="clock" :size="21" /><small>Последний Decode</small
           ><strong><MetricValue :value="s.llm?.decode_last_tps" unit="t/s" :digits="1" /></strong>
         </div>
-        <div>
-          <DashIcon name="layers" :size="21" /><small>Контекст</small
-          ><strong
-            >{{ fmt(s.llm?.context_used) }} /
-            {{ fmt(s.llm?.context_total) }}</strong
-          >
+        <div class="llm-context-readout">
+          <DashIcon name="layers" :size="21" /><small>Контекст</small>
+          <strong><MetricValue :value="contextPercent" unit="%" :digits="1" /></strong>
+          <div v-if="contextPercent !== null" class="llm-context-meter"><ProgressBar :value="contextPercent" label="Заполнение контекста LLM" /></div>
+          <span class="llm-context-count">{{ fmt(s.llm?.context_used) }} / {{ fmt(s.llm?.context_total) }}</span>
         </div>
       </div>
       <div class="llm-controls"><div class="card-actions tw:flex tw:items-center tw:gap-[9px] tw:flex-wrap tw:justify-end"><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
@@ -263,6 +270,7 @@ const aliasGroups = computed(() => [
     <summary class="aliases-summary">
       <span class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="settings" :size="22" /></span>
       <span class="card-heading tw:min-w-0 tw:flex-1"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
+      <span class="alias-count" :aria-label="'Настроено названий: '+aliasCount"><strong>{{ aliasCount }}</strong><span>настроено</span></span>
       <DashIcon name="chevron-right" :size="20" />
     </summary>
     <div class="signature-alias-groups">

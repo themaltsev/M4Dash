@@ -173,3 +173,7 @@ Quiet optical rims, reduced secondary glow, clearer numeric typography and dense
 ### Master Edition
 
 The hero telemetry row and graph plot are compacted without changing the grid or hardware assets. Raster art uses a dark-only screen blend and feathered mask to remove black halos; daylight retains separate opacity and contrast. Progress tracks and switches share subdued theme tokens. Charts summarize finite measurements in the selected sample window (separate RX/TX rows) and no longer show a permanent interaction hint. A ResizeObserver measures the floating save bar for dynamic bottom space and root scroll padding; the fallback handles missing measurements. Header, backdrop, audio and animation plugins remain unchanged.
+
+### Master Precision
+
+Disk read/write speeds and network current rates use shared rate conversion with separated numeric/unit typography. Network charts keep the common-scale plot and range interaction, move RX/TX statistics into a dedicated accessible table, and use a neutral dashed TX line. Local LLM retains its horizontal summary and chip art, adds a bounded context percentage and a real context meter, and preserves token counts; unavailable context remains unknown. Alias summary shows the number of configured names for known sensors. The demo notice is more compact. Header and backdrop are untouched.
