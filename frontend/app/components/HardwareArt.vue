@@ -4,9 +4,9 @@ const props = defineProps<{ kind: ArtKind }>();
 const base = useRuntimeConfig().app.baseURL.replace(/\/?$/, "/");
 const files = computed(() => {
   if (props.kind === "ribbon") return ["ribbon.svg"];
-  const names = [props.kind + ".webp", props.kind + ".png"];
-  if (props.kind === "board") names.push("motherboard.webp", "motherboard.png");
-  return [...names, props.kind + ".svg"];
+  // Prefer the new HD PNG assets, including the alternate motherboard name.
+  const names = props.kind === "board" ? ["board", "motherboard"] : [props.kind];
+  return [...names.map(name => name + ".png"), ...names.map(name => name + ".webp"), props.kind + ".svg"];
 });
 const attempt = ref(0);
 const file = computed(() => files.value[attempt.value]);
