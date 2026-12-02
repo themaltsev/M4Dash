@@ -157,3 +157,7 @@ After the first full-document intro, successful path changes animate the resolve
 ### Daylight Glass
 
 Light dashboard tokens are inherited from `main.content` under the light theme instead of relying on a scoped ancestor selector. This preserves the dark optical palette while giving sensor tiles, icons, pills, progress tracks, switches, chart strokes and controls a dedicated high-contrast light finish. Artwork is more softly feathered, with lower-opacity edge illumination. Header and layout geometry are unchanged.
+
+### M4 Atmosphere
+
+A single fixed viewport background replaces the old page-height-dependent ambient ribbon. `AmbientBackdrop.vue` keeps the original `public/art/ribbon.svg`, adds two custom silk-wave families, fine orbital curves and four feathered radial light volumes. All follow the active accent and glow slider, with softer light-theme and mobile values. The background does not animate with scroll or tab changes, has no pointer interactions, timers, WebGL or new packages, and is hidden for reduced transparency, forced colors and print. The existing `.ambient-ribbon` GSAP startup target is preserved; header markup, card geometry and hardware artwork are unchanged.
