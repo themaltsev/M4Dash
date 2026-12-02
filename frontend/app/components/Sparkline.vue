@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { chartPoints, smoothChartPath, fmt, rate, finite } from "~/utils/model";
+import { summarizeSamples } from "~/utils/chartStats";
 const p=withDefaults(defineProps<{values:number[];secondary?:number[];times?:number[];secondaryTimes?:number[];max?:number;min?:number;label?:string;unit?:string;primaryLabel?:string;secondaryLabel?:string;compact?:boolean}>(),{max:100,min:0,label:"История показателя",unit:"%",primaryLabel:"",secondaryLabel:""});
 const id=useId(), limit=ref(90), cursor=ref<number|null>(null);
 const ranges=computed(()=>[30,60,90].filter(n=>n===90||p.values.length>n));
 const values=computed(()=>p.values.filter(finite).slice(-limit.value));
 const times=computed(()=>p.times?.length===p.values.length?p.times.slice(-limit.value):[]);
 const secondary=computed(()=> (p.secondary??[]).filter(finite).slice(-limit.value));
+const summaries=computed(()=>[{name:p.primaryLabel,stats:summarizeSamples(values.value)},{name:p.secondaryLabel,stats:summarizeSamples(secondary.value)}].filter(row=>row.stats!==null));
 const points=computed(()=>chartPoints(values.value,p.min,p.max));
 const primary=computed(()=>smoothChartPath(points.value));
 const second=computed(()=>smoothChartPath(chartPoints(secondary.value,p.min,p.max)));
@@ -25,7 +27,7 @@ function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape
 </script>
 <template>
  <div class="signature-chart" :class="{ 'chart-compact':compact }">
-  <div class="chart-toolbar"><div class="chart-title"><strong>История</strong><span>{{ values.length }} изм.</span></div><div v-if="!compact && ranges.length>1" class="chart-ranges" role="group" aria-label="Диапазон измерений"><button v-for="n in ranges" :key="n" type="button" :aria-pressed="limit===n" :aria-label="n===90?'Все доступные измерения':'Последние '+n+' измерений'" @click="limit=n;cursor=null">{{ n===90&&p.values.length<90?'Все':n }}</button></div></div>
+  <div class="chart-toolbar"><div class="chart-title"><strong>История</strong><span>{{ values.length }} изм.</span></div><div v-if="summaries.length" class="chart-stats" :class="{ 'chart-stats-dual':summaries.length>1 }" aria-label="Статистика выбранных измерений"><div v-for="(row,i) in summaries" :key="i" class="chart-stats-line"><span v-if="row.name" class="chart-series-label">{{ row.name }}</span><span><small>MIN</small> <b>{{ display(row.stats?.min) }}</b></span><span><small>AVG</small> <b>{{ display(row.stats?.avg) }}</b></span><span><small>MAX</small> <b>{{ display(row.stats?.max) }}</b></span></div></div><div v-if="!compact && ranges.length>1" class="chart-ranges" role="group" aria-label="Диапазон измерений"><button v-for="n in ranges" :key="n" type="button" :aria-pressed="limit===n" :aria-label="n===90?'Все доступные измерения':'Последние '+n+' измерений'" @click="limit=n;cursor=null">{{ n===90&&p.values.length<90?'Все':n }}</button></div></div>
   <div class="chart-body">
   <div class="sparkline signature-plot" :aria-label="label+'; стрелки для просмотра измерений'" role="group" tabindex="0" @pointermove="move" @pointerleave="cursor=null" @keydown="key" @blur="cursor=null">
    <svg viewBox="0 0 320 64" preserveAspectRatio="none" aria-hidden="true">
@@ -40,6 +42,6 @@ function key(e:KeyboardEvent){if(!["ArrowLeft","ArrowRight","Home","End","Escape
   </div>
   <div class="chart-axis" aria-hidden="true"><span>{{ display(max) }}</span><span v-if="!compact">{{ display((max+min)/2) }}</span><span>{{ display(min) }}</span></div>
   </div>
-  <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary.length"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span v-else class="chart-hint">Выберите точку</span><span>Сейчас</span></div>
+  <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary.length"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span>Сейчас</span></div>
  </div>
 </template>

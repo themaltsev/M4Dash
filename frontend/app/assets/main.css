@@ -750,3 +750,127 @@ html[data-m4-startup-theme="light"] body { background-color:#eef0f4; }
 }
 @media(prefers-reduced-motion:reduce){.shell main.content input[type="checkbox"],.shell main.content input[type="checkbox"]::after,.chart-ranges button{transition:none}}
 @media(prefers-reduced-transparency:reduce),print{.shell main.content .dashboard-grid .card.art-card::after,.shell main.content .aliases-card::after{display:none!important}}
+
+/* Master Edition: compact telemetry, precise glass and consistent controls.
+   No changes to the backdrop, header or application grid. */
+.shell {
+  --master-track:rgba(255,255,255,.085);
+  --master-track-edge:rgba(255,255,255,.10);
+  --master-switch-off:color-mix(in srgb,var(--control) 75%,var(--secondary) 25%);
+  --master-switch-on:color-mix(in srgb,var(--accent) 22%,var(--control));
+  --master-switch-knob:color-mix(in srgb,var(--accent) 62%,var(--text));
+  --master-switch-edge:color-mix(in srgb,var(--accent) 50%,var(--border));
+}
+.shell[data-theme="light"] {
+  --master-track:#dfe5ec;
+  --master-track-edge:#25354b18;
+  --master-switch-off:#e1e6ec;
+  --master-switch-on:color-mix(in srgb,var(--accent) 19%,#fff);
+  --master-switch-knob:color-mix(in srgb,var(--accent) 56%,#263442);
+  --master-switch-edge:color-mix(in srgb,var(--accent) 42%,#cbd4df);
+}
+.shell main.content .dashboard-grid .card.signature-hero {padding:20px;min-height:0}
+.shell main.content .dashboard-grid .card.signature-hero .card-head {margin-bottom:12px}
+.shell main.content .dashboard-grid .card.signature-hero .hero-telemetry {min-height:112px;gap:12px}
+.shell main.content .dashboard-grid .card.signature-hero .hero-art-stage {min-height:112px}
+.shell main.content .dashboard-grid .card.signature-hero .big-number {font-size:clamp(46px,4.25vw,64px);line-height:1.02}
+.shell main.content .dashboard-grid .card.signature-hero .hero-readout {gap:3px}
+.shell main.content .dashboard-grid .card.signature-hero .hero-details {gap:1px;line-height:1.35}
+.shell main.content .dashboard-grid .card.signature-hero .signature-chart {margin-top:8px;padding-top:7px}
+.shell main.content .card.signature-hero .signature-chart .signature-plot {height:66px}
+.shell main.content .card.signature-hero .chart-caption {min-height:17px}
+.shell main.content .card.signature-hero .hero-art-stage {
+  background:radial-gradient(ellipse 58% 55% at 53% 57%,rgba(var(--accent-rgb),calc(var(--glow)*.09)),transparent 88%);
+}
+.shell[data-theme="dark"] main.content .card.signature-hero .hero-art-stage .hardware-art[data-raster="true"] {mix-blend-mode:screen}
+.shell[data-theme="dark"] main.content .card.signature-hero .hero-art-stage .hardware-art[data-raster="true"] img {
+  opacity:var(--art-strength);
+  filter:var(--logo-tint,hue-rotate(0deg)) contrast(1.06);
+  mask-image:radial-gradient(ellipse closest-side,#000 52%,#000e 72%,#0007 89%,transparent);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 52%,#000e 72%,#0007 89%,transparent);
+}
+.shell[data-theme="light"] main.content .card.signature-hero .hero-art-stage .hardware-art[data-raster="true"] img {
+  opacity:calc(var(--art-strength) * 1.15);
+  filter:var(--logo-tint,hue-rotate(0deg)) contrast(.92) brightness(1.12);
+  mask-image:radial-gradient(ellipse closest-side,#000 34%,#000b 64%,#0005 84%,transparent);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 34%,#000b 64%,#0005 84%,transparent);
+}
+.shell[data-theme="dark"] main.content .dashboard-grid .card.art-card {
+  background-image:linear-gradient(123deg,#ffffff10,transparent 35%,#ffffff04 69%,transparent),
+    radial-gradient(ellipse at 12% -20%,#c0c9dc0c,transparent 59%),
+    radial-gradient(ellipse at 96% 3%,rgba(var(--accent-rgb),calc(var(--glow)*.055)),transparent 67%);
+}
+.shell[data-theme="dark"] main.content .dashboard-grid .card.signature-hero {
+  background-image:linear-gradient(123deg,#ffffff12,transparent 43%,#ffffff04 80%),
+    radial-gradient(ellipse at 96% 10%,rgba(var(--accent-rgb),calc(var(--glow)*.085)),transparent 65%);
+}
+.shell main.content .dashboard-grid .card.art-card::after,
+.shell main.content .aliases-card::after {
+  display:block!important;
+  border-top-color:var(--m4-rim-highlight);
+  mask-image:linear-gradient(90deg,transparent 8%,#000a 27%,#000 43%,#0003 67%,transparent 89%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 8%,#000a 27%,#000 43%,#0003 67%,transparent 89%);
+}
+.shell[data-theme] main.content .card.art-card .progress,
+.shell[data-theme] main.content .card:not(.art-card) .progress {
+  height:7px;background:var(--master-track);
+  box-shadow:inset 0 0 0 1px var(--master-track-edge);
+}
+.shell[data-theme] main.content .card.art-card .progress>div,
+.shell[data-theme] main.content .card:not(.art-card) .progress>div {
+  background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 62%,#fff));
+  box-shadow:inset 0 1px 0 #ffffff38;
+}
+.shell[data-theme] main.content .toggle,
+.shell[data-theme] main.content .card.art-card .toggle {
+  background:var(--master-switch-off);border-color:var(--master-track-edge);
+  box-shadow:none;
+}
+.shell[data-theme] main.content .toggle span,
+.shell[data-theme] main.content .card.art-card .toggle span {
+  background:var(--secondary);box-shadow:0 1px 2px #0002;
+}
+.shell[data-theme] main.content .toggle.on,
+.shell[data-theme] main.content .card.art-card .toggle.on {
+  background:var(--master-switch-on);border-color:var(--master-switch-edge);box-shadow:none;
+}
+.shell[data-theme] main.content .toggle.on span,
+.shell[data-theme] main.content .card.art-card .toggle.on span {background:var(--master-switch-knob);box-shadow:none}
+.chart-toolbar {flex-wrap:wrap;gap:5px 10px;min-height:27px;margin-bottom:4px}
+.chart-stats {min-width:0;display:flex;flex-direction:column;gap:3px;margin-inline-start:auto}
+.chart-stats-line {display:flex;flex-wrap:wrap;gap:4px 9px;align-items:baseline}
+.chart-stats-line>span {white-space:nowrap;font-variant-numeric:tabular-nums}
+.chart-stats-line small {font-size:9px;font-weight:550;letter-spacing:.035em;color:var(--secondary)}
+.chart-stats-line b {font-size:11px;font-weight:600;color:var(--text)}
+.chart-series-label {color:var(--accent-bright);font-size:11px;font-weight:650}
+.chart-compact .chart-stats {gap:1px}
+.chart-compact .chart-stats-line {gap:4px 7px}
+.chart-compact .chart-stats-line b {font-size:10px}
+.chart-compact .chart-stats-line small {font-size:9px}
+.shell .save-bar {bottom:max(14px,env(safe-area-inset-bottom));background-color:color-mix(in srgb,var(--surface) 96%,transparent);background-image:linear-gradient(130deg,var(--surface-sheen),transparent 62%);z-index:10}
+.shell:has(.save-bar) {padding-bottom:var(--m4-save-reserve,160px)}
+html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
+@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .shell main.content .dashboard-grid .card.signature-hero {padding:16px}
+  .shell main.content .dashboard-grid .card.signature-hero .hero-telemetry,.shell main.content .dashboard-grid .card.signature-hero .hero-art-stage {min-height:105px}
+  .shell main.content .card.signature-hero .signature-chart .signature-plot {height:62px}
+  .chart-stats {order:3;width:100%;margin-inline-start:0}
+  .chart-stats-line {justify-content:space-between}
+  .shell .save-bar {gap:8px;padding:11px 12px}
+}
+@media(forced-colors:active) {
+  .shell[data-theme] main.content .card.art-card .progress,
+.shell[data-theme] main.content .card:not(.art-card) .progress {border:1px solid CanvasText;background:Canvas}
+  .shell[data-theme] main.content .card.art-card .progress>div,
+.shell[data-theme] main.content .card:not(.art-card) .progress>div {background:Highlight;forced-color-adjust:none}
+  .shell[data-theme] main.content .toggle,.shell[data-theme] main.content .card.art-card .toggle {border:1px solid ButtonText}
+  .shell[data-theme] main.content .toggle.on,.shell[data-theme] main.content .card.art-card .toggle.on {background:Highlight}
+}
+@media(prefers-reduced-transparency:reduce),print {
+  .shell main.content .dashboard-grid .card.art-card::after,.shell main.content .aliases-card::after {display:none!important}
+  .shell .save-bar {background:var(--surface)}
+}
+@media print {
+  .shell:has(.save-bar) {padding-bottom:24px}
+  html:has(.save-bar) {scroll-padding-bottom:0}
+}

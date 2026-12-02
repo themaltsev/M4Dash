@@ -169,3 +169,7 @@ The light-mode vignette now consumes an inherited `--atmos-vignette-opacity` tok
 ### Obsidian Glass 2.0
 
 Quiet optical rims, reduced secondary glow, clearer numeric typography and denser but readable technical labels. Both themes retain their own palette. Native selects are replaced by a generic typed M4Select with a teleported viewport-positioned listbox, keyboard navigation, typeahead, dismissal and selected-state indicators; existing value types, unavailable sensor choices and disabled fieldsets are preserved. No new dependencies or changes to agent API, header, startup timing or fixed background geometry. Mixed scoped global selectors are removed in favor of explicit global ancestor selectors or inherited tokens.
+
+### Master Edition
+
+The hero telemetry row and graph plot are compacted without changing the grid or hardware assets. Raster art uses a dark-only screen blend and feathered mask to remove black halos; daylight retains separate opacity and contrast. Progress tracks and switches share subdued theme tokens. Charts summarize finite measurements in the selected sample window (separate RX/TX rows) and no longer show a permanent interaction hint. A ResizeObserver measures the floating save bar for dynamic bottom space and root scroll padding; the fallback handles missing measurements. Header, backdrop, audio and animation plugins remain unchanged.

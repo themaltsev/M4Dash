@@ -16,6 +16,29 @@ if (cachedAppearance && !d.ready.value) {
 }
 const sounds = useUiSounds();
 let removeSounds: (() => void) | undefined;
+// Reserve space for the actual floating bar, including wrapped text and safe-area.
+const saveBar = ref<HTMLElement | null>(null);
+let saveBarObserver: ResizeObserver | undefined;
+function clearSaveReserve() {
+  if (import.meta.client) document.documentElement.style.removeProperty("--m4-save-reserve");
+}
+function measureSaveBar() {
+  const el = saveBar.value;
+  if (!el) { clearSaveReserve(); return; }
+  const bottom = Number.parseFloat(getComputedStyle(el).bottom) || 0;
+  document.documentElement.style.setProperty("--m4-save-reserve", Math.ceil(el.offsetHeight + Math.max(0,bottom) + 24) + "px");
+}
+watch(saveBar, (el) => {
+  if (!import.meta.client) return;
+  saveBarObserver?.disconnect();
+  saveBarObserver = undefined;
+  if (!el) { clearSaveReserve(); return; }
+  measureSaveBar();
+  if (typeof ResizeObserver !== "undefined") {
+    saveBarObserver = new ResizeObserver(measureSaveBar);
+    saveBarObserver.observe(el);
+  }
+}, { flush: "post" });
 const prefersDark = ref(import.meta.client ? matchMedia("(prefers-color-scheme: dark)").matches : true);
 let media: MediaQueryList | undefined,
   stream: EventSource | undefined,
@@ -111,6 +134,7 @@ async function connect() {
 }
 onMounted(() => {
   removeSounds = sounds.install();
+  window.addEventListener("resize", measureSaveBar);
   media = matchMedia("(prefers-color-scheme: dark)");
   updateMedia();
   media.addEventListener("change", updateMedia);
@@ -153,6 +177,9 @@ watch(
 );
 onBeforeUnmount(() => {
   removeSounds?.();
+  saveBarObserver?.disconnect();
+  window.removeEventListener("resize", measureSaveBar);
+  clearSaveReserve();
   stopped = true;
   media?.removeEventListener("change", updateMedia);
   stream?.close();
@@ -242,7 +269,7 @@ onBeforeUnmount(() => {
       >
     </footer>
     <Transition name="signature-save"
-      ><div v-if="d.dirty.value" class="save-bar glass">
+      ><div v-if="d.dirty.value" ref="saveBar" class="save-bar glass">
         <div>
           <strong>Несохранённые изменения</strong
           ><small
