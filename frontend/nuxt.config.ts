@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineNuxtConfig({
   ssr: false,
+  spaLoadingTemplate: true,
   devtools: { enabled: false },
   css: ['~/assets/main.css'],
   vite: { plugins: [tailwindcss()], server: { allowedHosts: ['dev.m4proxy.ru'] } },

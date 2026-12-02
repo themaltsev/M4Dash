@@ -141,3 +141,7 @@ Reference refinement: full-card clipping with per-image feathering, neutral glas
 ### Tailwind CSS 4
 
 Basic layout, sizing, spacing and typography are expressed as prefixed `tw:` utilities in Vue templates. Tailwind is integrated via `@tailwindcss/vite`. Preflight is intentionally omitted; unlayered existing CSS retains precedence for responsive overrides, optical glass, theme variables, hardware masks, native input pseudo-elements and SVG morphing. Existing semantic classes remain as styling hooks. Run `npm install`, `npm run typecheck`, `npm test` and `npm run build` in `frontend/` after updating dependencies.
+
+### Startup animation
+Nuxt's `app/spa-loading-template.html` provides an inline SVG wordmark and ECG pulse before the client bundle mounts. The outline uses stroke dash offset, gradient fill and a clipped light sweep, inspired by M4Proxy's Background3D startup wordmark. The loading rail is indeterminate, not a fake percent. A client plugin gives the first stroke pass up to one additional second on fast starts, skipped for reduced motion or hidden tabs. Nuxt owns removal at mount; there is no persistent overlay or API wait, and no replay on tab navigation. No autoplay sound, WebGL or extra assets.
+Tailwind and its Vite plugin are required build dependencies. After pulling a dependency change, run `npm install --include=dev` in `frontend/`, then restart the existing Nuxt dev process. A missing package cannot be repaired by HMR.

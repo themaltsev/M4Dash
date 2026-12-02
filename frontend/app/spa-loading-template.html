@@ -1,0 +1,63 @@
+<!-- Self-contained SPA loading screen: no fonts, images, JS bundles or external requests. -->
+<div id="m4-startup" role="status" aria-live="polite" aria-label="Загрузка M4Dash">
+  <div class="m4-startup-field" aria-hidden="true"></div>
+  <div class="m4-startup-stage">
+    <svg class="m4-startup-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 228" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="m4s-metal" x1="0" y1="0" x2="1" y2="1">
+          <stop stop-color="#fff1d4"/><stop offset=".28" stop-color="#ffb75c"/><stop offset=".6" stop-color="#ff8500"/><stop offset="1" stop-color="#a64b0c"/>
+        </linearGradient>
+        <linearGradient id="m4s-silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#a8a8b4"/></linearGradient>
+        <linearGradient id="m4s-shine"><stop stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff6de"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+        <linearGradient id="m4s-pulse"><stop stop-color="#ff8a00" stop-opacity="0"/><stop offset=".24" stop-color="#ff8a00" stop-opacity=".6"/><stop offset=".50" stop-color="#fff0c7"/><stop offset=".78" stop-color="#ff8a00" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a00" stop-opacity="0"/></linearGradient>
+        <clipPath id="m4s-word-clip">
+          <text x="280" y="137" text-anchor="middle" font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="93" font-weight="800" letter-spacing="-5">M4Dash</text>
+        </clipPath>
+      </defs>
+      <g class="m4-startup-orbits" stroke="#ff9d39">
+        <path d="M42 58H128 M432 58H518 M56 186H160 M400 186H504" stroke-opacity=".22"/>
+        <path d="M42 58v16m476-16v16M56 186v-16m448 16v-16" stroke-opacity=".32"/>
+        <circle cx="280" cy="105" r="104" stroke-opacity=".055"/>
+        <circle cx="280" cy="105" r="118" stroke-dasharray="1 9" stroke-opacity=".11"/>
+      </g>
+      <g font-family="Inter, Segoe UI, system-ui, sans-serif" font-size="93" font-weight="800" letter-spacing="-5" text-anchor="middle">
+        <text class="m4-startup-draw" x="280" y="137" stroke="url(#m4s-metal)" stroke-width="1.5" stroke-linejoin="round">M4Dash</text>
+        <text class="m4-startup-solid" x="280" y="137" fill="url(#m4s-silver)"><tspan fill="url(#m4s-metal)">M4</tspan>Dash</text>
+      </g>
+      <g clip-path="url(#m4s-word-clip)">
+        <rect class="m4-startup-shine" x="-145" y="34" width="145" height="125" fill="url(#m4s-shine)" transform="skewX(-17)" opacity=".8"/>
+      </g>
+      <path class="m4-startup-pulse-base" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="#ff9a36" stroke-opacity=".12" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="m4-startup-pulse" pathLength="1" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="url(#m4s-pulse)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      <path class="m4-startup-trail" pathLength="1" d="M45 172H188L204 164L218 180L235 151L254 192L272 169H289L301 160L314 177L327 172H515" stroke="#fff2d8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="m4-startup-caption" aria-hidden="true">SYSTEM MONITOR <span></span> OBSIDIAN GLASS</div>
+    <div class="m4-startup-track" aria-hidden="true"><span></span></div>
+    <div class="m4-startup-status">Инициализация интерфейса<span aria-hidden="true">…</span></div>
+  </div>
+</div>
+<style>
+#m4-startup{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;box-sizing:border-box;padding:24px;background:#0c0c10;color:#f5f5f7;font-family:Inter,'Segoe UI',system-ui,sans-serif;isolation:isolate}
+.m4-startup-field{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 460px 270px at 50% 43%,#ff8a0011,transparent 75%),radial-gradient(ellipse 450px 200px at 0 0,#ff8a0018,transparent),radial-gradient(ellipse 500px 240px at 100% 100%,#ff8a000b,transparent)}
+.m4-startup-stage{position:relative;width:min(560px,100%);text-align:center}
+.m4-startup-logo{display:block;width:100%;height:auto;overflow:visible}
+.m4-startup-orbits{animation:m4s-appear .8s ease-out both}
+.m4-startup-draw{stroke-dasharray:620;stroke-dashoffset:620;filter:drop-shadow(0 0 8px #ff900066);animation:m4s-draw 1.15s cubic-bezier(.2,.65,.25,1) both,m4s-outline-out .5s .85s ease-out forwards}
+.m4-startup-solid{opacity:0;filter:drop-shadow(0 4px 14px #ff850023);animation:m4s-appear .65s .56s ease-out both}
+.m4-startup-shine{animation:m4s-sweep .92s .8s cubic-bezier(.22,.6,.3,1) both}
+.m4-startup-pulse{stroke-dasharray:1;stroke-dashoffset:1;filter:drop-shadow(0 0 5px #ff8a00);animation:m4s-pulse .85s .24s cubic-bezier(.2,.6,.3,1) both}
+.m4-startup-trail{stroke-dasharray:.055 2;stroke-dashoffset:.055;opacity:0;filter:drop-shadow(0 0 5px #ffad57);animation:m4s-trail .85s .24s linear both}
+.m4-startup-caption{display:flex;justify-content:center;align-items:center;gap:10px;font-size:clamp(8px,2vw,11px);font-weight:650;letter-spacing:clamp(1.2px,.4vw,3px);color:#a9a9b5;animation:m4s-appear .6s .48s both}
+.m4-startup-caption span{width:4px;height:4px;border-radius:50%;background:#ff9a36;box-shadow:0 0 12px #ff8a00}
+.m4-startup-track{height:2px;width:min(184px,56%);margin:26px auto 12px;border-radius:99px;overflow:hidden;background:#ffffff12}
+.m4-startup-track span{display:block;width:44%;height:100%;border-radius:inherit;background:linear-gradient(90deg,transparent,#ff9a36,#ffe6bd,transparent);animation:m4s-progress 1.45s .18s ease-in-out infinite}
+.m4-startup-status{font-size:12px;letter-spacing:.25px;color:#a2a2ae;animation:m4s-appear .6s .5s both}
+@keyframes m4s-draw{to{stroke-dashoffset:0}}
+@keyframes m4s-outline-out{to{opacity:0}}
+@keyframes m4s-appear{from{opacity:0}to{opacity:1}}
+@keyframes m4s-sweep{from{transform:translateX(0) skewX(-17deg)}to{transform:translateX(780px) skewX(-17deg)}}
+@keyframes m4s-pulse{to{stroke-dashoffset:0}}
+@keyframes m4s-trail{0%{stroke-dashoffset:.055;opacity:0}9%,90%{opacity:1}100%{stroke-dashoffset:-1;opacity:0}}
+@keyframes m4s-progress{from{transform:translateX(-110%)}to{transform:translateX(345%)}}
+@media(prefers-reduced-motion:reduce){#m4-startup *{animation:none!important}.m4-startup-draw,.m4-startup-shine,.m4-startup-trail{opacity:0}.m4-startup-solid{opacity:1}.m4-startup-pulse{stroke-dashoffset:0}.m4-startup-track span{transform:translateX(64%)}}
+</style>
