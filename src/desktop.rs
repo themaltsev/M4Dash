@@ -27,6 +27,7 @@ enum UserEvent {
 struct DesktopApp {
     address: String,
     visible_at_start: bool,
+    proxy: EventLoopProxy<UserEvent>,
     window: Option<Window>,
     webview: Option<WebView>,
     _tray: Option<TrayIcon>,
@@ -53,7 +54,7 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
             }
         };
         let url = format!("http://{}/", self.address);
-        let theme_proxy = event_loop.create_proxy();
+        let theme_proxy = self.proxy.clone();
         let webview = match WebViewBuilder::new()
             .with_url(&url)
             .with_navigation_handler(|url| url.starts_with("http://127.0.0.1:17856/"))
@@ -195,6 +196,7 @@ pub fn run(
     let mut app = DesktopApp {
         address: address.to_string(),
         visible_at_start: !background,
+        proxy: proxy.clone(),
         window: None,
         webview: None,
         _tray: Some(tray),
