@@ -2176,6 +2176,8 @@ impl MonitorApp {
                 self.settings
                     .layout_groups
                     .push(crate::config::LayoutGroup {
+                        id: format!("group-{}", self.settings.layout_groups.len() + 1),
+                        name: format!("Group {}", self.settings.layout_groups.len() + 1),
                         first: String::new(),
                         second: String::new(),
                         width_chars: 28,

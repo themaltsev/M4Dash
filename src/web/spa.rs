@@ -9,23 +9,24 @@ use axum::{
     Router,
 };
 
-use super::embed::{has_embedded_dist, get_embedded_dist};
+use super::embed::{get_embedded_dist, has_embedded_dist};
 
 /// Build SPA router (fallback for client-side routes).
 pub fn build_spa_router() -> Router {
     if has_embedded_dist() {
-        Router::new()
-            .route("/*path", get(spa_fallback))
+        Router::new().route("/*path", get(spa_fallback))
     } else {
-        Router::new()
-            .route("/*path", get(|| async { "M4Dash — no frontend built yet" }))
+        Router::new().route("/*path", get(|| async { "M4Dash — no frontend built yet" }))
     }
 }
 
 async fn spa_fallback() -> impl IntoResponse {
     let html = include_str!("../../frontend/.output/public/index.html");
     (
-        [(axum::http::header::CONTENT_TYPE, HeaderValue::from_static("text/html; charset=utf-8"))],
+        [(
+            axum::http::header::CONTENT_TYPE,
+            HeaderValue::from_static("text/html; charset=utf-8"),
+        )],
         Html(html.to_string()),
     )
 }

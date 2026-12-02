@@ -231,7 +231,10 @@ pub fn system_accent_color() -> Option<[u8; 3]> {
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct LayoutGroup {
+    pub id: String,
+    pub name: String,
     pub first: String,
     pub second: String,
     #[serde(default = "default_group_width")]
@@ -240,6 +243,18 @@ pub struct LayoutGroup {
 
 fn default_group_width() -> u16 {
     28
+}
+
+impl Default for LayoutGroup {
+    fn default() -> Self {
+        Self {
+            id: String::new(),
+            name: String::new(),
+            first: String::new(),
+            second: String::new(),
+            width_chars: default_group_width(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -280,13 +295,19 @@ pub struct Settings {
     pub accent_color: [u8; 3],
     pub surface_opacity: f32,
     pub glass_intensity: f32,
+    #[serde(default = "default_web_blur")]
+    pub web_blur: f32,
     pub backdrop_type: BackdropType,
+}
+
+fn default_web_blur() -> f32 {
+    20.0
 }
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            schema_version: 4,
+            schema_version: 5,
             language: Language::default(),
             theme_mode: ThemeMode::System,
             legacy_dark_theme: None,
@@ -316,16 +337,22 @@ impl Default for Settings {
                 LayoutGroup {
                     first: "network:rx".into(),
                     second: "network:tx".into(),
+                    id: "group-1".into(),
+                    name: "Network".into(),
                     width_chars: 14,
                 },
                 LayoutGroup {
                     first: "cpu".into(),
                     second: "ram".into(),
+                    id: "group-2".into(),
+                    name: "System".into(),
                     width_chars: 30,
                 },
                 LayoutGroup {
                     first: "gpu".into(),
                     second: "llm".into(),
+                    id: "group-3".into(),
+                    name: "Compute".into(),
                     width_chars: 30,
                 },
             ],
@@ -336,6 +363,7 @@ impl Default for Settings {
             accent_color: [255, 138, 0],
             surface_opacity: 0.85,
             glass_intensity: 0.5,
+            web_blur: default_web_blur(),
         }
     }
 }
@@ -391,6 +419,10 @@ impl Settings {
                     if s.schema_version < 4 {
                         s.backdrop_type = BackdropType::Auto;
                         s.schema_version = 4;
+                    }
+                    if s.schema_version < 5 {
+                        s.web_blur = default_web_blur();
+                        s.schema_version = 5;
                     }
                     Ok(s)
                 }

@@ -80,6 +80,8 @@ Section "M4Dash" SEC_MAIN
   File "${APP_STAGE}\LibreHardwareMonitorLib.dll"
   File "${APP_STAGE}\LICENSE-LibreHardwareMonitor.txt"
   File "${APP_STAGE}\README_Portable.md"
+  SetOutPath "$INSTDIR\assets\dist"
+  File /r "${APP_STAGE}\assets\dist\*.*"
   ${If} ${FileExists} "$PreviousInstallDir\M4PCMonitor.exe"
     CopyFiles /SILENT "$INSTDIR\M4Dash.exe" "$PreviousInstallDir\M4PCMonitor.exe"
     SetFileAttributes "$PreviousInstallDir\M4PCMonitor.exe" HIDDEN

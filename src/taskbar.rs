@@ -5,7 +5,7 @@
 //! viewport and trying to locate/reparent that window after the fact.
 use std::os::windows::ffi::OsStrExt;
 use std::sync::{
-    atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, Ordering},
+    atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU64, AtomicU8, Ordering},
     LazyLock, Mutex, Once,
 };
 use std::{
@@ -28,10 +28,11 @@ use windows::{
         System::LibraryLoader::GetModuleHandleW,
         UI::WindowsAndMessaging::{
             AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
-            FindWindowExW, FindWindowW, GetClientRect, GetCursorPos, GetParent, GetWindowLongPtrW,
-            GetWindowRect, RegisterClassW, SetLayeredWindowAttributes, SetParent,
-            SetWindowLongPtrW, SetWindowPos, ShowWindow, TrackPopupMenu, GWL_STYLE, LWA_COLORKEY,
-            MF_STRING, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_SHOWNA, TPM_NONOTIFY,
+            DispatchMessageW, FindWindowExW, FindWindowW, GetClientRect, GetCursorPos, GetParent,
+            GetWindowLongPtrW, GetWindowRect, PeekMessageW, RegisterClassW,
+            SetLayeredWindowAttributes, SetParent, SetWindowLongPtrW, SetWindowPos, ShowWindow,
+            TrackPopupMenu, TranslateMessage, GWL_STYLE, LWA_COLORKEY, MF_STRING, PM_REMOVE,
+            SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_SHOWWINDOW, SW_SHOWNA, TPM_NONOTIFY,
             TPM_RETURNCMD, TPM_RIGHTBUTTON, WM_CONTEXTMENU, WM_ERASEBKGND, WM_PAINT, WNDCLASSW,
             WS_CHILD, WS_CLIPSIBLINGS, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
         },
@@ -55,9 +56,13 @@ static EMPTY_LOGGED: AtomicBool = AtomicBool::new(false);
 static WINDOW_LOGGED: AtomicBool = AtomicBool::new(false);
 static CREATE_ERROR_LOGGED: AtomicBool = AtomicBool::new(false);
 static POSITION_LOGGED: AtomicBool = AtomicBool::new(false);
+static TASKBAR_ACTION: AtomicU8 = AtomicU8::new(0);
+
+pub fn take_taskbar_action() -> u8 {
+    TASKBAR_ACTION.swap(0, Ordering::AcqRel)
+}
 
 pub fn show_text_overlay(
-    _ctx: &eframe::egui::Context,
     columns: Vec<(String, u16)>,
     font_size: f32,
     color: [u8; 3],
@@ -120,6 +125,246 @@ pub fn show_text_overlay(
             ));
         }
     }
+}
+
+/// Keep the Windows taskbar overlay live while the WebView window is hidden.
+pub fn start_webview_refresher(
+    settings: std::sync::Arc<std::sync::RwLock<crate::config::Settings>>,
+    hardware: std::sync::Arc<std::sync::RwLock<crate::hardware::Snapshot>>,
+    extra: std::sync::Arc<std::sync::RwLock<crate::hardware::ExtraSnapshot>>,
+    llm: std::sync::Arc<std::sync::RwLock<crate::llm::LlmSnapshot>>,
+    shutdown: std::sync::Arc<AtomicBool>,
+) {
+    std::thread::Builder::new()
+        .name("m4-webview-taskbar".into())
+        .spawn(move || {
+            use std::sync::atomic::Ordering;
+            while !shutdown.load(Ordering::Acquire) {
+                let current = settings
+                    .read()
+                    .map(|value| value.clone())
+                    .unwrap_or_default();
+                if !current.show_taskbar {
+                    hide_text_overlay();
+                } else {
+                    let snapshot = hardware.read().map(|v| v.clone()).unwrap_or_default();
+                    let extra = extra.read().map(|v| v.clone()).unwrap_or_default();
+                    let llm = llm.read().map(|v| v.clone()).unwrap_or_default();
+                    let mut visible = Vec::new();
+                    for (index, group) in current.layout_groups.iter().enumerate() {
+                        let top = taskbar_metric(&group.first, &current, &snapshot, &extra, &llm)
+                            .unwrap_or_default();
+                        let bottom =
+                            taskbar_metric(&group.second, &current, &snapshot, &extra, &llm)
+                                .unwrap_or_default();
+                        if !top.is_empty() || !bottom.is_empty() {
+                            visible.push((format!("{top}\n{bottom}"), group.width_chars));
+                        }
+                        let _ = index;
+                    }
+                    let font_path =
+                        current
+                            .custom_fonts
+                            .get(&current.font_family)
+                            .and_then(|file| {
+                                crate::config::Settings::data_dir()
+                                    .ok()
+                                    .map(|dir| dir.join("fonts").join(file))
+                            });
+                    show_text_overlay(
+                        visible,
+                        current.font_size,
+                        current.text_color,
+                        &current.font_family,
+                        current.column_spacing_px,
+                        font_path.as_deref(),
+                    );
+                }
+                let delay = settings
+                    .read()
+                    .map(|s| s.refresh_ms.clamp(250, 10_000))
+                    .unwrap_or(1000);
+                let until = std::time::Instant::now() + std::time::Duration::from_millis(delay);
+                while std::time::Instant::now() < until && !shutdown.load(Ordering::Acquire) {
+                    pump_taskbar_messages();
+                    std::thread::sleep(std::time::Duration::from_millis(16));
+                }
+            }
+            hide_text_overlay();
+        })
+        .ok();
+}
+
+fn pump_taskbar_messages() {
+    use windows::Win32::UI::WindowsAndMessaging::MSG;
+    let mut message = MSG::default();
+    unsafe {
+        while PeekMessageW(&mut message, None, 0, 0, PM_REMOVE).as_bool() {
+            let _ = TranslateMessage(&message);
+            let _ = DispatchMessageW(&message);
+        }
+    }
+}
+
+fn taskbar_metric(
+    id: &str,
+    settings: &crate::config::Settings,
+    snapshot: &crate::hardware::Snapshot,
+    extra: &crate::hardware::ExtraSnapshot,
+    llm: &crate::llm::LlmSnapshot,
+) -> Option<String> {
+    let name = |key: &str, fallback: &str| -> String {
+        settings
+            .custom_names
+            .get(key)
+            .filter(|v| !v.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| fallback.to_owned())
+    };
+    let value = match id {
+        "cpu" if settings.show_cpu => format!("{} {:.0}%", name("cpu", "CPU"), snapshot.cpu_usage),
+        "gpu" if settings.show_gpu => format!(
+            "{} {}%",
+            name("gpu", "GPU"),
+            snapshot
+                .gpu_utilization_pct
+                .map(|v| v.to_string())
+                .unwrap_or_else(|| "—".into())
+        ),
+        "ram" if settings.show_ram => {
+            let pct = if snapshot.ram_total_bytes > 0 {
+                snapshot.ram_used_bytes as f64 * 100.0 / snapshot.ram_total_bytes as f64
+            } else {
+                0.0
+            };
+            format!("{} {:.0}%", name("ram", "RAM"), pct)
+        }
+        "llm" if settings.show_llm => {
+            let rate = match llm.phase {
+                crate::llm::LlmPhase::Pp => llm.prefill_tps,
+                crate::llm::LlmPhase::Tg => llm.decode_tps,
+                _ => llm.speed_tps,
+            };
+            format!(
+                "{} {} · {}",
+                name("llm", "LLM"),
+                llm.model.as_deref().unwrap_or("—"),
+                rate.map(|v| format!("{v:.1} t/s"))
+                    .unwrap_or_else(|| "—".into())
+            )
+        }
+        "motherboard" if settings.show_motherboard => {
+            extra.motherboard_name.clone().unwrap_or_default()
+        }
+        "network:rx" | "network:tx" if settings.show_network => {
+            let rx = id.ends_with("rx");
+            let total = snapshot
+                .networks
+                .iter()
+                .filter(|n| {
+                    settings
+                        .network_visibility
+                        .get(&n.name)
+                        .copied()
+                        .unwrap_or(true)
+                })
+                .fold(0u64, |sum, n| {
+                    sum.saturating_add(if rx {
+                        n.received_bytes_per_sec
+                    } else {
+                        n.sent_bytes_per_sec
+                    })
+                });
+            format!(
+                "{} {:.2} {}",
+                if rx { "RX" } else { "TX" },
+                settings.network_speed_unit.value(total),
+                settings.network_speed_unit.label()
+            )
+        }
+        _ if id.starts_with("network:") && settings.show_network => {
+            let rest = &id[8..];
+            let (network, direction) = rest.rsplit_once(':')?;
+            let n = snapshot.networks.iter().find(|n| n.name == network)?;
+            if !settings
+                .network_visibility
+                .get(network)
+                .copied()
+                .unwrap_or(true)
+            {
+                return None;
+            }
+            let (label, bps) = match direction {
+                "rx" => ("RX", n.received_bytes_per_sec),
+                "tx" => ("TX", n.sent_bytes_per_sec),
+                _ => return None,
+            };
+            format!(
+                "{} {label} {:.2} {}",
+                name(id, network),
+                settings.network_speed_unit.value(bps),
+                settings.network_speed_unit.label()
+            )
+        }
+        _ if id.starts_with("disk:") && settings.show_disks => {
+            let (disk_id, direction) = id[5..].rsplit_once(':')?;
+            let disk = snapshot.disks.iter().find(|d| d.id == disk_id)?;
+            if !settings
+                .disk_visibility
+                .get(disk_id)
+                .copied()
+                .unwrap_or(true)
+            {
+                return None;
+            }
+            let (suffix, bps) = match direction {
+                "read" => ("Read", disk.read_bytes_per_sec),
+                "write" => ("Write", disk.written_bytes_per_sec),
+                _ => return None,
+            };
+            let unit = settings
+                .disk_speed_units
+                .get(disk_id)
+                .copied()
+                .unwrap_or_default();
+            format!(
+                "{} {suffix} {:.2} {}",
+                name(id, &disk.name),
+                unit.value(bps),
+                unit.label()
+            )
+        }
+        _ if id.starts_with("board-sensor:") && settings.show_motherboard => {
+            let sensor = extra
+                .motherboard_sensors
+                .iter()
+                .find(|sensor| format!("board-sensor:{}:{}", sensor.kind, sensor.name) == id)?;
+            if !settings
+                .motherboard_sensor_visibility
+                .get(id)
+                .copied()
+                .unwrap_or(false)
+            {
+                return None;
+            }
+            format!(
+                "{} {:.0}{}",
+                name(id, &sensor.name),
+                sensor.value,
+                match sensor.kind.as_str() {
+                    "Temperature" => "°C",
+                    "Fan" => " RPM",
+                    "Voltage" => " V",
+                    "Clock" => " MHz",
+                    "Load" | "Control" | "Level" | "Humidity" => "%",
+                    "Power" => " W",
+                    _ => "",
+                }
+            )
+        }
+        _ => return None,
+    };
+    Some(value)
 }
 
 /// Update the native taskbar child from a background worker. The egui viewport
@@ -525,8 +770,8 @@ unsafe extern "system" fn taskbar_wnd_proc(
                 .0;
                 let _ = DestroyMenu(menu);
                 match selected {
-                    1 => crate::app::taskbar_menu_action(1),
-                    2 => crate::app::taskbar_menu_action(2),
+                    1 => TASKBAR_ACTION.store(1, Ordering::Release),
+                    2 => TASKBAR_ACTION.store(2, Ordering::Release),
                     _ => {}
                 }
             }

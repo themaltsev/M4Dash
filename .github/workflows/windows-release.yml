@@ -13,6 +13,19 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Windows frontend
+        shell: pwsh
+        run: |
+          Push-Location frontend
+          npm install --no-audit --no-fund
+          $env:M4DASH_BASE_URL = '/'
+          npm run generate
+          Pop-Location
+          New-Item -ItemType Directory -Force assets/dist | Out-Null
+          Copy-Item -Path frontend/.output/public/* -Destination assets/dist -Recurse -Force
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc

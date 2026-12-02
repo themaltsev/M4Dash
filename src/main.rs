@@ -1,20 +1,15 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[cfg(windows)]
-mod app;
 mod config;
-mod core;
+#[cfg(windows)]
+mod desktop;
 mod hardware;
 mod i18n;
 mod llm;
 #[cfg(windows)]
-mod platform;
-#[cfg(windows)]
 mod startup;
 #[cfg(windows)]
 mod taskbar;
-#[cfg(windows)]
-mod updater;
 mod web;
 
 #[cfg(windows)]
@@ -26,8 +21,7 @@ use std::sync::{atomic::AtomicBool, Arc, RwLock};
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive("M4Dash=info".parse()?),
+            tracing_subscriber::EnvFilter::from_default_env().add_directive("M4Dash=info".parse()?),
         )
         .with_target(false)
         .init();
@@ -94,62 +88,34 @@ fn main() -> Result<()> {
     let llm_state = Arc::new(RwLock::new(llm::LlmSnapshot::default()));
     let llm_settings = Arc::new(RwLock::new(settings.clone()));
     let shutdown = Arc::new(AtomicBool::new(false));
+    let (event_tx, _event_rx) = web::api::new_event_channel();
+    let api_state = web::api::new_state(
+        snapshot.clone(),
+        extra.clone(),
+        llm_state.clone(),
+        llm_settings.clone(),
+        event_tx.clone(),
+    )
+    .map_err(anyhow::Error::msg)?;
+    let local_address = web::api::launch_server(api_state).map_err(anyhow::Error::msg)?;
+    tracing::info!("M4Dash local frontend/API listening at http://{local_address}");
     hardware::start(
         snapshot.clone(),
         extra.clone(),
-        settings.clone(),
+        llm_settings.clone(),
         shutdown.clone(),
-        Some(api_state.event_tx.clone()),
+        Some(event_tx.clone()),
     );
-    llm::start(llm_state.clone(), llm_settings.clone(), Some(api_state.event_tx.clone()));
+    llm::start(llm_state.clone(), llm_settings.clone(), Some(event_tx));
+    taskbar::start_webview_refresher(
+        llm_settings.clone(),
+        snapshot.clone(),
+        extra.clone(),
+        llm_state.clone(),
+        shutdown.clone(),
+    );
 
-    // Start Axum HTTP API + SSE server for the Nuxt 4 web frontend.
-    let (event_tx, _event_rx) = web::api::new_event_channel();
-    let api_state = web::api::AppState {
-        snapshot: snapshot.clone(),
-        extra: extra.clone(),
-        llm_snapshot: llm_state.clone(),
-        settings: llm_settings.clone(),
-        version: env!("CARGO_PKG_VERSION").to_string(),
-        platform: std::env::consts::OS.to_string(),
-        capabilities: crate::core::sensors::Capabilities::default(),
-        event_tx,
-    };
-    let api_state = Arc::new(api_state);
-    let api_state_clone = api_state.clone();
-    tokio::spawn(async move {
-        if let Err(e) = web::api::start_server(api_state_clone).await {
-            tracing::error!("Axum server failed: {e}");
-        }
-    });
-
-    let options = eframe::NativeOptions {
-        viewport: eframe::egui::ViewportBuilder::default()
-            .with_title("M4Dash")
-            .with_visible(!launch_in_background)
-            .with_active(!launch_in_background)
-            .with_inner_size([900.0, 640.0])
-            .with_min_inner_size([760.0, 520.0])
-            .with_icon(std::sync::Arc::new(app::icon_data()))
-            .with_transparent(true),
-        ..Default::default()
-    };
-    let result = eframe::run_native(
-        "M4Dash",
-        options,
-        Box::new(move |_cc| {
-            Ok(Box::new(app::MonitorApp::new(
-                settings,
-                snapshot,
-                extra,
-                llm_state,
-                llm_settings,
-                shutdown,
-                launch_in_background,
-            )))
-        }),
-    )
-    .map_err(|e| anyhow::anyhow!(e.to_string()));
+    let result = desktop::run(local_address, launch_in_background, shutdown);
     let _ = unsafe { windows::Win32::Foundation::CloseHandle(instance_mutex) };
     result
 }

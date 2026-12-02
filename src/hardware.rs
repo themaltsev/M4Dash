@@ -64,7 +64,7 @@ pub struct NetworkMetric {
 pub fn start(
     out: Arc<RwLock<Snapshot>>,
     extra: Arc<RwLock<ExtraSnapshot>>,
-    settings: Settings,
+    settings: Arc<RwLock<Settings>>,
     shutdown: Arc<std::sync::atomic::AtomicBool>,
     event_tx: Option<crate::web::api::EventChannel>,
 ) {
@@ -169,7 +169,12 @@ pub fn start(
                 if let Some(ref tx) = event_tx {
                     let _ = tx.send(crate::web::api::ApiEvent::Sensors);
                 }
-                thread::sleep(Duration::from_millis(settings.refresh_ms.max(500)));
+                let refresh_ms = settings
+                    .read()
+                    .map(|settings| settings.refresh_ms)
+                    .unwrap_or(500)
+                    .clamp(100, 10_000);
+                thread::sleep(Duration::from_millis(refresh_ms));
             }
         })
         .expect("spawn hardware collector");

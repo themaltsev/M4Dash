@@ -67,7 +67,10 @@ fn re_pp() -> &'static Regex {
 }
 fn re_tg() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    regex(&CELL, r"(?i)\btg_3s\s*=|\btg\s*=\s*\d|\bn_(?:decoded|gen)\s*=\s*\d")
+    regex(
+        &CELL,
+        r"(?i)\btg_3s\s*=|\btg\s*=\s*\d|\bn_(?:decoded|gen)\s*=\s*\d",
+    )
 }
 fn re_eval() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
@@ -121,7 +124,10 @@ fn re_slot_legacy() -> &'static Regex {
 }
 fn re_progress() -> &'static Regex {
     static CELL: OnceLock<Regex> = OnceLock::new();
-    regex(&CELL, r"(?i)progress\s*=\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%")
+    regex(
+        &CELL,
+        r"(?i)progress\s*=\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*%",
+    )
 }
 // Preferred decode rate: "tg_3s =   44.10 t/s" or "tg_3s = 44.10 tokens per second".
 fn re_speed_tg3s() -> &'static Regex {
@@ -479,7 +485,10 @@ mod tests {
         let launch = "[DEBUG] llama.cpp-win-x86_64-nvidia-cuda13-avx2@2.83.0 (llama.cpp) qwen3.8-4b-distill:2 pid=17552 0.52.558.496 I slot launch_slot_: id  0 | task 3 | processing task, is_child = 0";
         let e = parse_runtime_line(launch).unwrap();
         assert_eq!(e.model.as_deref(), Some("qwen3.8-4b-distill"));
-        assert_eq!(normalize_model("qwen3.8-4b-distill:2"), normalize_model("qwen3.8-4b-distill"));
+        assert_eq!(
+            normalize_model("qwen3.8-4b-distill:2"),
+            normalize_model("qwen3.8-4b-distill")
+        );
     }
     #[test]
     fn current_format_loading_model_extracts_name() {

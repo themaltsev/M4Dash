@@ -4,11 +4,7 @@
 //! Falls back to the API router if no embedded dist exists.
 
 use axum::{
-    extract::State,
-    http::HeaderValue,
-    response::IntoResponse,
-    routing::get_service,
-    Router,
+    extract::State, http::HeaderValue, response::IntoResponse, routing::get_service, Router,
 };
 use std::sync::Arc;
 use tower_http::services::ServeDir;
@@ -35,8 +31,10 @@ pub fn build_static_router() -> Router {
     if has_embedded_dist() {
         Router::new().fallback(get_service(ServeDir::new(get_embedded_dist())))
     } else {
-        Router::new()
-            .route("/", axum::routing::get(|| async { "M4Dash — no frontend built yet" }))
+        Router::new().route(
+            "/",
+            axum::routing::get(|| async { "M4Dash — no frontend built yet" }),
+        )
     }
 }
 

@@ -38,7 +38,11 @@ pub struct LlmSnapshot {
     pub tokens_decoded: Option<u64>,
 }
 
-pub fn start(out: Arc<RwLock<LlmSnapshot>>, settings: Arc<RwLock<Settings>>, event_tx: Option<crate::web::api::EventChannel>) {
+pub fn start(
+    out: Arc<RwLock<LlmSnapshot>>,
+    settings: Arc<RwLock<Settings>>,
+    event_tx: Option<crate::web::api::EventChannel>,
+) {
     std::thread::Builder::new().name("m4-llm-provider".into()).spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().expect("tokio runtime");
         rt.block_on(async move {
@@ -281,7 +285,11 @@ fn strata_snapshot_from_stats(
     let total_tokens = (stats.prompt_tokens as u64).saturating_add(stats.completion_tokens as u64);
     let vram_used = stats.vram.first().copied().unwrap_or(0);
     let vram_total = stats.vram.get(1).copied().unwrap_or(0);
-    let device = if stats.device.is_empty() { None } else { Some(stats.device) };
+    let device = if stats.device.is_empty() {
+        None
+    } else {
+        Some(stats.device)
+    };
     LlmSnapshot {
         server_available: true,
         model,
@@ -301,16 +309,48 @@ fn strata_snapshot_from_stats(
         final_speed_tps,
         prefill_tps,
         decode_tps,
-        total_tokens: if total_tokens > 0 { Some(total_tokens) } else { None },
-        cached_tokens: if stats.cached_tokens > 0 { Some(stats.cached_tokens as u64) } else { None },
-        ctx_used: if stats.ctx > 0 { Some(stats.ctx as u64) } else { None },
-        ctx_total: if stats.ctx_total > 0 { Some(stats.ctx_total as u64) } else { Some(DEFAULT_CTX_TOTAL) },
+        total_tokens: if total_tokens > 0 {
+            Some(total_tokens)
+        } else {
+            None
+        },
+        cached_tokens: if stats.cached_tokens > 0 {
+            Some(stats.cached_tokens as u64)
+        } else {
+            None
+        },
+        ctx_used: if stats.ctx > 0 {
+            Some(stats.ctx as u64)
+        } else {
+            None
+        },
+        ctx_total: if stats.ctx_total > 0 {
+            Some(stats.ctx_total as u64)
+        } else {
+            Some(DEFAULT_CTX_TOTAL)
+        },
         vram_used: if vram_used > 0 { Some(vram_used) } else { None },
-        vram_total: if vram_total > 0 { Some(vram_total) } else { None },
-        uptime_s: if stats.uptime_s > 0 { Some(stats.uptime_s) } else { None },
+        vram_total: if vram_total > 0 {
+            Some(vram_total)
+        } else {
+            None
+        },
+        uptime_s: if stats.uptime_s > 0 {
+            Some(stats.uptime_s)
+        } else {
+            None
+        },
         device,
-        tokens_prompt: if stats.prompt_tokens > 0 { Some(stats.prompt_tokens as u64) } else { None },
-        tokens_decoded: if stats.completion_tokens > 0 { Some(stats.completion_tokens as u64) } else { None },
+        tokens_prompt: if stats.prompt_tokens > 0 {
+            Some(stats.prompt_tokens as u64)
+        } else {
+            None
+        },
+        tokens_decoded: if stats.completion_tokens > 0 {
+            Some(stats.completion_tokens as u64)
+        } else {
+            None
+        },
     }
 }
 
