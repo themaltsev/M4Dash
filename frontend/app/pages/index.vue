@@ -286,7 +286,7 @@ const contextPercent = computed(() => {
           <DashIcon name="clock" :size="21" /><small>Последний Decode</small
           ><strong><MetricValue :value="s.llm?.decode_last_tps" unit="t/s" :digits="1" /></strong>
         </div>
-        <div class="llm-context-readout">
+        <div v-if="contextPercent !== null" class="llm-context-readout">
           <DashIcon name="layers" :size="21" /><small>Контекст</small>
           <strong><MetricValue :value="contextPercent" unit="%" :digits="1" /></strong>
           <div v-if="contextPercent !== null" class="llm-context-meter"><ProgressBar :value="contextPercent" label="Заполнение контекста LLM" /></div>

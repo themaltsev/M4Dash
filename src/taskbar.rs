@@ -243,15 +243,28 @@ fn taskbar_metric(
             let rate = match llm.phase {
                 crate::llm::LlmPhase::Pp => llm.prefill_tps,
                 crate::llm::LlmPhase::Tg => llm.decode_tps,
-                _ => llm.speed_tps,
+                _ => llm.speed_tps.or(llm.final_speed_tps),
             };
-            format!(
-                "{} {} · {}",
-                name("llm", "LLM"),
-                llm.model.as_deref().unwrap_or("—"),
-                rate.map(|v| format!("{v:.1} t/s"))
-                    .unwrap_or_else(|| "—".into())
-            )
+            let phase = match llm.phase {
+                crate::llm::LlmPhase::Pp => "Prefill",
+                crate::llm::LlmPhase::Tg => "Decode",
+                crate::llm::LlmPhase::Loading => "Load",
+                crate::llm::LlmPhase::Preparing => "Prepare",
+                crate::llm::LlmPhase::Unloading => "Unload",
+                crate::llm::LlmPhase::Idle => "Idle",
+                crate::llm::LlmPhase::Offline => "Offline",
+                crate::llm::LlmPhase::NoModel | crate::llm::LlmPhase::Unknown => "Waiting",
+            };
+            let data = rate
+                .map(|v| format!("{phase}: {v:.1} t/s"))
+                .unwrap_or_else(|| phase.to_owned());
+            let label = llm
+                .model
+                .as_deref()
+                .filter(|model| !model.trim().is_empty())
+                .map(compact_model_name)
+                .unwrap_or_else(|| name("llm", "LLM"));
+            format!("{label}: {data}")
         }
         "motherboard" if settings.show_motherboard => {
             extra.motherboard_name.clone().unwrap_or_default()
@@ -365,6 +378,19 @@ fn taskbar_metric(
         _ => return None,
     };
     Some(value)
+}
+
+fn compact_model_name(model: &str) -> String {
+    let mut chars = model.chars();
+    let mut prefix = chars.by_ref().take(15).collect::<String>();
+    if chars.next().is_some() {
+        prefix = prefix.chars().take(14).collect();
+        while matches!(prefix.chars().last(), Some('-' | '_' | '.' | ' ')) {
+            prefix.pop();
+        }
+        prefix.push('…');
+    }
+    prefix
 }
 
 /// Update the native taskbar child from a background worker. The egui viewport

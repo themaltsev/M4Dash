@@ -239,6 +239,7 @@ impl LlmParser {
             .and_then(|m| self.final_rates.get(&normalize_model(m)).copied());
         super::LlmSnapshot {
             server_available: self.available,
+            provider: None,
             model,
             phase,
             progress_pct: current.and_then(|e| e.progress_pct),

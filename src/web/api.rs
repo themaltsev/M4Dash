@@ -97,7 +97,6 @@ struct Llm {
     prompt_tokens: Option<f64>,
     completion_tokens: Option<f64>,
     cached_tokens: Option<f64>,
-    cache_hit_pct: Option<f64>,
     vram_used_bytes: Option<f64>,
     vram_total_bytes: Option<f64>,
     device: Option<String>,
@@ -299,7 +298,7 @@ fn front_snapshot(
         .collect();
     let llm = Some(Llm {
         available: l.server_available,
-        provider: Some("Local".into()),
+        provider: l.provider.clone(),
         model: l.model.clone(),
         phase: phase_name(l.phase).into(),
         speed_tps: l.speed_tps.and_then(finite_f32),
@@ -311,7 +310,6 @@ fn front_snapshot(
         prompt_tokens: l.tokens_prompt.map(|v| v as f64),
         completion_tokens: l.tokens_decoded.map(|v| v as f64),
         cached_tokens: l.cached_tokens.map(|v| v as f64),
-        cache_hit_pct: None,
         vram_used_bytes: l.vram_used.map(|v| v as f64),
         vram_total_bytes: l.vram_total.map(|v| v as f64),
         device: l.device.clone(),
@@ -572,7 +570,9 @@ pub fn build_router(state: Arc<AppState>) -> Router {
         .route("/api/v1/snapshot", get(snapshot))
         .route("/api/v1/settings", get(settings).patch(save_settings))
         .route("/api/v1/events", get(events))
+        .route("/api/v1/updates/status", get(update_status))
         .route("/api/v1/updates/check", post(check_updates))
+        .route("/api/v1/updates/restart", post(restart_update))
         .with_state(state);
     let dist = crate::web::embed::runtime_dist();
     api.fallback_service(ServeDir::new(dist).append_index_html_on_directories(true))
@@ -705,7 +705,7 @@ async fn status(State(s): State<Arc<AppState>>) -> Response {
         capabilities: Capabilities {
             taskbar: true,
             autostart: true,
-            updates: false,
+            updates: true,
         },
         metric_options: opts,
     };
@@ -828,15 +828,36 @@ async fn events(State(s): State<Arc<AppState>>) -> Response {
         .insert("x-accel-buffering", HeaderValue::from_static("no"));
     response
 }
+async fn update_status() -> Response {
+    json_response(crate::updater::status())
+}
+
 async fn check_updates(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
     if !authorized(&headers, &s) {
         return (StatusCode::FORBIDDEN, "CSRF/session validation failed").into_response();
     }
+    crate::updater::check_now();
     (
-        StatusCode::NOT_IMPLEMENTED,
-        Json(serde_json::json!({"message":"Проверка обновлений из WebView пока не подключена"})),
+        StatusCode::ACCEPTED,
+        Json(serde_json::json!({"message":"Проверка обновлений запущена"})),
     )
         .into_response()
+}
+
+async fn restart_update(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {
+    if !authorized(&headers, &s) {
+        return (StatusCode::FORBIDDEN, "CSRF/session validation failed").into_response();
+    }
+    match crate::updater::restart_and_update() {
+        Ok(()) => json_response(
+            serde_json::json!({"message":"M4Dash перезапускается для установки обновления"}),
+        ),
+        Err(error) => (
+            StatusCode::CONFLICT,
+            Json(serde_json::json!({"message":error.to_string()})),
+        )
+            .into_response(),
+    }
 }
 
 pub fn new_state(

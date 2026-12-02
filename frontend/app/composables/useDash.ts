@@ -11,6 +11,8 @@ import {
 import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
 type Connection = "connecting" | "live" | "offline" | "demo";
 type Session = { csrf_token: string };
+export type UpdateState = { state: "idle" | "checking" | "up_to_date" | "error" } | { state: "available" | "downloading" | "downloaded" | "installing"; version: string };
+let updatePoller: ReturnType<typeof setInterval> | null = null;
 export function useDash() {
   const status = useState<Status | null>("dash-status", () => null);
   const snapshot = useState<Snapshot>("dash-snapshot", emptySnapshot);
@@ -34,6 +36,7 @@ export function useDash() {
   );
   const historyTimes = useState<Record<string, number[]>>("dash-history-times", () => ({}));
   const csrf = useState("dash-csrf", () => "");
+  const updateState = useState<UpdateState>("dash-update-state", () => ({ state: "idle" }));
   const dirty = computed(
     () => JSON.stringify(settings.value) !== JSON.stringify(saved.value),
   );
@@ -102,10 +105,11 @@ export function useDash() {
     const session = await request<Session>("/session");
     if (!session.csrf_token) throw Error("Нет локального CSRF-токена");
     csrf.value = session.csrf_token;
-    const [st, config, snap] = await Promise.all([
+    const [st, config, snap, update] = await Promise.all([
       request<Status>("/status"),
       request<{ settings: Settings; revision: string }>("/settings"),
       request<Snapshot>("/snapshot"),
+      request<UpdateState>("/updates/status"),
     ]);
     if (
       !config.revision ||
@@ -120,6 +124,13 @@ export function useDash() {
       revision.value = config.revision;
     }
     receive(parseSnapshot(snap));
+    updateState.value = update;
+    if (import.meta.client && !updatePoller) {
+      updatePoller = setInterval(async () => {
+        if (!["checking", "downloading"].includes(updateState.value.state)) return;
+        try { updateState.value = await request<UpdateState>("/updates/status"); } catch { /* transient poll failure */ }
+      }, 1000);
+    }
     ready.value = true;
     connection.value = "live";
     error.value = "";
@@ -180,15 +191,28 @@ export function useDash() {
     if (!canEdit.value || demo.value || !status.value?.capabilities.updates)
       return;
     try {
+      updateState.value = { state: "checking" };
       const r = await request<{ message: string }>("/updates/check", {
         method: "POST",
         body: "{}",
       });
+      updateState.value = await request<UpdateState>("/updates/status");
       notice.value = r.message;
       cPush.show({ title: "Проверка обновлений", text: r.message, tone: "success" });
     } catch (e) {
       error.value = String(e);
       cPush.show({ title: "Ошибка проверки обновлений", text: error.value, tone: "error" });
+    }
+  }
+  async function restartAndUpdate() {
+    if (!canEdit.value || demo.value || updateState.value.state !== "downloaded") return;
+    try {
+      updateState.value = { state: "installing", version: updateState.value.version };
+      await request<{ message: string }>("/updates/restart", { method: "POST", body: "{}" });
+    } catch (e) {
+      error.value = e instanceof Error ? e.message : String(e);
+      updateState.value = await request<UpdateState>("/updates/status").catch(() => ({ state: "error" }));
+      cPush.show({ title: "Не удалось запустить обновление", text: error.value, tone: "error" });
     }
   }
   return {
@@ -212,5 +236,7 @@ export function useDash() {
     save,
     reset,
     checkUpdates,
+    updateState,
+    restartAndUpdate,
   };
 }

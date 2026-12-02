@@ -54,6 +54,10 @@ FunctionEnd
 
 Section "M4Dash" SEC_MAIN
   SectionIn RO
+  DetailPrint "Closing running M4Dash processes before replacing application files."
+  ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4Dash.exe'
+  ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4PCMonitor.exe'
+  Sleep 1000
   ${If} ${FileExists} "$LegacyInstallDir\settings.json"
     ${IfNot} ${FileExists} "$INSTDIR\settings.json"
       CopyFiles /SILENT "$LegacyInstallDir\settings.json" "$INSTDIR\settings.json"

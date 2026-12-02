@@ -8,13 +8,12 @@ const providerOptions = [
   {value:"rustingstrata",label:"RustingStrata"},
   {value:"lmstudio",label:"LM Studio"},
 ] as const;
-const contextPct = computed(() =>
-  finite(l.value?.context_used) &&
-  finite(l.value?.context_total) &&
-  l.value.context_total > 0
-    ? (l.value.context_used / l.value.context_total) * 100
-    : null,
-);
+const activeProvider = computed(() => l.value?.provider ?? (c.value.llm_provider === "rustingstrata" ? "RustingStrata" : c.value.llm_provider === "lmstudio" ? "LM Studio" : "Автоопределение"));
+const activeEndpoint = computed(() => l.value?.provider === "RustingStrata"
+  ? c.value.strata_api
+  : l.value?.provider === "LM Studio"
+    ? c.value.llm_api
+    : c.value.llm_provider === "rustingstrata" ? c.value.strata_api : c.value.llm_api);
 const vramPct = computed(() =>
   finite(l.value?.vram_used_bytes) &&
   finite(l.value?.vram_total_bytes) &&
@@ -40,7 +39,7 @@ const rows = computed(() =>
       <h1>Мониторинг <span class="accent-text">LLM</span></h1>
       <p>
         Фазы inference, скорость токенизации и генерации, использование
-        контекста.
+        фаз inference и доступность подключённого локального API.
       </p>
     </div>
     <span
@@ -75,7 +74,7 @@ const rows = computed(() =>
         ></template
       >
       <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[20px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
-      <div class="llm-stats tw:grid tw:gap-[12px]">
+      <div class="llm-stats tw:grid tw:grid-cols-3 tw:gap-[12px]">
         <div>
           <small>Текущая скорость · {{ phaseLabel(l?.phase) }}</small
           ><strong class="live-number"><MetricValue :value="live" unit="t/s" :digits="1" /></strong>
@@ -90,10 +89,6 @@ const rows = computed(() =>
           ><strong><MetricValue :value="l?.decode_last_tps" unit="t/s" :digits="1" /></strong
           ><small>Последний запрос</small>
         </div>
-        <div>
-          <small>Cache Hit</small
-          ><strong><MetricValue :value="l?.cache_hit_pct" unit="%" :digits="1" /></strong>
-        </div>
       </div>
       <ProgressBar
         v-if="l?.phase === 'prefill' && finite(l.progress_pct)"
@@ -103,27 +98,14 @@ const rows = computed(() =>
         :max="Math.max(1, ...(d.history.value.llm ?? []))"
         label="История активной скорости LLM, t/s"
     /></GlassCard>
-    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Контекстное окно" icon="layout"
-      ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="contextPct" unit="%" :digits="1" /></div>
-        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
-          {{ fmt(l?.context_used) }} / {{ fmt(l?.context_total) }} токенов
-        </div>
+    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Подключение API" icon="network"
+      :subtitle="activeEndpoint || 'Адрес API не задан'">
+      <div class="metric-body tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
+        <div><small class="muted">Активный провайдер</small><strong class="block">{{ activeProvider }}</strong></div>
+        <span class="state" :class="d.demo.value ? 'demo' : l?.available ? 'live' : 'offline'"><i />{{ d.demo.value ? 'Демо' : l?.available ? 'API отвечает' : 'Нет ответа от API' }}</span>
       </div>
-      <ProgressBar :value="contextPct" />
-      <div class="three-stats tw:grid tw:gap-[12px]">
-        <div>
-          <small>Prompt</small><strong>{{ fmt(l?.prompt_tokens) }}</strong>
-        </div>
-        <div>
-          <small>Cached</small><strong>{{ fmt(l?.cached_tokens) }}</strong>
-        </div>
-        <div>
-          <small>Completion</small
-          ><strong>{{ fmt(l?.completion_tokens) }}</strong>
-        </div>
-      </div></GlassCard
-    >
+      <p class="muted">{{ l?.available ? 'Данные поступают от локального LLM-провайдера.' : 'Проверьте адрес и доступность локального сервера в настройках ниже.' }}</p>
+    </GlassCard>
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Видеопамять" icon="gpu"
       ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
         <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="vramPct" unit="%" :digits="1" /></div>

@@ -1,5 +1,5 @@
-//! GitHub release checking and confirmation-gated Windows self-update.
-use serde::Deserialize;
+//! GitHub release checking and restart-gated Windows self-update.
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
     fs,
@@ -12,31 +12,38 @@ use std::{
     thread,
     time::Duration,
 };
-use windows::{
-    core::PCWSTR,
-    Win32::UI::WindowsAndMessaging::{
-        MessageBoxW, IDYES, MB_ICONERROR, MB_ICONINFORMATION, MB_OK, MB_SETFOREGROUND, MB_TOPMOST,
-        MB_YESNO,
-    },
-};
-
 static UPDATE_READY: AtomicBool = AtomicBool::new(false);
 const REPOSITORY: &str = "themaltsev/M4Dash";
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(tag = "state", content = "version", rename_all = "snake_case")]
 pub enum UpdateStatus {
     Idle,
     Checking,
     Available(String),
     UpToDate,
     Downloading(String),
+    Downloaded(String),
+    Installing(String),
     Error,
 }
 
+#[derive(Clone, Debug)]
+struct DownloadedInstaller {
+    version: String,
+    setup_path: PathBuf,
+    install_dir: PathBuf,
+}
+
 static UPDATE_STATUS: OnceLock<Mutex<UpdateStatus>> = OnceLock::new();
+static DOWNLOADED_INSTALLER: OnceLock<Mutex<Option<DownloadedInstaller>>> = OnceLock::new();
 
 fn status_cell() -> &'static Mutex<UpdateStatus> {
     UPDATE_STATUS.get_or_init(|| Mutex::new(UpdateStatus::Idle))
+}
+
+fn installer_cell() -> &'static Mutex<Option<DownloadedInstaller>> {
+    DOWNLOADED_INSTALLER.get_or_init(|| Mutex::new(None))
 }
 
 fn set_status(status: UpdateStatus) {
@@ -71,11 +78,30 @@ pub fn start_check() {
 pub fn check_now() {
     if matches!(
         status(),
-        UpdateStatus::Checking | UpdateStatus::Downloading(_)
+        UpdateStatus::Checking
+            | UpdateStatus::Available(_)
+            | UpdateStatus::Downloading(_)
+            | UpdateStatus::Downloaded(_)
+            | UpdateStatus::Installing(_)
     ) {
         return;
     }
     launch_check();
+}
+
+pub fn restart_and_update() -> anyhow::Result<()> {
+    let installer = installer_cell()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("update state unavailable"))?
+        .clone()
+        .ok_or_else(|| anyhow::anyhow!("no downloaded update is ready"))?;
+    if !installer.setup_path.is_file() {
+        anyhow::bail!("downloaded installer is missing");
+    }
+    launch_installer_after_exit(&installer.setup_path, &installer.install_dir)?;
+    set_status(UpdateStatus::Installing(installer.version));
+    UPDATE_READY.store(true, Ordering::Release);
+    Ok(())
 }
 
 fn launch_check() {
@@ -136,12 +162,6 @@ async fn check_and_offer() -> anyhow::Result<()> {
         .find(|asset| asset.name == installer_name)
         .ok_or_else(|| anyhow::anyhow!("latest release has no Windows setup asset"))?;
     set_status(UpdateStatus::Available(latest.to_owned()));
-    let language = crate::config::Settings::load()
-        .map(|settings| settings.language)
-        .unwrap_or_default();
-    if !confirm_update(language, latest) {
-        return Ok(());
-    }
     set_status(UpdateStatus::Downloading(latest.to_owned()));
 
     let temp_dir = std::env::temp_dir();
@@ -175,21 +195,10 @@ async fn check_and_offer() -> anyhow::Result<()> {
             .to_ascii_lowercase();
         let actual = format!("{:x}", Sha256::digest(&bytes));
         if expected.len() != 64 || expected != actual {
-            show_error(
-                language,
-                crate::i18n::tr(language, "Проверка SHA-256 установщика не пройдена"),
-            );
             anyhow::bail!("setup SHA-256 verification failed");
         }
     }
     if bytes.len() < 64 * 1024 || !bytes.starts_with(b"MZ") {
-        show_error(
-            language,
-            crate::i18n::tr(
-                language,
-                "Файл установщика повреждён или имеет неверный формат",
-            ),
-        );
         anyhow::bail!("downloaded setup is not a valid Windows executable");
     }
     fs::write(&setup_path, &bytes)?;
@@ -214,18 +223,14 @@ async fn check_and_offer() -> anyhow::Result<()> {
                 .map(|path| path.join("Programs").join("M4Dash"))
         })
         .unwrap_or_else(|| current_dir.to_path_buf());
-    if let Err(error) = launch_installer_after_exit(&setup_path, &install_dir) {
-        let _ = fs::remove_file(&setup_path);
-        show_error(
-            language,
-            &format!(
-                "{}: {error}",
-                crate::i18n::tr(language, "Не удалось запустить установщик")
-            ),
-        );
-        return Err(error);
-    }
-    UPDATE_READY.store(true, Ordering::Release);
+    *installer_cell()
+        .lock()
+        .map_err(|_| anyhow::anyhow!("update state unavailable"))? = Some(DownloadedInstaller {
+        version: latest.to_owned(),
+        setup_path,
+        install_dir,
+    });
+    set_status(UpdateStatus::Downloaded(latest.to_owned()));
     Ok(())
 }
 
@@ -250,51 +255,12 @@ fn compare_versions(left: &str, right: &str) -> i32 {
     0
 }
 
-fn confirm_update(language: crate::config::Language, version: &str) -> bool {
-    let message = crate::i18n::tr_format(
-        language,
-        "Доступна новая версия {}. Скачать и установить её?",
-        &[version.to_owned()],
-    );
-    message_box(
-        &message,
-        crate::i18n::tr(language, "Обновление M4Dash"),
-        MB_YESNO | MB_ICONINFORMATION | MB_SETFOREGROUND | MB_TOPMOST,
-    ) == IDYES
-}
-
-fn show_error(language: crate::config::Language, message: &str) {
-    message_box(
-        message,
-        crate::i18n::tr(language, "Ошибка обновления"),
-        MB_OK | MB_ICONERROR | MB_SETFOREGROUND | MB_TOPMOST,
-    );
-}
-
-fn message_box(
-    message: &str,
-    title: &str,
-    flags: windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_STYLE,
-) -> windows::Win32::UI::WindowsAndMessaging::MESSAGEBOX_RESULT {
-    let message: Vec<u16> = message.encode_utf16().chain(Some(0)).collect();
-    let title: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
-    unsafe {
-        MessageBoxW(
-            None,
-            PCWSTR(message.as_ptr()),
-            PCWSTR(title.as_ptr()),
-            flags,
-        )
-    }
-}
-
 fn ps_quote(value: &Path) -> String {
     value.to_string_lossy().replace('\'', "''")
 }
 
 fn launch_installer_after_exit(setup: &Path, install_dir: &Path) -> anyhow::Result<()> {
-    let script =
-        std::env::temp_dir().join(format!("M4Dash-Update-{}.ps1", std::process::id()));
+    let script = std::env::temp_dir().join(format!("M4Dash-Update-{}.ps1", std::process::id()));
     let script_contents = format!(
         r#"$ErrorActionPreference = 'Stop'
 $pidToWait = {pid}

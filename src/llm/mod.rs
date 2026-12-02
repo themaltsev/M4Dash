@@ -19,6 +19,7 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct LlmSnapshot {
     pub server_available: bool,
+    pub provider: Option<String>,
     pub model: Option<String>,
     pub phase: LlmPhase,
     pub progress_pct: Option<f32>,
@@ -186,10 +187,6 @@ fn read_settings(settings: &Arc<RwLock<Settings>>) -> Settings {
     settings.read().map(|s| s.clone()).unwrap_or_default()
 }
 
-/// Default context window size per model (tokens).
-/// RustingStrata API does not return ctx_total; this is model-specific.
-const DEFAULT_CTX_TOTAL: u64 = 190464; // Qwen3.8-35B-A3B-Q4_K_M
-
 #[derive(Deserialize)]
 struct RustingStrataStats {
     model: Option<String>,
@@ -292,6 +289,7 @@ fn strata_snapshot_from_stats(
     };
     LlmSnapshot {
         server_available: true,
+        provider: None,
         model,
         phase: if stats.busy > 0 {
             if speed_tps.is_some() {
@@ -327,7 +325,7 @@ fn strata_snapshot_from_stats(
         ctx_total: if stats.ctx_total > 0 {
             Some(stats.ctx_total as u64)
         } else {
-            Some(DEFAULT_CTX_TOTAL)
+            None
         },
         vram_used: if vram_used > 0 { Some(vram_used) } else { None },
         vram_total: if vram_total > 0 {
@@ -368,15 +366,22 @@ fn publish_selected(
     });
     let fallback = lm.read().ok().map(|s| s.clone()).unwrap_or_default();
     let current = read_settings(settings);
-    let selected = match current.llm_provider {
-        LlmProvider::Automatic => preferred.unwrap_or(fallback),
-        LlmProvider::LmStudio => fallback,
-        LlmProvider::RustingStrata => preferred.unwrap_or(LlmSnapshot {
-            server_available: false,
-            phase: LlmPhase::Offline,
-            ..Default::default()
-        }),
+    let (mut selected, provider) = match current.llm_provider {
+        LlmProvider::Automatic => match preferred {
+            Some(snapshot) => (snapshot, "RustingStrata"),
+            None => (fallback, "LM Studio"),
+        },
+        LlmProvider::LmStudio => (fallback, "LM Studio"),
+        LlmProvider::RustingStrata => (
+            preferred.unwrap_or(LlmSnapshot {
+                server_available: false,
+                phase: LlmPhase::Offline,
+                ..Default::default()
+            }),
+            "RustingStrata",
+        ),
     };
+    selected.provider = Some(provider.to_owned());
     if let Ok(mut current) = out.write() {
         *current = selected;
     }

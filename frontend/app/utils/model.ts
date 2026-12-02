@@ -45,7 +45,6 @@ export type Llm = {
   prompt_tokens: number | null;
   completion_tokens: number | null;
   cached_tokens: number | null;
-  cache_hit_pct: number | null;
   vram_used_bytes: number | null;
   vram_total_bytes: number | null;
   device: string | null;

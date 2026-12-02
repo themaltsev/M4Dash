@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.59 — background updates and LLM telemetry accuracy
+
+- Check and download updates in the background; only restart when the user chooses “Перезапустить и обновить”.
+- Remove the unsupported Cache Hit percentage and the guessed context capacity; replace the context card with actual LLM API connection status.
+- Show the monitored model name and current/last token rate in the taskbar, keeping `LLM:` when no model is loaded.
+
 ## 0.1.58 — PNG hardware artwork and aggregate network history
 
 - Use the full-resolution PNG artwork from `frontend/public/art` instead of SVG fallbacks in hardware cards.

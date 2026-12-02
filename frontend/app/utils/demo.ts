@@ -131,7 +131,6 @@ export function demoSnapshot(t = 0): Snapshot {
       prompt_tokens: 34693,
       completion_tokens: 395,
       cached_tokens: 34021,
-      cache_hit_pct: 98.06,
       vram_used_bytes: 7.6 * GiB,
       vram_total_bytes: 8 * GiB,
       device: "RTX 3070",

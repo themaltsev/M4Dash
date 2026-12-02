@@ -27,6 +27,20 @@ const fonts = [
 const languageOptions = [{value:"ru",label:"Русский"},{value:"en",label:"English"}] as const;
 const refreshOptions = computed(() => [...new Set([200,500,1000,2000,5000,c.value.refresh_ms])].sort((a,b)=>a-b).map(value=>({value,label:value+" мс"})));
 const fontOptions = computed(() => [...new Set([...fonts,c.value.font_family])].map(value=>({value,label:value})));
+const updateBusy = computed(() => ["checking", "downloading", "installing"].includes(d.updateState.value.state));
+const updateLabel = computed(() => ({
+  idle: "Проверить обновления", checking: "Проверяем…", available: "Найдено обновление",
+  downloading: "Скачиваем обновление…", downloaded: "Перезапустить и обновить",
+  installing: "Перезапуск…", up_to_date: "Проверить ещё раз", error: "Повторить проверку",
+}[d.updateState.value.state]));
+const updateDescription = computed(() => {
+  const state = d.updateState.value;
+  if (state.state === "downloaded") return `Версия ${state.version} загружена. Приложение закроется и запустится снова после нажатия кнопки.`;
+  if (state.state === "downloading") return `Загружается версия ${state.version} в фоне. Приложением можно продолжать пользоваться.`;
+  if (state.state === "up_to_date") return "Установлена последняя версия.";
+  if (state.state === "error") return "Не удалось проверить или скачать обновление. Можно попробовать ещё раз.";
+  return "Проверка и загрузка выполняются в фоне; установка начнётся только после перезапуска.";
+});
 </script>
 <template>
   <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -251,17 +265,19 @@ const fontOptions = computed(() => [...new Set([...fonts,c.value.font_family])].
             {{ d.status.value?.platform ?? "—" }} ·
             {{ d.status.value?.architecture ?? "—" }}
           </p>
+          <p class="muted">{{ updateDescription }}</p>
         </div>
         <button
           class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
           :disabled="
             !d.canEdit.value ||
             d.demo.value ||
-            !d.status.value?.capabilities.updates
+            !d.status.value?.capabilities.updates ||
+            updateBusy
           "
-          @click="d.checkUpdates"
+          @click="d.updateState.value.state === 'downloaded' ? d.restartAndUpdate() : d.checkUpdates()"
         >
-          <DashIcon name="refresh" /> Проверить обновления
+          <DashIcon name="refresh" /> {{ updateLabel }}
         </button>
       </div></GlassCard
     >

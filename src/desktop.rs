@@ -85,6 +85,10 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
     }
 
     fn about_to_wait(&mut self, event_loop: &ActiveEventLoop) {
+        if crate::updater::update_ready() {
+            event_loop.exit();
+            return;
+        }
         match crate::taskbar::take_taskbar_action() {
             1 => self.show_window(),
             2 => event_loop.exit(),
