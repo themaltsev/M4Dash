@@ -54,7 +54,7 @@ watch(dark, (isDark) => {
   if (!import.meta.client) return;
   window.dispatchEvent(new Event("m4dash:theme-change"));
   document.documentElement.dataset.m4StartupTheme = isDark ? "dark" : "light";
-}, { flush: "sync" });
+}, { flush: "sync", immediate: true });
 function toggleTheme() {
   d.settings.value.theme = dark.value ? "light" : "dark";
 }
@@ -169,7 +169,7 @@ onBeforeUnmount(() => {
     :data-theme="dark ? 'dark' : 'light'"
     :style="themeVars"
   >
-    <AmbientBackdrop />
+    <AmbientBackdrop v-if="dark" />
     <header class="header glass liquid-header">
       <div class="brand">
         <img src="/logo.png" alt="M4Dash" width="52" height="52" />

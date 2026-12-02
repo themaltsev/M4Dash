@@ -49,7 +49,7 @@ export default defineNuxtPlugin((nuxtApp) => {
     const main = document.querySelector<HTMLElement>('.shell > main.content')
     if (!main || !main.querySelector('.page-heading,.card')) return
     removeSplash()
-    if (reduced.matches || document.hidden) { finish(); return }
+    if (reduced.matches || document.hidden || main.closest('.shell')?.getAttribute('data-theme') === 'light') { finish(); return }
     const heading = main.querySelector<HTMLElement>('.page-heading')
     const cards = [...main.querySelectorAll<HTMLElement>('.card')].filter(el => !el.parentElement?.closest('.card'))
     const targets = [...(heading ? [heading] : []), ...cards]

@@ -612,3 +612,49 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
 }
+
+/* Daylight safe paint path. Keep dark Atmosphere untouched.
+   Do not combine a fixed masked SVG, isolated clipped shell and theme
+   compositing in light mode. Paint the page canvas explicitly. */
+html[data-m4-startup-theme="light"],
+html[data-m4-startup-theme="light"] body {
+  background-color: #eef0f4;
+  color-scheme: only light;
+}
+.shell[data-theme="light"] {
+  isolation: auto;
+  overflow: visible;
+  color-scheme: only light;
+  background-color: #eef0f4;
+  background-image:
+    radial-gradient(ellipse 48vw 55vh at 93% 0%, rgba(var(--accent-rgb),calc(var(--glow) * .14)), transparent 78%),
+    radial-gradient(ellipse 51vw 55vh at 0% 95%, rgba(var(--accent-rgb),calc(var(--glow) * .11)), transparent 78%),
+    radial-gradient(ellipse 56vw 70vh at 97% 82%, #dce4ef80, transparent 72%),
+    linear-gradient(125deg,#f5f7fa,#eef0f4 52%,#e7ecf2);
+  background-attachment: fixed;
+  background-repeat: no-repeat;
+  color: #191a22;
+  opacity: 1;
+  visibility: visible;
+}
+.shell[data-theme="light"] > main.content,
+.shell[data-theme="light"] > footer {
+  z-index: auto;
+}
+.shell[data-theme="light"] .glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Keep visible content independent of animation while isolating this
+   browser-specific light-mode failure. Dark motion remains unchanged. */
+.shell[data-theme="light"] > header,
+.shell[data-theme="light"] > main.content,
+.shell[data-theme="light"] > footer,
+.shell[data-theme="light"] .page-heading,
+.shell[data-theme="light"] .card {
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+@media (prefers-reduced-transparency:reduce),print {
+  .shell[data-theme="light"] { background-image: none !important; }
+}
