@@ -205,7 +205,7 @@ onBeforeUnmount(() => {
     <a class="m4-skip-link" href="#m4-main" @click.prevent="focusMain">Перейти к содержимому</a>
     <header class="header glass liquid-header">
       <div class="brand">
-        <img src="/logo.png" alt="M4Dash" width="52" height="52" />
+        <img :src="'/logo.svg'" alt="M4Dash" width="52" height="52" />
         <div>
           <strong>M4<span>Dash</span></strong
           ><small>SYSTEM MONITOR</small>

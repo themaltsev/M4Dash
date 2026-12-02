@@ -80,7 +80,7 @@ function metric(id: string) {
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
       :style="stripStyle"
     >
-      <img src="/logo.png" width="28" height="28" alt="" />
+      <img :src="'/logo.svg'" width="28" height="28" alt="" />
       <div v-if="!c.show_taskbar" class="muted">Мониторинг панели выключен</div>
       <template v-else
         ><div
