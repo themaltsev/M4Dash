@@ -459,3 +459,122 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .shell input[type="checkbox"]:disabled{cursor:not-allowed;opacity:.55}
 @media(prefers-reduced-motion:reduce){.shell input[type="checkbox"]{transition:none}}
 @media(forced-colors:active){.shell input[type="checkbox"]{appearance:auto;-webkit-appearance:auto;box-shadow:none;transform:none}}
+
+/* M4 Daylight Glass — inherit theme tokens through Vue scoped component boundaries.
+   Dark fallback values remain in the dashboard component; never target the header. */
+.shell[data-theme="light"] > main.content {
+  --m4-opt-hot: color-mix(in srgb,var(--accent) 65%,#24303b);
+  --m4-opt-face: #ffffff;
+  --m4-opt-deep: #edf1f5;
+  --m4-opt-silver: #ffffffee;
+  --m4-opt-track-shadow: #33415514;
+  --m4-opt-toggle-shadow: #33415518;
+  --m4-opt-chart-fill: .22;
+  --m4-opt-chart-blur: 2px;
+  --m4-opt-chart-glow: calc(var(--glow)*.25);
+  --m4-opt-edge-glow: calc(var(--glow)*.16);
+  --m4-opt-bottom-glow: calc(var(--glow)*.11);
+  --m4-day-edge: color-mix(in srgb,var(--accent) 16%,#d5dbe2);
+  --m4-day-ink: color-mix(in srgb,var(--accent) 48%,#142632);
+  --m4-day-tint: color-mix(in srgb,var(--accent) 7%,#ffffff);
+}
+.shell[data-theme="light"] main.content .card.art-card,
+.shell[data-theme="light"] main.content .aliases-card.glass {
+  background-color: rgba(255,255,255,max(.83,var(--opacity)));
+  background-image: radial-gradient(ellipse at 5% 0%,rgba(var(--accent-rgb),.05),transparent 53%),linear-gradient(145deg,#ffffffeb,#f7f9fb8c);
+  border-color: #d6dce3;
+  box-shadow: inset 0 1px 0 #fff,0 9px 24px -17px #27334730;
+}
+.shell[data-theme="light"] main.content .dashboard-heading .hero-meta .pill,
+.shell[data-theme="light"] main.content .card.art-card .temperature,
+.shell[data-theme="light"] main.content .dashboard-grid .phase {
+  color: var(--m4-day-ink);
+  border-color: var(--m4-day-edge);
+  background: linear-gradient(145deg,#fff,var(--m4-day-tint));
+  box-shadow: inset 0 1px 0 #fff;
+}
+.shell[data-theme="light"] main.content .card.art-card .icon-box,
+.shell[data-theme="light"] main.content .aliases-card .icon-box {
+  color: var(--m4-day-ink);
+  border-color: var(--m4-day-edge);
+  background: linear-gradient(145deg,#fff,color-mix(in srgb,var(--accent) 11%,#eff4f7));
+  box-shadow: inset 0 1px 0 #fff,0 3px 10px -7px rgba(var(--accent-rgb),.35);
+}
+.shell[data-theme="light"] main.content .card.art-card .sensor-tile {
+  color: var(--text);
+  border-color: #dce2e8;
+  background: linear-gradient(145deg,#fffffffa,#f0f3f6f0);
+  box-shadow: inset 0 1px 0 #fff,0 3px 9px -7px #29374933;
+}
+.shell[data-theme="light"] main.content .card.art-card .sensor-tile.sensor-selected {
+  border-color: var(--m4-day-edge);
+  background: linear-gradient(145deg,#fff,var(--m4-day-tint));
+}
+.shell[data-theme="light"] main.content .card.art-card .sensor-tile .board-sensor-copy strong {
+  color: #222933;
+}
+.shell[data-theme="light"] main.content .card.art-card .sensor-tile .board-sensor-copy > span {
+  color: #596473;
+}
+.shell[data-theme="light"] main.content .card.art-card .sensor-glyph { color:var(--m4-day-ink); }
+.shell[data-theme="light"] main.content .card.art-card .progress {
+  background: #e6ebf0;
+  box-shadow: inset 0 1px 2px #33415515;
+}
+.shell[data-theme="light"] main.content .card.art-card .progress > div {
+  background: linear-gradient(90deg,var(--m4-opt-hot),var(--accent));
+  box-shadow: inset 0 1px 0 #ffffff50;
+}
+.shell[data-theme="light"] main.content .card.art-card .toggle {
+  background: #e6eaf0;
+  box-shadow: inset 0 1px 2px #33415516;
+}
+.shell[data-theme="light"] main.content .card.art-card .toggle span {
+  background: #fff;
+  box-shadow: 0 1px 4px #27334733;
+}
+.shell[data-theme="light"] main.content .card.art-card .toggle.on {
+  background: linear-gradient(145deg,var(--accent),var(--m4-opt-hot));
+  border-color: var(--m4-opt-hot);
+  box-shadow: inset 0 1px 0 #ffffff70,0 2px 8px rgba(var(--accent-rgb),.15);
+}
+.shell[data-theme="light"] main.content .card.art-card .toggle.on span {background:#fff}
+.shell[data-theme="light"] main.content .card.art-card[data-hardware] > .hardware-art[data-raster] img {
+  opacity: calc(.15 * var(--art-alpha,.86));
+  filter: var(--logo-tint,hue-rotate(0deg)) contrast(.93) brightness(1.1);
+  mask-image:radial-gradient(ellipse closest-side,#000 35%,#000c 58%,#0004 82%,transparent);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 35%,#000c 58%,#0004 82%,transparent);
+}
+.shell[data-theme="light"] main.content .card.art-card .sparkline path[stroke-width="1.8"] {
+  stroke: var(--m4-day-ink);
+  filter:none;
+}
+.shell[data-theme="light"] main.content .card.art-card .sparkline .spark-glow {
+  filter:blur(2px);
+  opacity:calc(var(--glow)*.25);
+}
+.shell[data-theme="light"] main.content select {
+  color:#26313c;
+  color-scheme:light;
+  background:linear-gradient(145deg,#fff,#edf1f5);
+  border-color:#d6dce3;
+  box-shadow:inset 0 1px 0 #fff;
+}
+.shell[data-theme="light"] main.content select option {
+  background:#fff;
+  color:#26313c;
+}
+.shell[data-theme="light"] main.content .card.art-card select.compact,
+.shell[data-theme="light"] main.content .dashboard-grid .llm-summary .llm-controls .button {
+  background:linear-gradient(145deg,#fff,#edf1f5);
+  border-color:#d6dce3;
+  color:#26313c;
+  box-shadow:inset 0 1px 0 #fff;
+}
+@media(prefers-reduced-transparency:reduce),print {
+  .shell[data-theme="light"] main.content .card.art-card,
+  .shell[data-theme="light"] main.content .aliases-card.glass {
+    background:#fff!important;
+    box-shadow:none;
+  }
+}

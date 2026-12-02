@@ -153,3 +153,7 @@ The original inline SVG splash is handed off outside Nuxt's temporary loader wra
 ### Route motion
 
 After the first full-document intro, successful path changes animate the resolved page heading and top-level cards with a compact GSAP cascade. Artwork, content and real chart masks follow each card. Query-only changes do not replay the entrance. No header, splash, layout geometry or reactive metric values are changed. Reduced motion, hidden tabs, quick navigation, interaction, errors and HMR revert transient animation styles. No new dependencies.
+
+### Daylight Glass
+
+Light dashboard tokens are inherited from `main.content` under the light theme instead of relying on a scoped ancestor selector. This preserves the dark optical palette while giving sensor tiles, icons, pills, progress tracks, switches, chart strokes and controls a dedicated high-contrast light finish. Artwork is more softly feathered, with lower-opacity edge illumination. Header and layout geometry are unchanged.
