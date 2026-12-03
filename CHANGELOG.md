@@ -6,6 +6,7 @@
 - Add last Prefill beside the current speed and last Decode in the dashboard LLM summary.
 - Use only decimal MB/s and Mbit/s unit choices, with legacy MiB/s settings read as MB/s.
 - Show a disk's read and write rates together as one taskbar metric, and restore direction arrows for network traffic.
+- Add a combined read/write history chart and selectable units to the dashboard's disk aggregate.
 - Replace custom-group width fields with pixel sliders; migrate old paired disk read/write selections to the combined metric.
 - Show the last completed decode rate and explicit idle, loading, offline, and no-model states in the dashboard LLM summary.
 - Keep network interfaces at their system names; reflect renamed disks and sensors in the layout selector and taskbar output.

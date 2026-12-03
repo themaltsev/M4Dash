@@ -10,6 +10,7 @@ const setEnabled = (id: string, value: boolean) => {
 const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
 const unit = (id: string) => c.value.units[`disk:${id}`] ?? c.value.units[id] ?? "MB/s";
 const networkTotalUnit = computed(() => unit("network:total"));
+const diskAggregateUnit = computed(() => c.value.units["disk:__aggregate__"] ?? "MB/s");
 const networkTotal = computed(() => {
   const total = (key: "rx_bps" | "tx_bps") =>
     s.value.networks.length > 0 && s.value.networks.every(net => finite(net[key]))
@@ -23,6 +24,11 @@ const maxNet = (id: string) =>
     ...(d.history.value[`${id}:rx`] ?? []),
     ...(d.history.value[`${id}:tx`] ?? []),
   );
+const maxDisk = () => Math.max(
+  1,
+  ...(d.history.value["disk:total:read"] ?? []),
+  ...(d.history.value["disk:total:write"] ?? []),
+);
 const count = computed(
   () =>
     [
@@ -231,9 +237,30 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
       </div>
       <div class="disk-overview" aria-label="Суммарная статистика накопителей" title="Сумма по всем обнаруженным дискам. Прочерк означает, что не все измерения доступны.">
         <div><small>Общий объём</small><strong><MetricValue :value="diskTotals.capacity === null ? null : diskTotals.capacity / 1073741824" unit="ГиБ" :digits="1" /></strong></div>
-        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read, 'MB/s')" unit="MB/s" :digits="2" /></strong></div>
-        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write, 'MB/s')" unit="MB/s" :digits="2" /></strong></div>
-      </div></template>
+        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
+        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
+      </div>
+      <div class="network-aggregate-head disk-aggregate-head">
+        <strong>Скорость всех дисков</strong>
+        <UnitSelect
+          :model-value="diskAggregateUnit"
+          label="Единицы суммарной скорости дисков"
+          :disabled="!d.canEdit.value"
+          @update:model-value="c.units['disk:__aggregate__'] = $event"
+        />
+      </div>
+      <Sparkline
+        :values="d.history.value['disk:total:read'] ?? []"
+        :secondary="d.history.value['disk:total:write'] ?? []"
+        :times="d.historyTimes.value['disk:total:read'] ?? []"
+        :secondary-times="d.historyTimes.value['disk:total:write'] ?? []"
+        :unit="diskAggregateUnit"
+        primary-label="↓ Чтение"
+        secondary-label="↑ Запись"
+        :max="maxDisk()"
+        label="Суммарная скорость чтения и записи всех дисков"
+      />
+      </template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
     <GlassCard

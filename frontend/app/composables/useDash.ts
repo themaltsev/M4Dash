@@ -63,6 +63,12 @@ export function useDash() {
       series[`${n.id}:rx`] = n.rx_bps;
       series[`${n.id}:tx`] = n.tx_bps;
     }
+    const diskTotal = (key: "read_bps" | "write_bps") =>
+      s.disks.length > 0 && s.disks.every(disk => finite(disk[key]))
+        ? s.disks.reduce((sum, disk) => sum + (disk[key] ?? 0), 0)
+        : null;
+    series["disk:total:read"] = diskTotal("read_bps");
+    series["disk:total:write"] = diskTotal("write_bps");
     const networkTotal = (key: "rx_bps" | "tx_bps") =>
       s.networks.length > 0 && s.networks.every((network) => finite(network[key]))
         ? s.networks.reduce((sum, network) => sum + (network[key] ?? 0), 0)
