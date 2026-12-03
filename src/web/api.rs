@@ -202,9 +202,15 @@ fn phase_name(phase: crate::llm::LlmPhase) -> &'static str {
         Tg => "decode",
         Loading | Preparing => "loading",
         Idle | Unloading => "idle",
-        Offline | NoModel => "unknown",
+        Offline => "offline",
+        NoModel => "no-model",
         Unknown => "unknown",
     }
+}
+
+fn combined_disk_metric(id: &str) -> Option<(String, String)> {
+    let (disk, direction) = id.strip_prefix("disk:")?.rsplit_once(':')?;
+    matches!(direction, "read" | "write").then(|| (disk.to_string(), direction.to_string()))
 }
 
 fn front_snapshot(
@@ -315,7 +321,7 @@ fn front_snapshot(
         phase: phase_name(l.phase).into(),
         speed_tps: l.speed_tps.and_then(finite_f32),
         prefill_last_tps: l.prefill_tps.and_then(finite_f32),
-        decode_last_tps: l.decode_tps.and_then(finite_f32),
+        decode_last_tps: l.decode_tps.or(l.final_speed_tps).and_then(finite_f32),
         progress_pct: l.progress_pct.and_then(finite_f32),
         context_used: l.ctx_used.map(|v| v as f64),
         context_total: l.ctx_total.map(|v| v as f64),
@@ -349,6 +355,7 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
     enabled.insert("motherboard".into(), s.show_motherboard);
     enabled.insert("llm".into(), s.show_llm);
     for (id, v) in &s.disk_visibility {
+        enabled.insert(format!("disk:{id}:rw"), *v);
         enabled.insert(format!("disk:{id}:read"), *v);
         enabled.insert(format!("disk:{id}:write"), *v);
     }
@@ -363,20 +370,42 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         .layout_groups
         .iter()
         .enumerate()
-        .map(|(i, g)| FrontGroup {
-            id: if g.id.is_empty() {
-                format!("group-{}", i + 1)
-            } else {
-                g.id.clone()
-            },
-            name: if g.name.is_empty() {
-                format!("Group {}", i + 1)
-            } else {
-                g.name.clone()
-            },
-            top: g.first.clone(),
-            bottom: g.second.clone(),
-            width: (g.width_chars as u16 * 8).clamp(40, 600),
+        .map(|(i, g)| {
+            let first = combined_disk_metric(&g.first);
+            let second = combined_disk_metric(&g.second);
+            let (top, bottom) = match (&first, &second) {
+                (Some((first_id, first_dir)), Some((second_id, second_dir)))
+                    if first_id == second_id
+                        && first_dir != second_dir
+                        && matches!(first_dir.as_str(), "read" | "write")
+                        && matches!(second_dir.as_str(), "read" | "write") =>
+                {
+                    (format!("disk:{first_id}:rw"), String::new())
+                }
+                _ => (
+                    first
+                        .map(|(id, _)| format!("disk:{id}:rw"))
+                        .unwrap_or_else(|| g.first.clone()),
+                    second
+                        .map(|(id, _)| format!("disk:{id}:rw"))
+                        .unwrap_or_else(|| g.second.clone()),
+                ),
+            };
+            FrontGroup {
+                id: if g.id.is_empty() {
+                    format!("group-{}", i + 1)
+                } else {
+                    g.id.clone()
+                },
+                name: if g.name.is_empty() {
+                    format!("Group {}", i + 1)
+                } else {
+                    g.name.clone()
+                },
+                top,
+                bottom,
+                width: (g.width_chars as u16 * 8).clamp(40, 600),
+            }
         })
         .collect();
     let mut units = BTreeMap::new();
@@ -696,12 +725,8 @@ async fn status(State(s): State<Arc<AppState>>) -> Response {
     if let Some(snap) = snapshot.as_ref() {
         for d in &snap.disks {
             opts.push(OptionItem {
-                id: format!("disk:{}:read", d.id),
-                label: format!("{} · Read", d.name),
-            });
-            opts.push(OptionItem {
-                id: format!("disk:{}:write", d.id),
-                label: format!("{} · Write", d.name),
+                id: format!("disk:{}:rw", d.id),
+                label: format!("{} · Чтение / запись", d.name),
             });
         }
         for n in &snap.networks {

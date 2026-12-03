@@ -8,7 +8,7 @@ const setEnabled = (id: string, value: boolean) => {
   c.value.enabled[id] = value;
 };
 const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
-const unit = (id: string) => c.value.units[id] ?? "MB/s";
+const unit = (id: string) => c.value.units[`disk:${id}`] ?? c.value.units[id] ?? "MB/s";
 const networkTotalUnit = computed(() => unit("network:total"));
 const networkTotal = computed(() => {
   const total = (key: "rx_bps" | "tx_bps") =>
@@ -53,6 +53,28 @@ const contextPercent = computed(() => {
   const used = s.value.llm?.context_used, total = s.value.llm?.context_total;
   return finite(used) && used >= 0 && finite(total) && total > 0 ? clamp(used / total * 100, 0, 100) : null;
 });
+const llmCurrentRate = computed(() => {
+  const llm = s.value.llm;
+  return llm && (llm.phase === "decode" || llm.phase === "prefill") && finite(llm.speed_tps)
+    ? llm.speed_tps : null;
+});
+const llmCurrentLabel = computed(() => {
+  const llm = s.value.llm;
+  if (!llm || llm.phase === "unknown") return "Нет данных";
+  if (llm.phase === "offline") return "Нет связи";
+  if (llm.phase === "no-model") return "Нет модели";
+  if (llm.phase === "loading") return finite(llm.progress_pct) ? `Загрузка ${fmt(llm.progress_pct, 0)}%` : "Загрузка модели";
+  if (llm.phase === "idle") return "Ожидание запроса";
+  return "Подготовка запроса";
+});
+const llmSubtitle = computed(() => {
+  const model = s.value.llm?.model?.trim();
+  const phase = s.value.llm?.phase;
+  if (phase === "offline") return model ? `Провайдер недоступен · Последняя: ${model}` : "Провайдер недоступен";
+  if (phase === "no-model") return model ? `Последняя модель · ${model}` : "Модель не загружена";
+  return model || "Модель не обнаружена";
+});
+const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет новых запросов" : "Нет данных");
 </script>
 <template>
   <div class="page-heading dashboard-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -203,7 +225,7 @@ const contextPercent = computed(() => {
             :model-value="unit(disk.id)"
             :label="`Единицы ${disk.name}`"
             :disabled="!d.canEdit.value"
-            @update:model-value="c.units[disk.id] = $event"
+            @update:model-value="c.units[`disk:${disk.id}`] = $event"
           />
         </div>
       </div>
@@ -273,21 +295,24 @@ const contextPercent = computed(() => {
     <section class="glass card art-card span-12 llm-summary tw:min-w-0 tw:relative tw:[grid-column:span_12]" data-hardware="llm">
       <div class="card-head llm-title tw:flex tw:items-center tw:gap-[12px] tw:mb-[20px] tw:min-w-0">
         <div class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="brain" :size="22" /></div>
-        <div class="card-heading tw:min-w-0 tw:flex-1"><h2>Локальная LLM</h2><p>{{ s.llm?.model ?? "Модель не обнаружена" }}</p></div>
+        <div class="card-heading tw:min-w-0 tw:flex-1"><h2>Локальная LLM</h2><p>{{ llmSubtitle }}</p></div>
       </div>
       <HardwareArt kind="llm" class="llm-inline-art" />
       <div class="llm-mini tw:grid tw:gap-[12px]">
         <div>
           <DashIcon name="activity" :size="21" /><small>Сейчас</small
-          ><strong><MetricValue :value="s.llm?.phase === 'decode' || s.llm?.phase === 'prefill' ? s.llm.speed_tps : null" unit="t/s" :digits="1" /></strong>
+          ><strong v-if="llmCurrentRate !== null"><MetricValue :value="llmCurrentRate" unit="t/s" :digits="1" /></strong>
+          <strong v-else class="llm-state-value">{{ llmCurrentLabel }}</strong>
         </div>
         <div>
           <DashIcon name="clock" :size="21" /><small>Последний Prefill</small
-          ><strong><MetricValue :value="s.llm?.prefill_last_tps" unit="t/s" :digits="1" /></strong>
+          ><strong v-if="finite(s.llm?.prefill_last_tps)"><MetricValue :value="s.llm.prefill_last_tps" unit="t/s" :digits="1" /></strong>
+          <strong v-else class="llm-state-value">{{ llmEmptyRateLabel }}</strong>
         </div>
         <div>
           <DashIcon name="clock" :size="21" /><small>Последний Decode</small
-          ><strong><MetricValue :value="s.llm?.decode_last_tps" unit="t/s" :digits="1" /></strong>
+          ><strong v-if="finite(s.llm?.decode_last_tps)"><MetricValue :value="s.llm.decode_last_tps" unit="t/s" :digits="1" /></strong>
+          <strong v-else class="llm-state-value">{{ llmEmptyRateLabel }}</strong>
         </div>
         <div v-if="contextPercent !== null" class="llm-context-readout">
           <DashIcon name="layers" :size="21" /><small>Контекст</small>
@@ -395,6 +420,7 @@ const contextPercent = computed(() => {
 .dashboard-grid .network-values .info-text{color:var(--text)}
 .dashboard-grid .llm-summary .llm-controls .button{background:linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver),0 0 9px rgba(var(--accent-rgb),calc(var(--glow)*.16))}
 .dashboard-grid .llm-summary .llm-mini>div>strong{font-weight:720}
+.dashboard-grid .llm-summary .llm-mini>div>strong.llm-state-value{font-size:14px;color:var(--secondary);font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .aliases-card.glass>.aliases-summary{min-height:74px}
 .aliases-card .aliases-summary .card-heading strong{font-size:17px}
 @media(min-width:1160px) and (pointer:fine){

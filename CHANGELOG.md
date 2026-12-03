@@ -5,6 +5,9 @@
 - Show RAM type, frequency, used/total capacity and usage in the taskbar, and expose its memory type/frequency in the dashboard preview.
 - Add last Prefill beside the current speed and last Decode in the dashboard LLM summary.
 - Use only decimal MB/s and Mbit/s unit choices, with legacy MiB/s settings read as MB/s.
+- Show a disk's read and write rates together as one taskbar metric, and restore direction arrows for network traffic.
+- Replace custom-group width fields with pixel sliders; migrate old paired disk read/write selections to the combined metric.
+- Show the last completed decode rate and explicit idle, loading, offline, and no-model states in the dashboard LLM summary.
 - Keep network interfaces at their system names; reflect renamed disks and sensors in the layout selector and taskbar output.
 - Add validated TTF/OTF upload from System Panel settings and place a single active provider's API settings on the right.
 - Recolor the brand mark for the light theme.

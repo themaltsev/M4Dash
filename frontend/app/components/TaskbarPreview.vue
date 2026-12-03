@@ -60,10 +60,12 @@ function metric(id: string) {
       if (f)
         return `${c.value.aliases[id] || f.name} ${quantity(f.value, f.unit)}`;
       const disk = x.disks.find(
-        (z) => id === z.id || id === `${z.id}:read` || id === `${z.id}:write`,
+        (z) => id === z.id || id === `${z.id}:read` || id === `${z.id}:write` || id === `disk:${z.id}:rw`,
       );
+      if (disk && id.endsWith(":rw"))
+        return `${c.value.aliases[disk.id] || disk.name}: R ${rate(disk.read_bps, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id])} / W ${rate(disk.write_bps, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id])}`;
       if (disk)
-        return `${c.value.aliases[disk.id] || disk.name} ${rate(id.endsWith(":write") ? disk.write_bps : disk.read_bps, c.value.units[disk.id])}`;
+        return `${c.value.aliases[disk.id] || disk.name} ${rate(id.endsWith(":write") ? disk.write_bps : disk.read_bps, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id])}`;
       return `${d.status.value?.metric_options.find((m) => m.id === id)?.label ?? id} —`;
     }
   }

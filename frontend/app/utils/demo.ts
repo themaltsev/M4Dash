@@ -16,7 +16,7 @@ export const demoStatus: Status = {
     { id: "motherboard", label: "MBR" },
     { id: "network:rx", label: "Сеть ↓" },
     { id: "network:tx", label: "Сеть ↑" },
-    { id: "disk:ssd:read", label: "SSD ↓" },
+    { id: "disk:disk:ssd:rw", label: "SSD · Чтение / запись" },
     { id: "fan:cpu", label: "CPU Fan" },
   ],
 };

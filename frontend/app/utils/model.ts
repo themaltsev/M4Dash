@@ -1,5 +1,5 @@
 export type ThemeMode = "dark" | "light" | "system";
-export type Phase = "idle" | "prefill" | "decode" | "loading" | "unknown";
+export type Phase = "idle" | "prefill" | "decode" | "loading" | "offline" | "no-model" | "unknown";
 export type Metric = {
   id: string;
   name: string;
@@ -134,7 +134,7 @@ export function taskbarMetricOptions(settings: Settings, status: Status | null |
       const diskId = separator >= 0 ? metric.slice(0, separator) : metric;
       const direction = separator >= 0 ? metric.slice(separator + 1) : "";
       const alias = settings.aliases[diskId]?.trim();
-      const suffix = direction === "read" ? "Чтение" : direction === "write" ? "Запись" : "";
+      const suffix = direction === "rw" ? "Чтение / запись" : direction === "read" ? "Чтение" : direction === "write" ? "Запись" : "";
       options.set(m.id, alias ? `${alias}${suffix ? ` · ${suffix}` : ""}` : m.label);
       continue;
     }
@@ -302,6 +302,8 @@ export function phaseLabel(p: Phase | undefined) {
       prefill: "Prefill",
       decode: "Decode",
       loading: "Загрузка",
+      offline: "Сервер офлайн",
+      "no-model": "Модель не загружена",
       unknown: "Неизвестно",
     } as const
   )[p ?? "unknown"];

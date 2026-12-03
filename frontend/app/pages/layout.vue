@@ -105,22 +105,29 @@ function drop(i: number) {
             :aria-label="`Название группы ${i + 1}`"
           />
         </div>
-        <div class="group-fields tw:grid tw:grid-cols-[1fr_1fr_90px] tw:gap-[10px] tw:min-w-0">
+        <div class="group-fields tw:grid tw:grid-cols-[1fr_1fr_minmax(140px,1fr)] tw:gap-[10px] tw:min-w-0">
           <label
             ><small>Верхняя строка</small
             ><M4Select v-model="g.top" :options="choices(g.top)" label="Верхний показатель" /></label
           ><label
             ><small>Нижняя строка</small
             ><M4Select v-model="g.bottom" :options="choices(g.bottom)" label="Нижний показатель" /></label
-          ><label
+          ><label class="group-width-control"
             ><small>Ширина, px</small
-            ><input
-              v-model.number="g.width"
-              type="number"
-              min="40"
-              max="600"
-              step="5"
-          /></label>
+            ><div class="group-width-range">
+              <input
+                v-model.number="g.width"
+                class="group-width-slider"
+                type="range"
+                min="40"
+                max="600"
+                step="8"
+                :style="{ '--width-fill': `${((g.width - 40) / 560) * 100}%` }"
+                :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
+                :aria-label="`Ширина группы ${i + 1}`"
+              /><output>{{ g.width }}</output>
+            </div></label
+          >
         </div>
         <div class="group-actions tw:flex tw:gap-[5px]">
           <button
@@ -164,5 +171,14 @@ function drop(i: number) {
 .spacing-slider::-moz-range-track{height:6px;background:var(--spacing-track);border-radius:99px}
 .spacing-slider::-moz-range-progress{height:6px;background:var(--accent);border-radius:99px}
 .spacing-slider::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
+.group-width-range{display:flex;align-items:center;gap:8px;min-width:0}
+.group-width-range output{min-width:34px;text-align:right;font-size:12px;color:var(--secondary)}
+.group-width-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--width-track:color-mix(in srgb,var(--secondary) 25%,var(--control))}
+.group-width-slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0 var(--width-fill),var(--width-track) var(--width-fill) 100%)}
+.group-width-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
+.group-width-slider::-moz-range-track{height:6px;background:var(--width-track);border-radius:99px}
+.group-width-slider::-moz-range-progress{height:6px;background:var(--accent);border-radius:99px}
+.group-width-slider::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
 @media(forced-colors:active){.spacing-slider{appearance:auto;-webkit-appearance:auto}}
+@media(forced-colors:active){.group-width-slider{appearance:auto;-webkit-appearance:auto}}
 </style>

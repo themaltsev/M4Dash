@@ -330,20 +330,20 @@ fn taskbar_metric(
             {
                 return None;
             }
-            let (label, bps) = match direction {
-                "rx" => ("RX", n.received_bytes_per_sec),
-                "tx" => ("TX", n.sent_bytes_per_sec),
+            let (arrow, bps) = match direction {
+                "rx" => ("↓", n.received_bytes_per_sec),
+                "tx" => ("↑", n.sent_bytes_per_sec),
                 _ => return None,
             };
             format!(
-                "{} {label} {:.2} {}",
+                "{} {arrow} {:.2} {}",
                 n.name,
                 settings.network_speed_unit.value(bps),
                 settings.network_speed_unit.label()
             )
         }
         _ if id.starts_with("disk:") && settings.show_disks => {
-            let (disk_id, direction) = id[5..].rsplit_once(':')?;
+            let disk_id = id.strip_prefix("disk:")?.strip_suffix(":rw")?;
             let disk = snapshot.disks.iter().find(|d| d.id == disk_id)?;
             if !settings
                 .disk_visibility
@@ -353,20 +353,17 @@ fn taskbar_metric(
             {
                 return None;
             }
-            let (suffix, bps) = match direction {
-                "read" => ("Read", disk.read_bytes_per_sec),
-                "write" => ("Write", disk.written_bytes_per_sec),
-                _ => return None,
-            };
             let unit = settings
                 .disk_speed_units
                 .get(disk_id)
                 .copied()
                 .unwrap_or_default();
             format!(
-                "{} {suffix} {:.2} {}",
+                "{}: R {:.2} {} / W {:.2} {}",
                 name(disk_id, &disk.name),
-                unit.value(bps),
+                unit.value(disk.read_bytes_per_sec),
+                unit.label(),
+                unit.value(disk.written_bytes_per_sec),
                 unit.label()
             )
         }
