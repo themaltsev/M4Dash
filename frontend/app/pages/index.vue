@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected, summarizeFans } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, boardSensorSelected, summarizeFans } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -49,32 +49,6 @@ const count = computed(
     ].filter(Boolean).length,
 );
 const fanTotals = computed(() => summarizeFans(s.value.fans));
-const contextPercent = computed(() => {
-  const used = s.value.llm?.context_used, total = s.value.llm?.context_total;
-  return finite(used) && used >= 0 && finite(total) && total > 0 ? clamp(used / total * 100, 0, 100) : null;
-});
-const llmCurrentRate = computed(() => {
-  const llm = s.value.llm;
-  return llm && (llm.phase === "decode" || llm.phase === "prefill") && finite(llm.speed_tps)
-    ? llm.speed_tps : null;
-});
-const llmCurrentLabel = computed(() => {
-  const llm = s.value.llm;
-  if (!llm || llm.phase === "unknown") return "Нет данных";
-  if (llm.phase === "offline") return "Нет связи";
-  if (llm.phase === "no-model") return "Нет модели";
-  if (llm.phase === "loading") return finite(llm.progress_pct) ? `Загрузка ${fmt(llm.progress_pct, 0)}%` : "Загрузка модели";
-  if (llm.phase === "idle") return "Ожидание запроса";
-  return "Подготовка запроса";
-});
-const llmSubtitle = computed(() => {
-  const model = s.value.llm?.model?.trim();
-  const phase = s.value.llm?.phase;
-  if (phase === "offline") return model ? `Провайдер недоступен · Последняя: ${model}` : "Провайдер недоступен";
-  if (phase === "no-model") return model ? `Последняя модель · ${model}` : "Модель не загружена";
-  return model || "Модель не обнаружена";
-});
-const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет новых запросов" : "Нет данных");
 </script>
 <template>
   <div class="page-heading dashboard-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -310,49 +284,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
         Нет сетевых данных
       </div></GlassCard
     >
-    <section class="glass card art-card span-12 llm-summary tw:min-w-0 tw:relative tw:[grid-column:span_12]" data-hardware="llm">
-      <div class="card-head llm-title tw:flex tw:items-center tw:gap-[12px] tw:mb-[20px] tw:min-w-0">
-        <div class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="brain" :size="22" /></div>
-        <div class="card-heading tw:min-w-0 tw:flex-1"><h2>Локальная LLM</h2><p>{{ llmSubtitle }}</p></div>
-      </div>
-      <HardwareArt kind="llm" class="llm-inline-art" />
-      <div class="llm-mini tw:grid tw:gap-[12px]">
-        <div>
-          <DashIcon name="activity" :size="21" /><small>Сейчас</small
-          ><strong v-if="llmCurrentRate !== null"><MetricValue :value="llmCurrentRate" unit="t/s" :digits="1" /></strong>
-          <strong v-else class="llm-state-value">{{ llmCurrentLabel }}</strong>
-        </div>
-        <div>
-          <DashIcon name="clock" :size="21" /><small>Последний Prefill</small
-          ><strong v-if="finite(s.llm?.prefill_last_tps)"><MetricValue :value="s.llm.prefill_last_tps" unit="t/s" :digits="1" /></strong>
-          <strong v-else class="llm-state-value">{{ llmEmptyRateLabel }}</strong>
-        </div>
-        <div>
-          <DashIcon name="clock" :size="21" /><small>Последний Decode</small
-          ><strong v-if="finite(s.llm?.decode_last_tps)"><MetricValue :value="s.llm.decode_last_tps" unit="t/s" :digits="1" /></strong>
-          <strong v-else class="llm-state-value">{{ llmEmptyRateLabel }}</strong>
-        </div>
-        <div v-if="contextPercent !== null" class="llm-context-readout">
-          <DashIcon name="layers" :size="21" /><small>Контекст</small>
-          <strong><MetricValue :value="contextPercent" unit="%" :digits="1" /></strong>
-          <div v-if="contextPercent !== null" class="llm-context-meter"><ProgressBar :value="contextPercent" label="Заполнение контекста LLM" /></div>
-          <span class="llm-context-count">{{ fmt(s.llm?.context_used) }} / {{ fmt(s.llm?.context_total) }}</span>
-        </div>
-      </div>
-      <div class="llm-controls"><div class="card-actions tw:flex tw:items-center tw:gap-[9px] tw:flex-wrap tw:justify-end"><span class="phase" :data-phase="s.llm?.phase ?? 'unknown'"><i />{{ phaseLabel(s.llm?.phase) }}</span
-        ><GlassToggle
-          :model-value="enabled('llm')"
-          label="Показывать LLM"
-          :disabled="!d.canEdit.value"
-          @update:model-value="setEnabled('llm', $event)"
-      /></div>
-        <NuxtLink
-          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
-          :to="{ path: '/llm', query: d.demo.value ? { demo: '1' } : {} }"
-          >Подробнее →</NuxtLink
-        >
-      </div>
-    </section>
   </div>
 </template>
 
@@ -418,9 +349,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
 .dashboard-grid :deep(.card.art-card .io-values){font-size:12px}
 .dashboard-grid :deep(.card.art-card .network-values){font-size:15px}
 .dashboard-grid .network-values .info-text{color:var(--text)}
-.dashboard-grid .llm-summary .llm-controls .button{background:linear-gradient(145deg,var(--opt-face),var(--opt-deep));box-shadow:inset 0 1px 0 var(--opt-silver),0 0 9px rgba(var(--accent-rgb),calc(var(--glow)*.16))}
-.dashboard-grid .llm-summary .llm-mini>div>strong{font-weight:720}
-.dashboard-grid .llm-summary .llm-mini>div>strong.llm-state-value{font-size:14px;color:var(--secondary);font-weight:600;white-space:normal;overflow-wrap:anywhere}
 .aliases-card.glass>.aliases-summary{min-height:74px}
 .aliases-card .aliases-summary .card-heading strong{font-size:17px}
 @media(min-width:1160px) and (pointer:fine){
@@ -428,7 +356,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
 .dashboard-grid :deep(.card.art-card[data-hardware=ram]),.dashboard-grid :deep(.card.art-card[data-hardware=board]),.dashboard-grid :deep(.card.art-card[data-hardware=fan]){min-height:205px}
 .dashboard-grid :deep(.card.art-card[data-hardware=ram] .sparkline){height:24px}
 .dashboard-grid :deep(.card.art-card[data-hardware=disk]),.dashboard-grid :deep(.card.art-card[data-hardware=network]){min-height:230px}
-.dashboard-grid .llm-summary .card-actions{margin-left:0}
 }
 @media(max-width:1390px){.dashboard-grid :deep(.card.art-card .card-heading h2){font-size:16px}.dashboard-grid :deep(.card.art-card .card-heading p){font-size:13px}.dashboard-grid :deep(.card.art-card .icon-box){width:40px;height:40px}}
 @media(max-width:720px),(max-width:1000px) and (pointer:coarse){.dashboard-heading.page-heading h1{font-size:29px}.dashboard-grid :deep(.card.art-card .icon-box){width:36px;height:36px}.dashboard-grid :deep(.card.art-card .card-head){gap:8px}.dashboard-grid :deep(.card.art-card .temperature){font-size:11px;padding:4px 6px}.dashboard-grid :deep(.card.art-card .metric-details){font-size:12px}.dashboard-grid :deep(.card.art-card .sparkline){height:54px}.dashboard-grid :deep(.card.art-card[data-hardware=cpu]),.dashboard-grid :deep(.card.art-card[data-hardware=gpu]){--art-w:58%;--art-r:0%;--art-alpha:.64}.dashboard-grid :deep(.card.art-card .disk-row small){margin-left:0}.dashboard-grid :deep(.card.art-card select.compact){min-width:65px;padding-left:7px}}
