@@ -1067,12 +1067,14 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list,
 .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) {
   flex:0 0 auto;
-  grid-auto-rows:minmax(56px,auto);
+  grid-auto-rows:minmax(52px,auto);
   align-content:start;
-  gap:10px;
+  gap:8px;
+  margin-top:14px;
 }
 .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] .disk-row {
-  padding:9px 11px;
+  min-height:52px;
+  padding:7px 10px;
 }
 /* Fan count is based on measured RPM, never guessed maximum speed. */
 .shell main.content .dashboard-grid .card.art-card[data-hardware="fan"] {
@@ -1169,13 +1171,13 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 }
 @media(min-width:1160px) and (pointer:fine) {
   .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) {
-    flex:1 0 auto;
-    grid-auto-rows:minmax(min-content,74px);
-    align-content:space-between;
-    gap:12px;
+    flex:0 0 auto;
+    grid-auto-rows:minmax(52px,auto);
+    align-content:start;
+    gap:8px;
   }
   .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) > .disk-row {
-    min-height:56px;
+    min-height:52px;
     align-self:stretch;
   }
 }

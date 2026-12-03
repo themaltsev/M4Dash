@@ -291,7 +291,20 @@ const updateDescription = computed(() => {
       </SettingRow>
     </GlassCard>
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Обновления" icon="refresh"
-      ><div class="update-row tw:flex tw:items-center tw:gap-[12px]">
+      ><template #action v-if="updateBusy">
+        <div class="update-progress-state">
+          <div
+            class="update-progress"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="updateProgressPct ?? undefined"
+            :aria-label="updateProgressLabel"
+          ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
+          <small>{{ updateProgressLabel }}</small>
+        </div>
+      </template>
+      <div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
           <h2>{{ d.status.value?.version ?? "—" }}</h2>
@@ -314,23 +327,13 @@ const updateDescription = computed(() => {
           <DashIcon name="refresh" /> {{ updateLabel }}
         </button>
       </div>
-      <div v-if="updateBusy" class="update-progress-state">
-        <div
-          class="update-progress"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-valuenow="updateProgressPct ?? undefined"
-          :aria-label="updateProgressLabel"
-        ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
-        <small>{{ updateProgressLabel }}</small>
-      </div></GlassCard
+    </GlassCard
     >
   </div>
 </template>
 
 <style scoped>
-.update-progress-state{display:grid;gap:6px;margin-top:16px}
+.update-progress-state{display:grid;gap:5px;width:min(320px,40vw);min-width:220px;margin:0}
 .update-progress-state small{font-size:11px;color:var(--secondary)}
 .update-progress{height:8px;overflow:hidden;border:1px solid var(--border);border-radius:999px;background:var(--control)}
 .update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}

@@ -184,7 +184,19 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
         <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Чтение · всего</small><strong><MetricValue :value="rateValue(diskTotal.read_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
         <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Запись · всего</small><strong><MetricValue :value="rateValue(diskTotal.write_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
       </div>
-      <div class="device-list tw:grid tw:gap-[6px]">
+      <Sparkline
+        network
+        :values="d.history.value['disk:total:read'] ?? []"
+        :secondary="d.history.value['disk:total:write'] ?? []"
+        :times="d.historyTimes.value['disk:total:read'] ?? []"
+        :secondary-times="d.historyTimes.value['disk:total:write'] ?? []"
+        :unit="diskAggregateUnit"
+        primary-label="↓ Чтение"
+        secondary-label="↑ Запись"
+        :max="maxDisk()"
+        label="История суммарной скорости чтения и записи всех дисков"
+      />
+      <div class="device-list disk-device-list tw:grid tw:gap-[6px]">
         <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <div>
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
@@ -213,18 +225,6 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
           />
         </div>
       </div>
-      <Sparkline
-        network
-        :values="d.history.value['disk:total:read'] ?? []"
-        :secondary="d.history.value['disk:total:write'] ?? []"
-        :times="d.historyTimes.value['disk:total:read'] ?? []"
-        :secondary-times="d.historyTimes.value['disk:total:write'] ?? []"
-        :unit="diskAggregateUnit"
-        primary-label="↓ Чтение"
-        secondary-label="↑ Запись"
-        :max="maxDisk()"
-        label="История суммарной скорости чтения и записи всех дисков"
-      />
       </template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
