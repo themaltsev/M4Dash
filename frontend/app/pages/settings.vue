@@ -269,7 +269,7 @@ const updateDescription = computed(() => {
         </div>
       </div></GlassCard
     >
-    <GlassCard class="span-12 tw:[grid-column:span_12]" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
+    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
       <SettingRow label="Звуковые эффекты" description="Нажатия, переключатели, настройки и уведомления">
         <GlassToggle data-sound="none" :model-value="sounds.enabled.value" label="Звуковые эффекты" @update:model-value="sounds.setEnabled" />
       </SettingRow>
@@ -277,7 +277,7 @@ const updateDescription = computed(() => {
         <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
       </SettingRow>
     </GlassCard>
-    <GlassCard class="span-12 tw:[grid-column:span_12]" title="Обновления" icon="refresh"
+    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Обновления" icon="refresh"
       ><div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
