@@ -333,7 +333,7 @@ fn taskbar_metric(
                 });
             format!(
                 "{} {:.2} {}",
-                if rx { "RX" } else { "TX" },
+                if rx { "↓" } else { "↑" },
                 settings.network_speed_unit.value(total),
                 settings.network_speed_unit.label()
             )
