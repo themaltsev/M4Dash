@@ -1246,6 +1246,26 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
   .liquid-header > nav > a > svg {flex-shrink:0}
 }
 
+/* Keep the full desktop navigation on one line at medium-wide widths. */
+@media screen and (min-width:850px) and (max-width:1150px) and (pointer:fine) {
+  .liquid-header {gap:8px}
+  .liquid-header > nav {
+    flex:1 1 0;
+    min-width:0;
+    flex-wrap:nowrap;
+    justify-content:space-between;
+    gap:2px;
+  }
+  .liquid-header > nav > a {
+    flex:0 1 auto;
+    min-width:0;
+    gap:6px;
+    padding-inline:clamp(4px,.7vw,9px);
+    font-size:12px;
+  }
+  .liquid-header .header-tools {margin-left:auto}
+}
+
 /* Obsidian Glass 1.0 — responsive finishing touches and accessibility. */
 html {
   --m4-scroll-track:#111218;
