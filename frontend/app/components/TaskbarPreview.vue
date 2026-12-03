@@ -36,8 +36,16 @@ function metric(id: string) {
       : "—";
   }
   switch (id) {
-    case "cpu":
-      return `${label === "cpu" ? "CPU" : label} ${quantity(x.cpu?.usage_pct, "%")} ${quantity(x.cpu?.temperature_c, "°C")}`;
+    case "cpu": {
+      const parts = [label === "cpu" ? "CPU" : label];
+      const frequency = x.cpu?.frequency_mhz;
+      if (finite(frequency) && frequency > 0)
+        parts.push(frequency >= 1000 ? `${fmt(frequency / 1000, 1)} GHz` : `${fmt(frequency)} MHz`);
+      parts.push(quantity(x.cpu?.usage_pct, "%"));
+      const temperature = x.cpu?.temperature_c;
+      if (finite(temperature)) parts.push(quantity(temperature, "°C"));
+      return `${parts[0]}: ${parts.slice(1).join(" ")}`;
+    }
     case "gpu":
       return `${label === "gpu" ? "GPU" : label} ${quantity(x.gpu?.usage_pct, "%")} ${gib(x.gpu?.used_bytes)}`;
     case "ram": {

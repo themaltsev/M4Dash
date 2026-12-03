@@ -222,7 +222,27 @@ fn taskbar_metric(
             .unwrap_or_else(|| fallback.to_owned())
     };
     let value = match id {
-        "cpu" if settings.show_cpu => format!("{} {:.0}%", name("cpu", "CPU"), snapshot.cpu_usage),
+        "cpu" if settings.show_cpu => {
+            let mut parts = vec![format!("{}:", name("cpu", "CPU"))];
+            let frequency_mhz = extra
+                .cpu_frequency_mhz
+                .filter(|value| value.is_finite() && *value > 0.0)
+                .or_else(|| {
+                    (snapshot.cpu_frequency_mhz > 0).then_some(snapshot.cpu_frequency_mhz as f32)
+                });
+            if let Some(mhz) = frequency_mhz {
+                parts.push(format!("{:.1} GHz", mhz as f64 / 1000.0));
+            }
+            parts.push(format!("{:.0}%", snapshot.cpu_usage));
+            if let Some(temperature) = extra
+                .cpu_temperature_c
+                .or(snapshot.cpu_temperature_c)
+                .filter(|value| value.is_finite())
+            {
+                parts.push(format!("{temperature:.0}°C"));
+            }
+            parts.join(" ")
+        }
         "gpu" if settings.show_gpu => format!(
             "{} {}%",
             name("gpu", "GPU"),
