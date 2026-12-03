@@ -1074,28 +1074,6 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] .disk-row {
   padding:9px 11px;
 }
-.disk-overview {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  align-items:center;
-  gap:10px;
-  margin-top:auto;
-  padding-top:14px;
-  position:relative;
-  z-index:1;
-}
-.disk-overview>div {
-  min-width:0;
-  padding:8px 9px;
-  border:1px solid var(--border);
-  border-radius:9px;
-  background:var(--inset-surface);
-}
-.disk-overview small {display:block;font-size:11px;line-height:1.4;color:var(--secondary)}
-.disk-overview strong {display:block;font-size:clamp(14px,1.35vw,19px);line-height:1.4;font-weight:600}
-.disk-overview .signature-unit {font-size:.62em}
-.disk-overview .signature-value {max-width:100%;flex-wrap:wrap;column-gap:.2em;row-gap:0}
-.disk-overview-read .signature-digits {color:var(--accent-bright)}
 /* Fan count is based on measured RPM, never guessed maximum speed. */
 .shell main.content .dashboard-grid .card.art-card[data-hardware="fan"] {
   display:flex;
@@ -1137,21 +1115,15 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 .shell main.content .network-stat-table tbody td {font-size:13px}
 .shell main.content .dashboard-grid .llm-summary .llm-context-count {font-size:12px;color:var(--secondary);line-height:1.4}
 @media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
-  .disk-overview {gap:6px;padding-top:12px}
-  .disk-overview>div {padding:8px 6px}
-  .disk-overview strong {font-size:15px}
   .shell main.content .dashboard-grid .card.art-card[data-hardware="fan"] > .fan-list {align-content:start}
   .shell main.content .chart-axis,.shell main.content .chart-network .chart-axis {font-size:10px}
   .shell main.content .network-stat-table tbody td {font-size:12px}
   .shell main.content .network-stat-table tbody th {font-size:11px}
 }
 @media(max-width:380px) {
-  .disk-overview {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .disk-overview>div:first-child {grid-column:1/-1}
   .shell main.content .chart-stats-line b {font-size:11px}
 }
 @media print {
-  .disk-overview {margin-top:10px}
   .shell main.content .dashboard-grid .card.art-card[data-hardware="fan"] > .fan-list {flex:none;align-content:start}
 }
 
@@ -1194,10 +1166,6 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 }
 .shell main.content .dashboard-grid .llm-summary .llm-mini>div:not(.llm-context-readout)>strong {
   font-weight:600;
-}
-.shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] .disk-overview {
-  margin-top:0;
-  padding-top:12px;
 }
 @media(min-width:1160px) and (pointer:fine) {
   .shell main.content .dashboard-grid .card.art-card[data-hardware="disk"] > .device-list:has(> .disk-row:nth-child(3)) {

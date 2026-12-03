@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected, summarizeDisks, summarizeFans } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, clamp, phaseLabel, boardSensorSelected, summarizeFans } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -49,7 +49,6 @@ const aliasGroups = computed(() => [
 ].filter(g=>g.items.length));
 const activityState = (value: unknown) => !finite(value) || value < 0 ? "unknown" : value > 0 ? "active" : "idle";
 const activityLabel = (value: unknown) => ({ active:"активно", idle:"нет операций", unknown:"нет данных" }[activityState(value)]);
-const diskTotals = computed(() => summarizeDisks(s.value.disks));
 const fanTotals = computed(() => summarizeFans(s.value.fans));
 const aliasCount = computed(() => {
   const ids = new Set(aliasGroups.value.flatMap(group => group.items.map(item => item.id)));
@@ -235,11 +234,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
           />
         </div>
       </div>
-      <div class="disk-overview" aria-label="Суммарная статистика накопителей" title="Сумма по всем обнаруженным дискам. Прочерк означает, что не все измерения доступны.">
-        <div><small>Общий объём</small><strong><MetricValue :value="diskTotals.capacity === null ? null : diskTotals.capacity / 1073741824" unit="ГиБ" :digits="1" /></strong></div>
-        <div class="disk-overview-read"><small>↓ Чтение</small><strong><MetricValue :value="rateValue(diskTotals.read, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
-        <div><small>↑ Запись</small><strong><MetricValue :value="rateValue(diskTotals.write, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
-      </div>
       <div class="network-aggregate-head disk-aggregate-head">
         <strong>Скорость всех дисков</strong>
         <UnitSelect
@@ -294,8 +288,8 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
           :max="maxNet('network:total')"
           label="Суммарная скорость приёма и передачи по всем сетевым интерфейсам"
         />
-        <details class="network-interfaces">
-          <summary>Интерфейсы и настройки панели задач</summary>
+        <div class="network-interfaces" role="group" aria-label="Интерфейсы и настройки панели задач">
+          <h3>Интерфейсы и настройки панели задач</h3>
           <div v-for="net in s.networks" :key="net.id" class="device-row network-interface-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer">
               <input
@@ -313,7 +307,7 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
               @update:model-value="c.units[net.id] = $event"
             />
           </div>
-        </details>
+        </div>
       </template>
       <div v-if="!s.networks.length" class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">
         Нет сетевых данных
@@ -388,7 +382,7 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
 .network-aggregate-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
 .network-aggregate-head strong{font-size:13px;font-weight:620}
 .network-interfaces{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
-.network-interfaces summary{font-size:12px}
+.network-interfaces h3{margin-bottom:4px;font-size:12px;font-weight:600;color:var(--secondary)}
 .network-interface-row:last-child{border-bottom:0}
 
 /* Optical Glass — isolated to the sensor dashboard. */
