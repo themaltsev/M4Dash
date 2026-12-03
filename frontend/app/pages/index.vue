@@ -18,6 +18,20 @@ const diskTotal = computed(() => {
       : null;
   return { read_bps: total("read_bps"), write_bps: total("write_bps") };
 });
+const ramTrendRange = computed(() => {
+  const values = (d.history.value.ram ?? []).filter(finite);
+  if (values.length < 2) return { min: 0, max: 100 };
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const padding = Math.max((high - low) * 0.2, 0.5);
+  let min = Math.max(0, Math.floor((low - padding) * 2) / 2);
+  let max = Math.min(100, Math.ceil((high + padding) * 2) / 2);
+  if (max - min < 1) {
+    min = Math.max(0, min - 0.5);
+    max = Math.min(100, max + 0.5);
+  }
+  return { min, max };
+});
 const networkTotal = computed(() => {
   const total = (key: "rx_bps" | "tx_bps") =>
     s.value.networks.length > 0 && s.value.networks.every(net => finite(net[key]))
@@ -111,6 +125,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       </div>
       <ProgressBar :value="s.ram?.usage_pct" /><Sparkline compact
         :values="d.history.value.ram ?? []" :times="d.historyTimes.value.ram ?? []" unit="%"
+        :min="ramTrendRange.min" :max="ramTrendRange.max"
         label="История RAM"
     /></GlassCard>
     <GlassCard
