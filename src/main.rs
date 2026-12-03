@@ -34,11 +34,15 @@ fn main() -> Result<()> {
     let (instance_mutex, already_running) = single_instance_mutex()?;
     if already_running {
         if !launch_in_background {
-            activate_existing_window();
+            request_show_existing_window();
         }
         let _ = unsafe { windows::Win32::Foundation::CloseHandle(instance_mutex) };
         return Ok(());
     }
+    // Create the activation event before any slow startup work. A shortcut
+    // launch while hidden signals the existing process instead of starting a
+    // second UI or interfering with update/install state.
+    let show_gui_event = create_show_gui_event()?;
 
     // LibreHardwareMonitor requires an elevated process for Ryzen and board sensors.
     // The initial process releases its singleton before asking Windows for elevation.
@@ -117,7 +121,13 @@ fn main() -> Result<()> {
         shutdown.clone(),
     );
 
-    let result = desktop::run(local_address, launch_in_background, shutdown);
+    let result = desktop::run(
+        local_address,
+        launch_in_background,
+        shutdown,
+        show_gui_event,
+    );
+    let _ = unsafe { windows::Win32::Foundation::CloseHandle(show_gui_event) };
     let _ = unsafe { windows::Win32::Foundation::CloseHandle(instance_mutex) };
     result
 }
@@ -135,6 +145,37 @@ fn single_instance_mutex() -> Result<(windows::Win32::Foundation::HANDLE, bool)>
     let handle = unsafe { CreateMutexW(None, false, PCWSTR(name.as_ptr()))? };
     let already_running = unsafe { GetLastError() } == ERROR_ALREADY_EXISTS;
     Ok((handle, already_running))
+}
+
+#[cfg(windows)]
+fn show_gui_event_name() -> Vec<u16> {
+    "Local\\M4DashShowGui\0".encode_utf16().collect()
+}
+
+#[cfg(windows)]
+fn create_show_gui_event() -> Result<windows::Win32::Foundation::HANDLE> {
+    use windows::{core::PCWSTR, Win32::System::Threading::CreateEventW};
+    let name = show_gui_event_name();
+    unsafe { CreateEventW(None, true, false, PCWSTR(name.as_ptr())) }.map_err(Into::into)
+}
+
+#[cfg(windows)]
+fn request_show_existing_window() {
+    use windows::{
+        core::PCWSTR,
+        Win32::{
+            Foundation::CloseHandle,
+            System::Threading::{OpenEventW, SetEvent, EVENT_MODIFY_STATE},
+        },
+    };
+    let name = show_gui_event_name();
+    if let Ok(event) = unsafe { OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name.as_ptr())) } {
+        unsafe {
+            let _ = SetEvent(event);
+            let _ = CloseHandle(event);
+        }
+    }
+    activate_existing_window();
 }
 
 #[cfg(windows)]

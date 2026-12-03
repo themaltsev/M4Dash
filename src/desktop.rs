@@ -33,6 +33,7 @@ struct DesktopApp {
     _tray: Option<TrayIcon>,
     show_id: tray_icon::menu::MenuId,
     quit_id: tray_icon::menu::MenuId,
+    show_gui_event: windows::Win32::Foundation::HANDLE,
 }
 
 impl ApplicationHandler<UserEvent> for DesktopApp {
@@ -109,6 +110,17 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
             event_loop.exit();
             return;
         }
+        use windows::Win32::{
+            Foundation::WAIT_EVENT,
+            System::Threading::{ResetEvent, WaitForSingleObject},
+        };
+        const WAIT_OBJECT_0: u32 = 0;
+        if unsafe { WaitForSingleObject(self.show_gui_event, 0) } == WAIT_EVENT(WAIT_OBJECT_0) {
+            unsafe {
+                let _ = ResetEvent(self.show_gui_event);
+            }
+            self.show_window();
+        }
         match crate::taskbar::take_taskbar_action() {
             1 => self.show_window(),
             2 => event_loop.exit(),
@@ -183,6 +195,7 @@ pub fn run(
     address: std::net::SocketAddr,
     background: bool,
     shutdown: std::sync::Arc<std::sync::atomic::AtomicBool>,
+    show_gui_event: windows::Win32::Foundation::HANDLE,
 ) -> Result<()> {
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
@@ -202,6 +215,7 @@ pub fn run(
         _tray: Some(tray),
         show_id,
         quit_id,
+        show_gui_event,
     };
     let result = event_loop
         .run_app(&mut app)

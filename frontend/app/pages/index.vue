@@ -260,8 +260,8 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
           />
         </div>
         <div class="network-values precision-network-readouts">
-          <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Приём · всего</small><strong><MetricValue :value="rateValue(networkTotal.rx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
-          <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Передача · всего</small><strong><MetricValue :value="rateValue(networkTotal.tx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
+          <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Получено · всего</small><strong><MetricValue :value="rateValue(networkTotal.rx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
+          <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Отправлено · всего</small><strong><MetricValue :value="rateValue(networkTotal.tx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
         </div>
         <Sparkline network
           :values="d.history.value['network:total:rx'] ?? []"
@@ -269,8 +269,8 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
           :times="d.historyTimes.value['network:total:rx'] ?? []"
           :secondary-times="d.historyTimes.value['network:total:tx'] ?? []"
           :unit="networkTotalUnit"
-          primary-label="↓ Приём"
-          secondary-label="↑ Передача"
+          primary-label="↓ Получено"
+          secondary-label="↑ Отправлено"
           :max="maxNet('network:total')"
           label="Суммарная скорость приёма и передачи по всем сетевым интерфейсам"
         />
@@ -286,6 +286,10 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
               />
               <strong>{{ net.name }}</strong>
             </label>
+            <div class="network-interface-values" :aria-label="`Трафик интерфейса ${net.name}`">
+              <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Получено</small><strong><MetricValue :value="rateValue(net.rx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
+              <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Отправлено</small><strong><MetricValue :value="rateValue(net.tx_bps, unit(net.id))" :unit="unit(net.id)" :digits="2" /></strong></div>
+            </div>
             <UnitSelect
               :model-value="unit(net.id)"
               :label="`Единицы ${net.name} на панели задач`"
@@ -308,7 +312,12 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 .network-aggregate-head strong{font-size:13px;font-weight:620}
 .network-interfaces{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .network-interfaces h3{margin-bottom:4px;font-size:12px;font-weight:600;color:var(--secondary)}
-.network-interface-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:52px;padding:7px 10px;border:1px solid var(--border);border-radius:11px;background:color-mix(in srgb,var(--control) 65%,transparent)}
+.network-interface-row{display:grid;grid-template-columns:minmax(120px,1fr) minmax(210px,auto) auto;align-items:center;gap:12px;min-height:58px;padding:7px 10px;border:1px solid var(--border);border-radius:11px;background:color-mix(in srgb,var(--control) 65%,transparent)}
+.network-interface-values{display:grid;grid-template-columns:repeat(2,minmax(98px,1fr));gap:12px;min-width:0}
+.network-interface-values .net-readout{min-width:0}
+.network-interface-values .net-readout small{display:block;color:var(--secondary);font-size:10px;line-height:1.3;white-space:nowrap}
+.network-interface-values .net-readout strong{display:block;font-size:12px;font-weight:650;white-space:nowrap}
+@media(max-width:850px){.network-interface-row{grid-template-columns:minmax(120px,1fr) auto}.network-interface-values{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));order:3}.network-interface-row :deep(.m4-select){grid-column:2;grid-row:1}}
 
 /* Optical Glass — isolated to the sensor dashboard. */
 .dashboard-grid,.aliases-card,.dashboard-heading{--opt-hot:var(--m4-opt-hot,color-mix(in srgb,var(--accent) 58%,white));--opt-face:var(--m4-opt-face,color-mix(in srgb,var(--surface) 84%,#08080b));--opt-deep:var(--m4-opt-deep,color-mix(in srgb,var(--surface) 46%,#08080b));--opt-silver:var(--m4-opt-silver,#ffffff16);--opt-track-shadow:var(--m4-opt-track-shadow,#0004);--opt-toggle-shadow:var(--m4-opt-toggle-shadow,#0005);--opt-chart-fill:var(--m4-opt-chart-fill,.24);--opt-chart-blur:var(--m4-opt-chart-blur,2px);--opt-chart-glow:var(--m4-opt-chart-glow,calc(var(--glow)*.32));--opt-edge-glow:var(--m4-opt-edge-glow,calc(var(--glow)*.22));--opt-bottom-glow:var(--m4-opt-bottom-glow,calc(var(--glow)*.16))}

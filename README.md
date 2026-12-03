@@ -54,7 +54,7 @@ Open **M4Dash** from the tray menu to edit settings:
 
 The interface uses a larger Windows-style Segoe UI font. Font, text size, and color settings apply only to taskbar metrics. The theme can follow Windows (**System**) or be set to Light or Dark. English is the default; Russian, Brazilian Portuguese, Persian, Spanish, French, Italian, and Chinese are also available.
 
-Launching M4Dash manually opens the settings window. Enable **Start with Windows (in the background)** to start hidden in the system tray at sign-in; taskbar metrics continue refreshing, and the tray icon can open the window or exit.
+Launching M4Dash manually opens the settings window. If it is already running hidden in the tray, launching the desktop shortcut again opens the existing window without starting another instance. Enable **Start with Windows (in the background)** to start hidden in the system tray at sign-in; taskbar metrics continue refreshing, and the tray icon can open the window or exit.
 
 ## Updates
 
