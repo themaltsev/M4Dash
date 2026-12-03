@@ -6,13 +6,14 @@ use std::{
     path::{Path, PathBuf},
     process::Command,
     sync::{
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU8, Ordering},
         Mutex, OnceLock,
     },
     thread,
     time::Duration,
 };
 static UPDATE_READY: AtomicBool = AtomicBool::new(false);
+static DOWNLOAD_PROGRESS: AtomicU8 = AtomicU8::new(u8::MAX);
 const REPOSITORY: &str = "themaltsev/M4Dash";
 
 #[derive(Clone, Debug, Serialize)]
@@ -57,6 +58,11 @@ pub fn status() -> UpdateStatus {
         .lock()
         .map(|status| status.clone())
         .unwrap_or(UpdateStatus::Error)
+}
+
+pub fn download_progress_pct() -> Option<u8> {
+    let value = DOWNLOAD_PROGRESS.load(Ordering::Acquire);
+    (value <= 100).then_some(value)
 }
 
 #[derive(Deserialize)]
@@ -161,19 +167,32 @@ async fn check_and_offer() -> anyhow::Result<()> {
         .iter()
         .find(|asset| asset.name == installer_name)
         .ok_or_else(|| anyhow::anyhow!("latest release has no Windows setup asset"))?;
+    DOWNLOAD_PROGRESS.store(u8::MAX, Ordering::Release);
     set_status(UpdateStatus::Available(latest.to_owned()));
     set_status(UpdateStatus::Downloading(latest.to_owned()));
 
     let temp_dir = std::env::temp_dir();
     let setup_path = temp_dir.join(format!("M4Dash-Setup-{latest}-{}.exe", std::process::id()));
-    let bytes = client
+    let mut response = client
         .get(&installer.browser_download_url)
         .timeout(Duration::from_secs(300))
         .send()
         .await?
-        .error_for_status()?
-        .bytes()
-        .await?;
+        .error_for_status()?;
+    let content_length = response.content_length().filter(|length| *length > 0);
+    if content_length.is_some() {
+        DOWNLOAD_PROGRESS.store(0, Ordering::Release);
+    }
+    let mut bytes = Vec::with_capacity(content_length.unwrap_or(0).min(8 * 1024 * 1024) as usize);
+    let mut received = 0u64;
+    while let Some(chunk) = response.chunk().await? {
+        received += chunk.len() as u64;
+        bytes.extend_from_slice(&chunk);
+        if let Some(total) = content_length {
+            let progress = ((received.saturating_mul(100) / total).min(100)) as u8;
+            DOWNLOAD_PROGRESS.store(progress, Ordering::Release);
+        }
+    }
 
     let checksum_name = format!("{installer_name}.sha256");
     if let Some(checksum) = release

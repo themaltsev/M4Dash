@@ -996,7 +996,14 @@ async fn events(State(s): State<Arc<AppState>>) -> Response {
     response
 }
 async fn update_status() -> Response {
-    json_response(crate::updater::status())
+    match crate::updater::status() {
+        crate::updater::UpdateStatus::Downloading(version) => json_response(serde_json::json!({
+            "state": "downloading",
+            "version": version,
+            "progress_pct": crate::updater::download_progress_pct(),
+        })),
+        status => json_response(status),
+    }
 }
 
 async fn check_updates(State(s): State<Arc<AppState>>, headers: HeaderMap) -> Response {

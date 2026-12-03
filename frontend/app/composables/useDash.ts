@@ -11,7 +11,10 @@ import {
 import { demoSettings, demoSnapshot, demoStatus } from "~/utils/demo";
 type Connection = "connecting" | "live" | "offline" | "demo";
 type Session = { csrf_token: string };
-export type UpdateState = { state: "idle" | "checking" | "up_to_date" | "error" } | { state: "available" | "downloading" | "downloaded" | "installing"; version: string };
+export type UpdateState =
+  | { state: "idle" | "checking" | "up_to_date" | "error" }
+  | { state: "available" | "downloaded" | "installing"; version: string }
+  | { state: "downloading"; version: string; progress_pct?: number | null };
 let updatePoller: ReturnType<typeof setInterval> | null = null;
 export function useDash() {
   const status = useState<Status | null>("dash-status", () => null);

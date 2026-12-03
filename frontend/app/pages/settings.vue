@@ -46,6 +46,19 @@ async function addFont(event: Event) {
   }
 }
 const updateBusy = computed(() => ["checking", "downloading", "installing"].includes(d.updateState.value.state));
+const updateProgressPct = computed(() => d.updateState.value.state === "downloading"
+  ? d.updateState.value.progress_pct ?? null
+  : null);
+const updateProgressIndeterminate = computed(() => updateBusy.value && updateProgressPct.value === null);
+const updateProgressLabel = computed(() => {
+  const state = d.updateState.value;
+  if (state.state === "checking") return "Проверяем наличие обновления…";
+  if (state.state === "installing") return "Запускаем установщик…";
+  if (state.state === "downloading") return updateProgressPct.value === null
+    ? `Скачиваем версию ${state.version}…`
+    : `Скачивание установщика · ${updateProgressPct.value}%`;
+  return "";
+});
 const updateLabel = computed(() => ({
   idle: "Проверить обновления", checking: "Проверяем…", available: "Найдено обновление",
   downloading: "Скачиваем обновление…", downloaded: "Перезапустить и обновить",
@@ -300,7 +313,28 @@ const updateDescription = computed(() => {
         >
           <DashIcon name="refresh" /> {{ updateLabel }}
         </button>
+      </div>
+      <div v-if="updateBusy" class="update-progress-state">
+        <div
+          class="update-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="updateProgressPct ?? undefined"
+          :aria-label="updateProgressLabel"
+        ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
+        <small>{{ updateProgressLabel }}</small>
       </div></GlassCard
     >
   </div>
 </template>
+
+<style scoped>
+.update-progress-state{display:grid;gap:6px;margin-top:16px}
+.update-progress-state small{font-size:11px;color:var(--secondary)}
+.update-progress{height:8px;overflow:hidden;border:1px solid var(--border);border-radius:999px;background:var(--control)}
+.update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}
+.update-progress>div.indeterminate{width:35%;animation:update-progress-move 1.15s ease-in-out infinite alternate}
+@keyframes update-progress-move{from{transform:translateX(0)}to{transform:translateX(185%)}}
+@media(prefers-reduced-motion:reduce){.update-progress>div{transition:none}.update-progress>div.indeterminate{animation:none;width:65%}}
+</style>
