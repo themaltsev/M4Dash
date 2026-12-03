@@ -291,9 +291,9 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 
 .network-aggregate-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
 .network-aggregate-head strong{font-size:13px;font-weight:620}
-.network-interfaces{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.network-interfaces{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .network-interfaces h3{margin-bottom:4px;font-size:12px;font-weight:600;color:var(--secondary)}
-.network-interface-row:last-child{border-bottom:0}
+.network-interface-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;min-height:52px;padding:7px 10px;border:1px solid var(--border);border-radius:11px;background:color-mix(in srgb,var(--control) 65%,transparent)}
 
 /* Optical Glass — isolated to the sensor dashboard. */
 .dashboard-grid,.aliases-card,.dashboard-heading{--opt-hot:var(--m4-opt-hot,color-mix(in srgb,var(--accent) 58%,white));--opt-face:var(--m4-opt-face,color-mix(in srgb,var(--surface) 84%,#08080b));--opt-deep:var(--m4-opt-deep,color-mix(in srgb,var(--surface) 46%,#08080b));--opt-silver:var(--m4-opt-silver,#ffffff16);--opt-track-shadow:var(--m4-opt-track-shadow,#0004);--opt-toggle-shadow:var(--m4-opt-toggle-shadow,#0005);--opt-chart-fill:var(--m4-opt-chart-fill,.24);--opt-chart-blur:var(--m4-opt-chart-blur,2px);--opt-chart-glow:var(--m4-opt-chart-glow,calc(var(--glow)*.32));--opt-edge-glow:var(--m4-opt-edge-glow,calc(var(--glow)*.22));--opt-bottom-glow:var(--m4-opt-bottom-glow,calc(var(--glow)*.16))}
