@@ -276,9 +276,6 @@ const updateDescription = computed(() => {
       <SettingRow label="Громкость">
         <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
       </SettingRow>
-      <SettingRow label="Проверка звука и cPush">
-        <button type="button" class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" data-sound="none" @click="cPush.show({ title: 'M4Dash', text: 'Звуки и уведомления работают.', tone: 'success' })">Проверить</button>
-      </SettingRow>
     </GlassCard>
     <GlassCard class="span-12 tw:[grid-column:span_12]" title="Обновления" icon="refresh"
       ><div class="update-row tw:flex tw:items-center tw:gap-[12px]">
