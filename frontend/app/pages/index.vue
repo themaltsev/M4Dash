@@ -11,6 +11,13 @@ const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
 const unit = (id: string) => c.value.units[`disk:${id}`] ?? c.value.units[id] ?? "MB/s";
 const networkTotalUnit = computed(() => unit("network:total"));
 const diskAggregateUnit = computed(() => c.value.units["disk:__aggregate__"] ?? "MB/s");
+const diskTotal = computed(() => {
+  const total = (key: "read_bps" | "write_bps") =>
+    s.value.disks.length > 0 && s.value.disks.every(disk => finite(disk[key]))
+      ? s.value.disks.reduce((sum, disk) => sum + (disk[key] ?? 0), 0)
+      : null;
+  return { read_bps: total("read_bps"), write_bps: total("write_bps") };
+});
 const networkTotal = computed(() => {
   const total = (key: "rx_bps" | "tx_bps") =>
     s.value.networks.length > 0 && s.value.networks.every(net => finite(net[key]))
@@ -41,19 +48,7 @@ const count = computed(
       ...s.value.networks,
     ].filter(Boolean).length,
 );
-const aliasGroups = computed(() => [
-  { label:"Процессоры и память", icon:"cpu", items:[{id:"cpu",name:"CPU"},{id:"gpu",name:"GPU"},{id:"ram",name:"RAM"}] },
-  { label:"Материнская плата", icon:"board", items:[{id:"motherboard",name:"MBR"},...(s.value.motherboard?.sensors ?? [])] },
-  { label:"Вентиляторы", icon:"fan", items:s.value.fans },
-  { label:"Накопители", icon:"disk", items:s.value.disks },
-].filter(g=>g.items.length));
-const activityState = (value: unknown) => !finite(value) || value < 0 ? "unknown" : value > 0 ? "active" : "idle";
-const activityLabel = (value: unknown) => ({ active:"активно", idle:"нет операций", unknown:"нет данных" }[activityState(value)]);
 const fanTotals = computed(() => summarizeFans(s.value.fans));
-const aliasCount = computed(() => {
-  const ids = new Set(aliasGroups.value.flatMap(group => group.items.map(item => item.id)));
-  return [...ids].filter(id => (c.value.aliases[id] ?? "").trim().length > 0).length;
-});
 const contextPercent = computed(() => {
   const used = s.value.llm?.context_used, total = s.value.llm?.context_total;
   return finite(used) && used >= 0 && finite(total) && total > 0 ? clamp(used / total * 100, 0, 100) : null;
@@ -201,7 +196,21 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
       icon="disk"
       art="disk"
       :subtitle="`${s.disks.length} устройств`"
-      ><template v-if="s.disks.length"><div class="device-list tw:grid tw:gap-[6px]">
+      ><template v-if="s.disks.length">
+      <div class="network-aggregate-head">
+        <strong>Суммарная скорость</strong>
+        <UnitSelect
+          :model-value="diskAggregateUnit"
+          label="Единицы суммарной скорости дисков"
+          :disabled="!d.canEdit.value"
+          @update:model-value="c.units['disk:__aggregate__'] = $event"
+        />
+      </div>
+      <div class="network-values precision-network-readouts">
+        <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Чтение · всего</small><strong><MetricValue :value="rateValue(diskTotal.read_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
+        <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Запись · всего</small><strong><MetricValue :value="rateValue(diskTotal.write_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
+      </div>
+      <div class="device-list tw:grid tw:gap-[6px]">
         <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <div>
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
@@ -218,10 +227,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
               /><strong>{{ title(disk.id, disk.name) }}</strong></label
             ><small>{{ disk.detail }} · {{ gib(disk.total_bytes) }}</small>
           </div>
-          <div class="disk-activity" role="group" :aria-label="'Активность '+title(disk.id,disk.name)">
-            <span :data-activity="activityState(disk.read_bps)" :aria-label="'Чтение: '+activityLabel(disk.read_bps)" :title="'Чтение: '+activityLabel(disk.read_bps)"><i aria-hidden="true" />Чтение</span>
-            <span :data-activity="activityState(disk.write_bps)" :aria-label="'Запись: '+activityLabel(disk.write_bps)" :title="'Запись: '+activityLabel(disk.write_bps)"><i aria-hidden="true" />Запись</span>
-          </div>
           <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
             <span class="disk-rate disk-read" aria-label="Чтение"><span class="rate-direction" aria-hidden="true">↓</span><MetricValue :value="rateValue(disk.read_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
             <span class="disk-rate disk-write" aria-label="Запись"><span class="rate-direction" aria-hidden="true">↑</span><MetricValue :value="rateValue(disk.write_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
@@ -234,16 +239,8 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
           />
         </div>
       </div>
-      <div class="network-aggregate-head disk-aggregate-head">
-        <strong>Скорость всех дисков</strong>
-        <UnitSelect
-          :model-value="diskAggregateUnit"
-          label="Единицы суммарной скорости дисков"
-          :disabled="!d.canEdit.value"
-          @update:model-value="c.units['disk:__aggregate__'] = $event"
-        />
-      </div>
       <Sparkline
+        network
         :values="d.history.value['disk:total:read'] ?? []"
         :secondary="d.history.value['disk:total:write'] ?? []"
         :times="d.historyTimes.value['disk:total:read'] ?? []"
@@ -252,7 +249,7 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
         primary-label="↓ Чтение"
         secondary-label="↑ Запись"
         :max="maxDisk()"
-        label="Суммарная скорость чтения и записи всех дисков"
+        label="История суммарной скорости чтения и записи всех дисков"
       />
       </template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
@@ -357,24 +354,6 @@ const llmEmptyRateLabel = computed(() => s.value.llm?.phase === "idle" ? "Нет
       </div>
     </section>
   </div>
-  <details class="glass card aliases-card tw:min-w-0 tw:relative">
-    <summary class="aliases-summary">
-      <span class="icon-box tw:w-[43px] tw:h-[43px] tw:rounded-[13px] tw:grid tw:place-items-center tw:flex-none"><DashIcon name="settings" :size="22" /></span>
-      <span class="card-heading tw:min-w-0 tw:flex-1"><strong>Названия датчиков</strong><small>Пользовательские подписи в Dashboard и панели задач</small></span>
-      <span class="alias-count" :aria-label="'Настроено названий: '+aliasCount"><strong>{{ aliasCount }}</strong><span>настроено</span></span>
-      <DashIcon name="chevron-right" :size="20" />
-    </summary>
-    <div class="signature-alias-groups">
-      <section v-for="group in aliasGroups" :key="group.label" class="signature-alias-group">
-        <h3><DashIcon :name="group.icon" :size="16" />{{ group.label }} <small>{{ group.items.length }}</small></h3>
-        <label v-for="item in group.items" :key="item.id" class="signature-alias-row">
-          <span :title="item.name">{{ item.name }}</span>
-          <input v-model="c.aliases[item.id]" :placeholder="item.name" :disabled="!d.canEdit.value" :aria-label="'Название: '+item.name" maxlength="64" />
-          <button type="button" class="alias-reset" :disabled="!d.canEdit.value || !c.aliases[item.id]" :aria-label="'Сбросить название: '+item.name" title="Вернуть исходное название" @click.prevent="delete c.aliases[item.id]">↺</button>
-        </label>
-      </section>
-    </div>
-  </details>
 </template>
 
 <style scoped>

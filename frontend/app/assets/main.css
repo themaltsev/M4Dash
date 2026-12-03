@@ -68,7 +68,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(max-width:720px), (max-width:1000px) and (pointer:coarse){
  .shell{padding:14px 14px max(20px,env(safe-area-inset-bottom))}
  .header{padding:10px;gap:12px;min-height:0}
- .header nav{width:100%;grid-template-columns:repeat(4,minmax(0,1fr));padding:3px}
+ .header nav{width:100%;grid-template-columns:repeat(5,minmax(0,1fr));padding:3px}
  .header nav a{flex-direction:column;min-height:48px;font-size:11px;padding:6px 2px;gap:4px;line-height:1.2}
  .head-status small{max-width:140px;overflow:hidden;text-overflow:ellipsis}
  .content{margin-top:18px}
@@ -119,7 +119,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Mobile navigation: four equal targets, short captions, no sticky touch hover. */
 .header nav .nav-short{display:none}
 @media(max-width:720px), (max-width:1000px) and (pointer:coarse){
- .header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:3px;width:100%;min-width:0;padding:4px;border-radius:14px}
+ .header nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:stretch;gap:3px;width:100%;min-width:0;padding:4px;border-radius:14px}
  .header nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:56px;height:56px;padding:5px 1px;gap:5px;border-radius:10px;font-size:clamp(10px,2.9vw,12px);line-height:1.2;white-space:nowrap;overflow-wrap:normal;word-break:normal;box-shadow:none}
  .header nav a svg{width:20px;height:20px;flex:none}
  .header nav a .nav-label.has-short{display:none}

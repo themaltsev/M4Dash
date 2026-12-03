@@ -10,7 +10,7 @@ const times=computed(()=>p.times?.length===p.values.length?p.times.slice(-limit.
 const secondary=computed(()=> (p.secondary??[]).filter(finite).slice(-limit.value));
 const primaryStats=computed(()=>summarizeSamples(values.value));
 const secondaryStats=computed(()=>summarizeSamples(secondary.value));
-const networkSummaries=computed(()=>[{name:"↓ Приём",stats:primaryStats.value,kind:"rx"},{name:"↑ Передача",stats:secondaryStats.value,kind:"tx"}]);
+const networkSummaries=computed(()=>[{name:p.primaryLabel,stats:primaryStats.value,kind:"rx"},{name:p.secondaryLabel,stats:secondaryStats.value,kind:"tx"}]);
 const summaries=computed(()=>[{name:p.primaryLabel,stats:primaryStats.value},{name:p.secondaryLabel,stats:secondaryStats.value}].filter(row=>row.stats!==null));
 const points=computed(()=>chartPoints(values.value,p.min,p.max));
 const primary=computed(()=>smoothChartPath(points.value));
@@ -63,7 +63,7 @@ function key(e:KeyboardEvent){
   </div>
   <div class="chart-caption"><span>Ранее</span><span v-if="idx>=0 && values.length" class="chart-reading" aria-live="off">{{ timestamp!==undefined?new Date(timestamp).toLocaleTimeString("ru-RU"):'№ '+(idx+1) }} · {{ primaryLabel }} {{ display(values[idx]) }}<template v-if="secondary.length"> · {{ secondaryLabel }} {{ display(secondValue) }}</template></span><span>Сейчас</span></div>
   <span class="m4-sr-only" role="status" aria-live="polite">{{ keyboardReading }}</span>
-  <table v-if="network" class="network-stat-table" aria-label="Статистика сетевых измерений">
+  <table v-if="network" class="network-stat-table" aria-label="Статистика измерений">
     <thead><tr><th scope="col">{{ unit }}</th><th scope="col">MIN</th><th scope="col">AVG</th><th scope="col">MAX</th></tr></thead>
     <tbody><tr v-for="row in networkSummaries" :key="row.kind" :class="'net-stat-'+row.kind"><th scope="row">{{ row.name }}</th><td>{{ statRate(row.stats?.min) }}</td><td>{{ statRate(row.stats?.avg) }}</td><td>{{ statRate(row.stats?.max) }}</td></tr></tbody>
   </table>

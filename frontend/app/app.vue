@@ -96,6 +96,7 @@ function cycleAccent() {
 const links = [
   { to: "/", label: "Датчики", short: "", icon: "activity" },
   { to: "/layout", label: "Расположение", short: "Макет", icon: "layout" },
+  { to: "/names", label: "Названия", short: "Имена", icon: "settings" },
   { to: "/llm", label: "LLM", short: "", icon: "brain" },
   { to: "/settings", label: "Общие", short: "", icon: "settings" },
 ];
