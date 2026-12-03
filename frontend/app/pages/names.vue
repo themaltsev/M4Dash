@@ -4,9 +4,9 @@ const s = d.snapshot;
 const c = d.settings;
 const aliasGroups = computed(() => [
   { label: "Процессоры и память", icon: "cpu", items: [{ id: "cpu", name: "CPU" }, { id: "gpu", name: "GPU" }, { id: "ram", name: "RAM" }] },
+  { label: "Накопители", icon: "disk", items: s.value.disks },
   { label: "Материнская плата", icon: "board", items: [{ id: "motherboard", name: "MBR" }, ...(s.value.motherboard?.sensors ?? [])] },
   { label: "Вентиляторы", icon: "fan", items: s.value.fans },
-  { label: "Накопители", icon: "disk", items: s.value.disks },
 ].filter(group => group.items.length));
 const aliasCount = computed(() => {
   const ids = new Set(aliasGroups.value.flatMap(group => group.items.map(item => item.id)));
