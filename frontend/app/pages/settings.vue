@@ -3,9 +3,6 @@ import { appearance, presets, validHex } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
 const sounds = useUiSounds();
-const cPush = useCPush();
-const fontInput = ref<HTMLInputElement | null>(null);
-const fontBusy = ref(false);
 const hex = ref(c.value.accent);
 watch(
   () => c.value.accent,
@@ -16,35 +13,8 @@ watch(
 function setHex() {
   if (validHex(hex.value)) c.value.accent = hex.value.toUpperCase();
 }
-const fonts = [
-  "Segoe UI",
-  "Arial",
-  "Inter",
-  "system-ui",
-  "Consolas",
-  "SF Pro Text",
-  "Ubuntu",
-  "Roboto",
-];
 const languageOptions = [{value:"ru",label:"Русский"},{value:"en",label:"English"}] as const;
 const refreshOptions = computed(() => [...new Set([200,500,1000,2000,5000,c.value.refresh_ms])].sort((a,b)=>a-b).map(value=>({value,label:value+" мс"})));
-const fontOptions = computed(() => [...new Set([...fonts,...Object.keys(c.value.custom_fonts ?? {}),c.value.font_family])].map(value=>({value,label:value})));
-async function addFont(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = "";
-  if (!file) return;
-  fontBusy.value = true;
-  try {
-    const family = await d.uploadFont(file);
-    c.value.font_family = family;
-    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash. Нажмите «Сохранить», чтобы применить выбор.`, tone: "success" });
-  } catch (error) {
-    cPush.show({ title: "Не удалось добавить шрифт", text: error instanceof Error ? error.message : String(error), tone: "error" });
-  } finally {
-    fontBusy.value = false;
-  }
-}
 const updateBusy = computed(() => ["checking", "downloading", "installing"].includes(d.updateState.value.state));
 const updateProgressPct = computed(() => d.updateState.value.state === "downloading"
   ? d.updateState.value.progress_pct ?? null
@@ -122,45 +92,6 @@ const updateDescription = computed(() => {
     >
     <GlassCard
       class="span-6 tw:[grid-column:span_6]"
-      title="Системная панель"
-      icon="monitor"
-      subtitle="Шрифт и цвет нативного виджета"
-      ><fieldset
-        :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
-      >
-        <SettingRow label="Шрифт"
-          ><div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
-            <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-            <button type="button" class="button secondary tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @click="fontInput?.click()">
-              <DashIcon name="plus" />{{ fontBusy ? "Добавляем…" : "Добавить шрифт…" }}
-            </button>
-            <input ref="fontInput" class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" hidden @change="addFont" />
-          </div></SettingRow
-        ><SettingRow label="Размер текста"
-          ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
-            <input
-              v-model.number="c.font_size"
-              type="range"
-              min="8"
-              max="24"
-              step="0.5"
-              aria-label="Размер текста"
-            /><output>{{ c.font_size }} px</output>
-          </div></SettingRow
-        ><SettingRow label="Цвет текста"
-          ><div class="color-control tw:flex tw:items-center tw:gap-[9px]">
-            <input
-              v-model="c.text_color"
-              type="color"
-              aria-label="Цвет текста"
-            /><code>{{ c.text_color }}</code>
-          </div></SettingRow
-        >
-      </fieldset>
-      <TaskbarPreview
-    /></GlassCard>
-    <GlassCard
-      class="span-8 tw:[grid-column:span_8]"
       title="Оформление"
       icon="palette"
       subtitle="M4 Obsidian Glass · изменения видны сразу"
@@ -255,32 +186,6 @@ const updateDescription = computed(() => {
           </div></SettingRow
         >
       </fieldset></GlassCard
-    >
-    <GlassCard
-      class="span-4 tw:[grid-column:span_4]"
-      title="Предпросмотр"
-      icon="activity"
-      subtitle="Образец оформления · не метрики"
-      ><div class="appearance-preview">
-        <div class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
-          <div class="preview-label tw:flex tw:items-center tw:gap-[12px]">
-            <span>Пример карточки</span
-            ><span class="state live"><i />Active</span>
-          </div>
-          <strong class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]">72%</strong
-          ><ProgressBar :value="72" /><Sparkline
-            :values="[24, 29, 18, 42, 35, 59, 45, 66, 54, 72]"
-            label="Демонстрационный график"
-          />
-        </div>
-        <div class="preview-controls tw:flex tw:items-center tw:gap-[12px]">
-          <button class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" disabled>Primary</button
-          ><button class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap" disabled>Secondary</button>
-        </div>
-        <div class="inline-note tw:flex tw:items-start tw:gap-[8px] tw:p-[12px] tw:rounded-[12px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:mt-[15px]">
-          <DashIcon name="check" /> Цвет статусов не зависит от акцента.
-        </div>
-      </div></GlassCard
     >
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Звуки интерфейса" icon="volume" subtitle="Фирменные эффекты M4 · настройки браузера">
       <SettingRow label="Звуковые эффекты" description="Нажатия, переключатели, настройки и уведомления">

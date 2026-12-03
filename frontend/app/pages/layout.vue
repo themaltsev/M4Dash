@@ -4,7 +4,28 @@ const d = useDash(),
   c = d.settings;
 const drag = ref(-1);
 const sounds = useUiSounds();
+const cPush = useCPush();
+const fontInput = ref<HTMLInputElement | null>(null);
+const fontBusy = ref(false);
+const fonts = ["Segoe UI", "Arial", "Inter", "system-ui", "Consolas", "SF Pro Text", "Ubuntu", "Roboto"];
+const fontOptions = computed(() => [...new Set([...fonts, ...Object.keys(c.value.custom_fonts ?? {}), c.value.font_family])].map(value => ({ value, label: value })));
 const options = computed(() => taskbarMetricOptions(c.value, d.status.value, d.snapshot.value));
+async function addFont(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = "";
+  if (!file) return;
+  fontBusy.value = true;
+  try {
+    const family = await d.uploadFont(file);
+    c.value.font_family = family;
+    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash. Нажмите «Сохранить», чтобы применить выбор.`, tone: "success" });
+  } catch (error) {
+    cPush.show({ title: "Не удалось добавить шрифт", text: error instanceof Error ? error.message : String(error), tone: "error" });
+  } finally {
+    fontBusy.value = false;
+  }
+}
 function choices(value: string) {
   const all = options.value.map(m => ({ value: m.id, label: m.label }));
   return value && !all.some(m => m.value === value)
@@ -45,6 +66,35 @@ function drop(i: number) {
   <div v-if="!d.status.value?.capabilities.taskbar" class="banner warning tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
     Интеграция системной панели на этой платформе пока недоступна.
   </div>
+  <GlassCard
+    class="section-gap tw:mb-[16px]"
+    title="Системная панель"
+    icon="monitor"
+    subtitle="Шрифт и цвет нативного виджета"
+  ><fieldset :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar">
+    <SettingRow label="Шрифт">
+      <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
+        <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
+        <button type="button" class="button secondary tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @click="fontInput?.click()">
+          <DashIcon name="plus" />{{ fontBusy ? "Добавляем…" : "Добавить шрифт…" }}
+        </button>
+        <input ref="fontInput" class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" hidden @change="addFont" />
+      </div>
+    </SettingRow>
+    <SettingRow label="Размер текста">
+      <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
+        <input v-model.number="c.font_size" type="range" min="8" max="24" step="0.5" aria-label="Размер текста" />
+        <output>{{ c.font_size }} px</output>
+      </div>
+    </SettingRow>
+    <SettingRow label="Цвет текста">
+      <div class="color-control tw:flex tw:items-center tw:gap-[9px]">
+        <input v-model="c.text_color" type="color" aria-label="Цвет текста" />
+        <code>{{ c.text_color }}</code>
+      </div>
+    </SettingRow>
+  </fieldset>
+  </GlassCard>
   <GlassCard
     title="Панель задач"
     icon="monitor"
