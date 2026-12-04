@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.80 — show live prefill speed
+
+- Measure prompt-token progress while RustingStrata is preparing a request and display its live token rate in the taskbar and LLM views.
+
 ## 0.1.79 — faster settings saves
 
 - Cache the Windows startup-task status after its first lookup instead of launching PowerShell repeatedly during each settings save.

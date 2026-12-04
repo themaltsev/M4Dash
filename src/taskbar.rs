@@ -310,7 +310,9 @@ fn taskbar_metric(
         "llm" if settings.show_llm => {
             let phase = crate::i18n::llm_phase_label(settings.language, llm.phase);
             let rate = match llm.phase {
-                crate::llm::LlmPhase::Pp | crate::llm::LlmPhase::Tg => llm.speed_tps,
+                crate::llm::LlmPhase::Preparing
+                | crate::llm::LlmPhase::Pp
+                | crate::llm::LlmPhase::Tg => llm.speed_tps,
                 crate::llm::LlmPhase::Idle => Some(0.0),
                 _ => None,
             };

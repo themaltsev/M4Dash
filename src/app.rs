@@ -3112,7 +3112,7 @@ fn taskbar_items(
     let llm_line = if settings.show_llm {
         let phase = crate::i18n::llm_phase_label(settings.language, l.phase);
         let speed = match l.phase {
-            LlmPhase::Pp | LlmPhase::Tg => l.speed_tps,
+            LlmPhase::Preparing | LlmPhase::Pp | LlmPhase::Tg => l.speed_tps,
             LlmPhase::Idle => Some(0.0),
             _ => None,
         };

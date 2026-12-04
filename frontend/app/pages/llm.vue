@@ -24,6 +24,7 @@ const vramPct = computed(() =>
 const live = computed(() =>
   l.value?.phase === "prefill" || l.value?.phase === "decode"
     ? l.value.speed_tps
+    : l.value?.phase === "preparing" ? l.value.speed_tps
     : l.value?.phase === "idle" ? 0
     : null,
 );

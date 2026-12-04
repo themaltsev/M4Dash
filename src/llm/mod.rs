@@ -77,7 +77,7 @@ pub fn start(
             let poll_event_tx = event_tx.clone();
             tokio::spawn(async move {
                 let mut tick = time::interval(Duration::from_secs(1));
-                let mut previous: Option<(usize, Instant)> = None;
+                let mut previous = PreviousTokenCounters::default();
             let mut request_history = RequestHistory::default();
                 loop {
                     tick.tick().await;
@@ -101,7 +101,7 @@ pub fn start(
                             },
                         }
                     } else {
-                        previous = None;
+                        previous = PreviousTokenCounters::default();
                         None
                     };
                     if let Ok(mut state) = poll_strata.write() {
@@ -250,6 +250,27 @@ struct RequestHistory {
     rows: Vec<LlmRequest>,
 }
 
+#[derive(Default)]
+struct PreviousTokenCounters {
+    generated: Option<(usize, Instant)>,
+    prompt: Option<(usize, Instant)>,
+}
+
+fn sample_token_rate(
+    previous: &mut Option<(usize, Instant)>,
+    current: usize,
+    now: Instant,
+) -> Option<f32> {
+    let rate = previous
+        .and_then(|(tokens, at)| {
+            let elapsed = now.duration_since(at).as_secs_f32();
+            (current > tokens && elapsed > 0.0).then_some((current - tokens) as f32 / elapsed)
+        })
+        .filter(|value| value.is_finite() && *value > 0.0 && *value < 100_000.0);
+    *previous = Some((current, now));
+    rate
+}
+
 impl RequestHistory {
     fn update(&mut self, recent: &[RustingStrataRequest], now_ms: u64) {
         let signatures = recent.iter().map(request_signature).collect::<Vec<_>>();
@@ -302,7 +323,7 @@ fn request_signature(request: &RustingStrataRequest) -> String {
 
 fn strata_snapshot_from_stats(
     stats: RustingStrataStats,
-    previous: &mut Option<(usize, Instant)>,
+    previous: &mut PreviousTokenCounters,
     now: Instant,
     request_history: &mut RequestHistory,
 ) -> LlmSnapshot {
@@ -320,20 +341,19 @@ fn strata_snapshot_from_stats(
             (r.decode_ms > 0.0).then_some(r.completion_tokens as f32 * 1000.0 / r.decode_ms as f32)
         })
         .filter(|v| v.is_finite() && *v > 0.0 && *v < 10000.0);
-    let speed_tps = if stats.busy > 0 {
-        let result = previous
-            .and_then(|(tokens, at)| {
-                let elapsed = now.duration_since(at).as_secs_f32();
-                (stats.live_tokens >= tokens && elapsed > 0.0)
-                    .then_some((stats.live_tokens - tokens) as f32 / elapsed)
-            })
-            .filter(|v| v.is_finite() && *v > 0.0 && *v < 10000.0);
-        *previous = Some((stats.live_tokens, now));
-        result
+    let (generated_tps, prefill_live_tps) = if stats.busy > 0 {
+        (
+            sample_token_rate(&mut previous.generated, stats.live_tokens, now),
+            sample_token_rate(&mut previous.prompt, stats.prompt_tokens, now),
+        )
     } else {
-        *previous = None;
-        None
+        *previous = PreviousTokenCounters::default();
+        (None, None)
     };
+    // RustingStrata's live_tokens counter advances during decode, while
+    // prompt_tokens advances during prefill. Use the matching counter so the
+    // active rate is available before the first generated token arrives.
+    let speed_tps = generated_tps.or(prefill_live_tps);
     // Prefill TPS: non-cached tokens processed during prefill phase
     let prefill_tps = stats
         .recent
@@ -365,7 +385,7 @@ fn strata_snapshot_from_stats(
         provider: None,
         model,
         phase: if stats.busy > 0 {
-            if speed_tps.is_some() {
+            if generated_tps.is_some() {
                 LlmPhase::Tg
             } else {
                 LlmPhase::Preparing
@@ -519,7 +539,7 @@ mod phase_scenario_tests {
     #[test]
     fn llm_phase_scenarios_distinguish_loaded_idle_and_missing_model() {
         let now = Instant::now();
-        let mut previous = None;
+        let mut previous = PreviousTokenCounters::default();
         let mut history = RequestHistory::default();
         assert_eq!(
             strata_snapshot_from_stats(
@@ -545,7 +565,7 @@ mod phase_scenario_tests {
             .phase,
             LlmPhase::Preparing
         );
-        previous = Some((0, now - Duration::from_secs(1)));
+        previous.generated = Some((0, now - Duration::from_secs(1)));
         assert_eq!(
             strata_snapshot_from_stats(
                 stats(Some("model-a"), 1, 10),
