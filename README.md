@@ -18,38 +18,44 @@ The app stores its settings next to the executable. When upgrading from M4 PC Mo
 ## What it monitors
 
 - CPU, memory, disks, network interfaces, GPU, and available motherboard sensors.
-- Optional local LLM status from LM Studio or a running RustingStrata server (model name and generation speed).
-- User-defined two-row taskbar groups, sensor visibility, ordering, and spacing.
+- GPU utilization and temperature, plus used/total VRAM and its usage percentage.
+- Optional local LLM telemetry from LM Studio or RustingStrata: active model, inference phase, current speed, last Prefill/Decode speeds, API availability, and LLM VRAM usage.
+- Custom sensor names and user-defined two-row taskbar groups, sensor visibility, ordering, and spacing.
 
 CPU and motherboard readings are provided by LibreHardwareMonitor. Other device metrics are collected by M4Dash. RAM bandwidth is omitted when no reliable live provider is available.
 
 ## Screenshots
 
-Examples of the taskbar metrics and the Sensors, Layout, and General settings pages:
+Screenshots of hardware monitoring, local LLM telemetry, taskbar output, layout, and sensor names:
 
 <p align="center">
-  <img src="docs/screenshots/taskbar-metrics.png" alt="M4Dash hardware and LLM metrics in the Windows taskbar" width="760">
+  <img src="docs/screenshots/settings-sensors.png" alt="M4Dash hardware sensor dashboard with CPU, GPU, motherboard, and fan readings" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-sensors.png" alt="M4Dash Sensors settings" width="760">
+  <img src="docs/screenshots/settings-llm.png" alt="M4Dash local LLM dashboard with model, speed, Prefill and Decode telemetry, API status, and VRAM usage" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-layout.png" alt="M4Dash taskbar Layout settings" width="760">
+  <img src="docs/screenshots/taskbar-metrics.png" alt="M4Dash hardware and local LLM metrics displayed in the Windows taskbar" width="100%">
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/settings-general.png" alt="M4Dash General and appearance settings" width="760">
+  <img src="docs/screenshots/settings-layout.png" alt="M4Dash taskbar layout editor with live preview and custom groups" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/settings-names.png" alt="M4Dash custom names for hardware sensors and taskbar metrics" width="100%">
 </p>
 
 ## Configure
 
 Open **M4Dash** from the tray menu to edit settings:
 
-- **Sensors** — enable hardware sensors and view the current LLM model and generation status.
-- **Layout** — choose which values appear in each taskbar group, then arrange the groups and spacing.
-- **LLM** — select automatic detection, LM Studio, or RustingStrata and configure their local API addresses. Automatic mode prefers RustingStrata, then falls back to LM Studio; RustingStrata tokens/s is measured from its live generation counter.
+- **Sensors** — enable hardware devices and inspect live readings and sensor history.
+- **Layout** — choose which values appear in each taskbar group, preview the result, then arrange groups and spacing.
+- **Names** — customize the labels used for processors, memory, storage, motherboard sensors, and fans.
+- **LLM** — select automatic detection, LM Studio, or RustingStrata and configure their local API addresses. Automatic mode prefers RustingStrata, then falls back to LM Studio; live telemetry includes generation speed and recent Prefill/Decode rates when provided by the runtime.
 - **General** — configure background startup with Windows, refresh interval, language, theme, and update controls.
 
 The interface uses a larger Windows-style Segoe UI font. Font, text size, and color settings apply only to taskbar metrics. The theme can follow Windows (**System**) or be set to Light or Dark. English is the default; Russian, Brazilian Portuguese, Persian, Spanish, French, Italian, and Chinese are also available.
@@ -58,7 +64,7 @@ Launching M4Dash manually opens the settings window. If it is already running hi
 
 ## Updates
 
-M4Dash checks GitHub Releases at startup. You can also use **Check for updates** in General. When a newer Windows Setup is available, M4Dash asks before downloading or installing it. The installer is verified using its SHA-256 sidecar when available, updates into the current app folder, preserves `settings.json`, and restarts the app.
+M4Dash checks GitHub Releases at startup. You can also use **Check for updates** in General: M4Dash reports when an update is found and starts downloading the installer in the background, or reports that no update is available. After the download completes, choose **Restart and update** to install it. The installer is verified using its SHA-256 sidecar when available, updates into the current app folder, and preserves `settings.json`.
 
 ## Build from source
 
