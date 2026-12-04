@@ -2,6 +2,12 @@ mod parser;
 use crate::config::{LlmProvider, Settings};
 pub use parser::{LlmParser, LlmPhase};
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
+use std::{
+    fs::File,
+    io::{Read, Seek, SeekFrom},
+    path::PathBuf,
+};
 use std::{
     sync::{Arc, RwLock},
     time::{Duration, Instant},
@@ -78,7 +84,7 @@ pub fn start(
             tokio::spawn(async move {
                 let mut tick = time::interval(Duration::from_secs(1));
                 let mut previous = PreviousTokenCounters::default();
-            let mut request_history = RequestHistory::default();
+                let mut request_history = RequestHistory::default();
                 loop {
                     tick.tick().await;
                     let now = Instant::now();
@@ -87,7 +93,10 @@ pub fn start(
                         let base = current.strata_api.trim_end_matches('/');
                         match poll_api.get(format!("{base}/api/stats")).send().await {
                             Ok(r) if r.status().is_success() => r.json::<RustingStrataStats>().await.ok()
-                                .map(|stats| strata_snapshot_from_stats(stats, &mut previous, now, &mut request_history)),
+                                .map(|mut stats| {
+                                    stats.live_prefill_tps = read_live_prefill_rate();
+                                    strata_snapshot_from_stats(stats, &mut previous, now, &mut request_history)
+                                }),
                             // Older RustingStrata builds expose the OpenAI-compatible model
                             // inventory but not /api/stats. Still show the loaded model name;
                             // live TPS is only available from /api/stats.
@@ -211,6 +220,8 @@ struct RustingStrataStats {
     busy: usize,
     #[serde(default)]
     live_tokens: usize,
+    #[serde(skip)]
+    live_prefill_tps: Option<f32>,
     #[serde(default)]
     cached_tokens: usize,
     #[serde(default)]
@@ -268,6 +279,44 @@ fn sample_token_rate(
         .filter(|value| value.is_finite() && *value > 0.0 && *value < 100_000.0);
     *previous = Some((current, now));
     rate
+}
+
+#[cfg(windows)]
+fn read_live_prefill_rate() -> Option<f32> {
+    let mut path = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+    path.push("M4Dash");
+    path.push("strata-prefill.log");
+    let metadata = std::fs::metadata(&path).ok()?;
+    if metadata.modified().ok()?.elapsed().ok()? > Duration::from_secs(5) {
+        return None;
+    }
+    let mut file = File::open(path).ok()?;
+    let len = file.metadata().ok()?.len();
+    const TAIL_BYTES: u64 = 8192;
+    file.seek(SeekFrom::Start(len.saturating_sub(TAIL_BYTES)))
+        .ok()?;
+    let mut tail = Vec::new();
+    file.take(TAIL_BYTES).read_to_end(&mut tail).ok()?;
+    String::from_utf8_lossy(&tail)
+        .lines()
+        .rev()
+        .find_map(parse_prefill_rate_line)
+}
+
+#[cfg(not(windows))]
+fn read_live_prefill_rate() -> Option<f32> {
+    None
+}
+
+fn parse_prefill_rate_line(line: &str) -> Option<f32> {
+    let (_, telemetry) = line.split_once("prefill:")?;
+    let mut fields = telemetry.split_whitespace();
+    let rate = fields.next()?.parse::<f32>().ok()?;
+    (fields.next()?.trim_end_matches(',') == "tok/s"
+        && rate.is_finite()
+        && rate > 0.0
+        && rate < 100_000.0)
+        .then_some(rate)
 }
 
 impl RequestHistory {
@@ -346,9 +395,9 @@ fn strata_snapshot_from_stats(
         *previous = PreviousTokenCounters::default();
         None
     };
-    // /api/stats only exposes live reply tokens; prompt_tokens is a total that
-    // advances after a request finishes, not a live prefill counter.
-    let speed_tps = generated_tps;
+    // RustingStrata's API only exposes live reply tokens; its live prefill rate
+    // is captured from the launcher telemetry log when available.
+    let speed_tps = generated_tps.or(stats.live_prefill_tps);
     // Prefill TPS: non-cached tokens processed during prefill phase
     let prefill_tps = stats
         .recent
@@ -533,6 +582,7 @@ mod phase_scenario_tests {
             model: model.map(str::to_owned),
             busy,
             live_tokens,
+            live_prefill_tps: None,
             cached_tokens: 0,
             prompt_tokens: 0,
             completion_tokens: 0,

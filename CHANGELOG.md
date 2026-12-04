@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.82 — live RustingStrata prefill rate
+
+- Read the current Prefill rate from the RustingStrata launcher telemetry log on Windows; keep the marked last-request estimate as a fallback.
+
 ## 0.1.81 — prefill estimate and compact update layout
 
 - Show the last measured prefill rate as an approximate value in the taskbar while RustingStrata prepares a request; its stats API does not expose a live prefill counter.
@@ -7,7 +11,7 @@
 
 ## 0.1.80 — prefill telemetry
 
-- Add prefill-phase speed display; v0.1.81 corrects it to use the rate exposed by RustingStrata and marks the last measured rate as an estimate.
+- Add prefill-phase speed display; v0.1.81 corrected it to use the last completed request as an explicitly marked estimate.
 
 ## 0.1.79 — faster settings saves
 
