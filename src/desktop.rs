@@ -41,8 +41,15 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
         if self.window.is_some() {
             return;
         }
+        let window_icon = winit::window::Icon::from_rgba(
+            include_bytes!("../assets/icons/app-64.rgba").to_vec(),
+            64,
+            64,
+        )
+        .ok();
         let attrs = Window::default_attributes()
             .with_title("M4Dash")
+            .with_window_icon(window_icon)
             .with_inner_size(LogicalSize::new(1180.0, 800.0))
             .with_min_inner_size(LogicalSize::new(760.0, 560.0))
             .with_visible(self.visible_at_start);

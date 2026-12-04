@@ -1235,7 +1235,7 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
 @media screen and (min-width:1440px) and (pointer:fine) {
   .liquid-header > nav {
     display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-columns:repeat(5,minmax(0,1fr));
     width:max-content;
     flex:0 0 auto;
     align-items:stretch;
@@ -1246,6 +1246,17 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     justify-content:center;
   }
   .liquid-header > nav > a > svg {flex-shrink:0}
+}
+
+/* Desktop navigation stays on one line; links compress before they wrap. */
+@media screen and (min-width:721px) and (pointer:fine) {
+  .liquid-header > nav {flex-wrap:nowrap;min-width:0}
+  .liquid-header > nav > a {
+    flex:0 1 auto;
+    min-width:0;
+    gap:6px;
+    padding-inline:clamp(4px,.65vw,10px);
+  }
 }
 
 /* Keep the full desktop navigation on one line at medium-wide widths. */
