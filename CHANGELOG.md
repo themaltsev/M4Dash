@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.79 — faster settings saves
+
+- Cache the Windows startup-task status after its first lookup instead of launching PowerShell repeatedly during each settings save.
+
 ## 0.1.76 — localized interface and LLM request history
 
 - Localize the full M4Dash interface in eight languages, including Chinese, and enable Persian RTL layout.

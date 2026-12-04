@@ -15,7 +15,7 @@ use std::{
     collections::BTreeMap,
     net::SocketAddr,
     path::Path,
-    sync::{Arc, RwLock},
+    sync::{Arc, Mutex, RwLock},
     time::{Duration, Instant},
 };
 use tokio_stream::wrappers::BroadcastStream;
@@ -44,6 +44,7 @@ pub struct AppState {
     pub extra: Arc<RwLock<ExtraSnapshot>>,
     pub llm_snapshot: Arc<RwLock<crate::llm::LlmSnapshot>>,
     pub settings: Arc<RwLock<NativeSettings>>,
+    autostart_enabled: Mutex<Option<bool>>,
     pub event_tx: EventChannel,
     pub csrf_token: String,
     pub session_id: String,
@@ -384,7 +385,7 @@ fn front_snapshot(
     }
 }
 
-fn front_settings(s: &NativeSettings) -> FrontSettings {
+fn front_settings(s: &NativeSettings, autostart_enabled: bool) -> FrontSettings {
     let mut enabled = BTreeMap::new();
     enabled.insert("cpu".into(), s.show_cpu);
     enabled.insert("gpu".into(), s.show_gpu);
@@ -468,7 +469,7 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         language: language_to_code(s.language).into(),
         refresh_ms: s.refresh_ms,
         show_taskbar: s.show_taskbar,
-        autostart: autostart_enabled(),
+        autostart: autostart_enabled,
         check_updates_on_start: s.check_updates_on_start,
         font_family: s.font_family.clone(),
         font_size: s.font_size,
@@ -614,7 +615,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     Ok(())
 }
 
-fn autostart_enabled() -> bool {
+fn query_autostart_enabled() -> bool {
     #[cfg(windows)]
     {
         crate::startup::is_enabled()
@@ -622,6 +623,17 @@ fn autostart_enabled() -> bool {
     #[cfg(not(windows))]
     {
         false
+    }
+}
+fn autostart_enabled(state: &AppState) -> bool {
+    let Ok(mut cached) = state.autostart_enabled.lock() else {
+        return query_autostart_enabled();
+    };
+    *cached.get_or_insert_with(query_autostart_enabled)
+}
+fn cache_autostart_enabled(state: &AppState, enabled: bool) {
+    if let Ok(mut cached) = state.autostart_enabled.lock() {
+        *cached = Some(enabled);
     }
 }
 fn set_autostart(enabled: bool) -> Result<(), String> {
@@ -806,8 +818,7 @@ async fn settings(State(s): State<Arc<AppState>>) -> Response {
     let Ok(native) = s.settings.read() else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "settings unavailable").into_response();
     };
-    let mut model = front_settings(&native);
-    model.autostart = autostart_enabled();
+    let model = front_settings(&native, autostart_enabled(&s));
     let rev = revision(&model);
     json_response(serde_json::json!({"settings":model,"revision":rev}))
 }
@@ -844,7 +855,8 @@ async fn save_settings(
     let Ok(mut native) = s.settings.write() else {
         return (StatusCode::INTERNAL_SERVER_ERROR, "settings unavailable").into_response();
     };
-    let current = front_settings(&native);
+    let current_autostart = autostart_enabled(&s);
+    let current = front_settings(&native, current_autostart);
     let current_revision = revision(&current);
     if request.revision != current_revision {
         return (
@@ -853,7 +865,7 @@ async fn save_settings(
         )
             .into_response();
     }
-    let old_autostart = autostart_enabled();
+    let old_autostart = current_autostart;
     let mut next = native.clone();
     if let Err(e) = apply_front_settings(&mut next, &request.settings) {
         return (StatusCode::BAD_REQUEST, e).into_response();
@@ -862,9 +874,12 @@ async fn save_settings(
         if let Err(e) = set_autostart(request.settings.autostart) {
             return (StatusCode::INTERNAL_SERVER_ERROR, e).into_response();
         }
+        cache_autostart_enabled(&s, request.settings.autostart);
     }
     if let Err(e) = next.save() {
-        let _ = set_autostart(old_autostart);
+        if request.settings.autostart != old_autostart && set_autostart(old_autostart).is_ok() {
+            cache_autostart_enabled(&s, old_autostart);
+        }
         return (
             StatusCode::INTERNAL_SERVER_ERROR,
             format!("Не удалось сохранить settings.json: {e}"),
@@ -872,8 +887,7 @@ async fn save_settings(
             .into_response();
     }
     *native = next;
-    let mut result = front_settings(&native);
-    result.autostart = autostart_enabled();
+    let result = front_settings(&native, autostart_enabled(&s));
     let rev = revision(&result);
     let _ = s.event_tx.send(ApiEvent::Settings);
     json_response(serde_json::json!({"settings":result,"revision":rev}))
@@ -985,8 +999,7 @@ async fn upload_font(
             .into_response();
     }
     *settings = next;
-    let mut model = front_settings(&settings);
-    model.autostart = autostart_enabled();
+    let model = front_settings(&settings, autostart_enabled(&s));
     let revision = revision(&model);
     let _ = s.event_tx.send(ApiEvent::Settings);
     json_response(serde_json::json!({"family":family,"settings":model,"revision":revision}))
@@ -1076,6 +1089,7 @@ pub fn new_state(
         snapshot,
         extra,
         llm_snapshot,
+        autostart_enabled: Mutex::new(None),
         settings,
         event_tx,
         csrf_token: random_token()?,
@@ -1108,13 +1122,13 @@ mod tests {
     #[test]
     fn frontend_language_setting_round_trips_all_supported_languages() {
         let mut native = NativeSettings::default();
-        let mut front = front_settings(&native);
+        let mut front = front_settings(&native, false);
         for language in Language::ALL {
             let code = language_to_code(language);
             front.language = code.into();
             apply_front_settings(&mut native, &front).unwrap();
             assert_eq!(native.language, language);
-            assert_eq!(front_settings(&native).language, code);
+            assert_eq!(front_settings(&native, false).language, code);
         }
         assert_eq!(
             language_from_code("pt-br").unwrap(),
