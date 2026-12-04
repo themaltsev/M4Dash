@@ -188,6 +188,7 @@ struct Status {
     uptime_s: Option<u64>,
     capabilities: Capabilities,
     metric_options: Vec<OptionItem>,
+    translations: BTreeMap<String, BTreeMap<String, String>>,
 }
 #[derive(Serialize)]
 struct Capabilities {
@@ -782,6 +783,7 @@ async fn status(State(s): State<Arc<AppState>>) -> Response {
             updates: true,
         },
         metric_options: opts,
+        translations: crate::i18n::catalogs(),
     };
     json_response(st)
 }

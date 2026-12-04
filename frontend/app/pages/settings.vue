@@ -72,9 +72,9 @@ const updateDescription = computed(() => {
       subtitle="Поведение фонового агента"
       ><fieldset :disabled="!d.canEdit.value">
         <SettingRow
-          label="Язык системной панели"
-          description="Меняет язык системной панели; веб-интерфейс остаётся на русском"
-          ><M4Select v-model="c.language" :options="languageOptions" label="Язык системной панели" /></SettingRow
+          label="Язык интерфейса"
+          description="Меняет язык всего интерфейса M4Dash"
+          ><M4Select v-model="c.language" :options="languageOptions" label="Язык интерфейса" /></SettingRow
         ><SettingRow
           label="Интервал обновления"
           description="Частота опроса датчиков агентом"

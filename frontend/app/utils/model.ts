@@ -79,6 +79,7 @@ export type Status = {
   uptime_s: number | null;
   capabilities: { taskbar: boolean; autostart: boolean; updates: boolean };
   metric_options: { id: string; label: string }[];
+  translations?: Partial<Record<LanguageCode, Record<string, string>>>;
 };
 export type Group = {
   id: string;
