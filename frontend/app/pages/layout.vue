@@ -152,11 +152,10 @@ function drop(i: number) {
           ><DashIcon name="grip" /></span><span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
             String(i + 1).padStart(2, "0")
           }}</span
-          ><input
-            v-model="g.name"
-            maxlength="64"
-            :aria-label="`Название группы ${i + 1}`"
-          />
+          ><label class="group-title-field">
+            <small>Название группы</small>
+            <input v-model="g.name" maxlength="64" :aria-label="`Название группы ${i + 1}`" />
+          </label>
         </div>
         <div class="group-fields tw:grid tw:grid-cols-[1fr_1fr_minmax(140px,1fr)] tw:gap-[10px] tw:min-w-0">
           <label
@@ -212,6 +211,8 @@ function drop(i: number) {
 <style scoped>
 .group-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:grab;touch-action:none}
 .group-drag-handle:active{cursor:grabbing}
+.group-title-field{display:grid;gap:4px;flex:1;min-width:0}
+.group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
 .spacing-slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0 var(--spacing-fill),var(--spacing-track) var(--spacing-fill) 100%)}
 .spacing-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
