@@ -604,4 +604,16 @@ mod phase_scenario_tests {
         assert_eq!(loaded.model.as_deref(), Some("model-a"));
         assert!(strata_snapshot_from_models(serde_json::json!({"error": "offline"})).is_none());
     }
+
+    #[test]
+    fn taskbar_phase_labels_are_compact() {
+        assert_eq!(
+            crate::i18n::llm_phase_label(crate::config::Language::Russian, LlmPhase::Preparing),
+            "Подготовка"
+        );
+        assert_eq!(
+            crate::i18n::llm_phase_label(crate::config::Language::Russian, LlmPhase::Idle),
+            "Ожидание"
+        );
+    }
 }

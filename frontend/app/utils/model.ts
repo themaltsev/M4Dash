@@ -299,14 +299,14 @@ export function smoothChartPath(points: string): string {
 }
 export function phaseLabel(p: Phase | undefined, language: LanguageCode = "ru") {
   const labels: Record<LanguageCode, Record<Phase, string>> = {
-    ru: { idle: "Ожидание запроса", prefill: "Обработка запроса", decode: "Генерация", loading: "Загрузка модели", preparing: "Подготовка запроса", unloading: "Выгрузка модели", offline: "Сервер офлайн", "no-model": "Модель не загружена", unknown: "Статус неизвестен" },
-    en: { idle: "Waiting prompt", prefill: "Prefill", decode: "Generating", loading: "Loading model", preparing: "Preparing prompt", unloading: "Unloading model", offline: "Server offline", "no-model": "No model loaded", unknown: "Unknown status" },
-    "pt-BR": { idle: "Aguardando prompt", prefill: "Prefill", decode: "Gerando", loading: "Carregando modelo", preparing: "Preparando prompt", unloading: "Descarregando modelo", offline: "Servidor offline", "no-model": "Nenhum modelo carregado", unknown: "Status desconhecido" },
-    fa: { idle: "در انتظار درخواست", prefill: "پیش‌پردازش", decode: "در حال تولید", loading: "بارگذاری مدل", preparing: "آماده‌سازی درخواست", unloading: "تخلیه مدل", offline: "سرور آفلاین", "no-model": "مدلی بارگذاری نشده", unknown: "وضعیت نامشخص" },
-    es: { idle: "Esperando solicitud", prefill: "Prefill", decode: "Generando", loading: "Cargando modelo", preparing: "Preparando solicitud", unloading: "Descargando modelo", offline: "Servidor desconectado", "no-model": "No hay modelo cargado", unknown: "Estado desconocido" },
-    fr: { idle: "En attente de requête", prefill: "Préremplissage", decode: "Génération", loading: "Chargement du modèle", preparing: "Préparation de la requête", unloading: "Déchargement du modèle", offline: "Serveur hors ligne", "no-model": "Aucun modèle chargé", unknown: "État inconnu" },
-    it: { idle: "In attesa di richieste", prefill: "Prefill", decode: "Generazione", loading: "Caricamento modello", preparing: "Preparazione richiesta", unloading: "Scaricamento modello", offline: "Server offline", "no-model": "Nessun modello caricato", unknown: "Stato sconosciuto" },
-    "zh-CN": { idle: "等待请求", prefill: "提示词预处理", decode: "生成中", loading: "正在加载模型", preparing: "正在准备请求", unloading: "正在卸载模型", offline: "服务器离线", "no-model": "未加载模型", unknown: "状态未知" },
+    ru: { idle: "Ожидание", prefill: "Обработка запроса", decode: "Генерация", loading: "Загрузка модели", preparing: "Подготовка", unloading: "Выгрузка модели", offline: "Сервер офлайн", "no-model": "Модель не загружена", unknown: "Статус неизвестен" },
+    en: { idle: "Waiting", prefill: "Prefill", decode: "Generating", loading: "Loading model", preparing: "Preparing", unloading: "Unloading model", offline: "Server offline", "no-model": "No model loaded", unknown: "Unknown status" },
+    "pt-BR": { idle: "Aguardando", prefill: "Prefill", decode: "Gerando", loading: "Carregando modelo", preparing: "Preparando", unloading: "Descarregando modelo", offline: "Servidor offline", "no-model": "Nenhum modelo carregado", unknown: "Status desconhecido" },
+    fa: { idle: "در انتظار", prefill: "پیش‌پردازش", decode: "در حال تولید", loading: "بارگذاری مدل", preparing: "آماده‌سازی", unloading: "تخلیه مدل", offline: "سرور آفلاین", "no-model": "مدلی بارگذاری نشده", unknown: "وضعیت نامشخص" },
+    es: { idle: "En espera", prefill: "Prefill", decode: "Generando", loading: "Cargando modelo", preparing: "Preparando", unloading: "Descargando modelo", offline: "Servidor desconectado", "no-model": "No hay modelo cargado", unknown: "Estado desconocido" },
+    fr: { idle: "En attente", prefill: "Préremplissage", decode: "Génération", loading: "Chargement du modèle", preparing: "Préparation", unloading: "Déchargement du modèle", offline: "Serveur hors ligne", "no-model": "Aucun modèle chargé", unknown: "État inconnu" },
+    it: { idle: "In attesa", prefill: "Prefill", decode: "Generazione", loading: "Caricamento modello", preparing: "Preparazione", unloading: "Scaricamento modello", offline: "Server offline", "no-model": "Nessun modello caricato", unknown: "Stato sconosciuto" },
+    "zh-CN": { idle: "等待", prefill: "提示词预处理", decode: "生成中", loading: "正在加载模型", preparing: "准备中", unloading: "正在卸载模型", offline: "服务器离线", "no-model": "未加载模型", unknown: "状态未知" },
   };
   return (
     labels[language][p ?? "unknown"]
