@@ -51,7 +51,7 @@ function metric(id: string) {
       if (finite(x.gpu?.temperature_c)) parts.push(quantity(x.gpu.temperature_c, "°C"));
       if (finite(x.gpu?.used_bytes) && finite(x.gpu?.total_bytes) && x.gpu.total_bytes > 0) {
         const memoryPct = Math.round(Math.min(100, Math.max(0, x.gpu.used_bytes / x.gpu.total_bytes * 100)));
-        parts.push(`VRAM ${fmt(x.gpu.used_bytes / 1073741824, 1)}/${fmt(x.gpu.total_bytes / 1073741824, 1)} GB (${memoryPct}% памяти)`);
+        parts.push(`VRAM ${fmt(x.gpu.used_bytes / 1073741824, 1)}/${fmt(x.gpu.total_bytes / 1073741824, 1)} GB ${memoryPct}%`);
       } else if (finite(x.gpu?.used_bytes)) {
         parts.push(`VRAM ${gib(x.gpu.used_bytes)}`);
       }

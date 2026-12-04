@@ -3093,7 +3093,7 @@ fn taskbar_items(
             (Some(used), Some(total)) if total > 0 => {
                 let percent = (used as f64 / total as f64 * 100.0).clamp(0.0, 100.0);
                 format!(
-                    "VRAM {:.1}/{:.1} GB ({percent:.0}% памяти)",
+                    "VRAM {:.1}/{:.1} GB {percent:.0}%",
                     used as f64 / 1024.0,
                     total as f64 / 1024.0
                 )
