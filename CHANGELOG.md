@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.73 — clearer update feedback and GPU telemetry
+
+- Show a notification when an update is found and begins downloading, and when no update is available.
+- Display GPU utilization, temperature, VRAM used/total, and VRAM usage percentage in the dashboard and taskbar.
+- Keep the native window title bar neutral light/dark instead of applying the Windows accent color.
+
 ## 0.1.62 — clearer hardware telemetry and controls
 
 - Show RAM type, frequency, used/total capacity and usage in the taskbar, and expose its memory type/frequency in the dashboard preview.
