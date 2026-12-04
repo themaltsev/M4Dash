@@ -37,10 +37,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     const main = document.querySelector<HTMLElement>('.shell > main.content')
     if (!main) return
     const heading = main.querySelector<HTMLElement>('.page-heading')
-    const cards = [...main.querySelectorAll<HTMLElement>('.card')]
-      .filter(el => !el.parentElement?.closest('.card') && el.getClientRects().length > 0)
+    const panels = [...main.querySelectorAll<HTMLElement>(
+      '.card, .signature-alias-group, .names-alias-groups > .empty',
+    )]
+      .filter(el => !el.parentElement?.closest('.card, .signature-alias-group') && el.getClientRects().length > 0)
       .filter(el => { const r = el.getBoundingClientRect(); return r.bottom >= -120 && r.top <= window.innerHeight + 120 })
-    if (!heading && !cards.length) return
+    if (!heading && !panels.length) return
 
     const compact = window.matchMedia('(max-width: 720px), (max-width: 1000px) and (pointer: coarse)').matches
     const step = compact ? .045 : .07
@@ -63,14 +65,15 @@ export default defineNuxtPlugin((nuxtApp) => {
           const title = heading.querySelector<HTMLElement>('h1')
           const subtitle = heading.querySelector<HTMLElement>('p')
           const meta = heading.querySelector<HTMLElement>('.hero-meta')
-          const parts = [eyebrow, title, subtitle, meta].filter((el): el is HTMLElement => el !== null)
+          const count = heading.querySelector<HTMLElement>('.alias-count')
+          const parts = [eyebrow, title, subtitle, meta, count].filter((el): el is HTMLElement => el !== null)
           if (parts.length) tl.from(parts, {
             opacity: 0, y: 9, duration: .36, stagger: .035,
           }, 0)
           else tl.from(heading, { opacity: 0, y: 9, duration: .36 }, 0)
         }
 
-        cards.forEach((card, index) => {
+        panels.forEach((card, index) => {
           const at = .09 + Math.min(index, 8) * step
           // Lift entire cards in reading order; never animate grid geometry,
           // data values, CSS theme properties or user-controlled widths.
@@ -82,11 +85,15 @@ export default defineNuxtPlugin((nuxtApp) => {
           const art = card.querySelector<HTMLElement>(':scope > .hardware-art')
           if (art) tl.from(art, { opacity: 0, duration: .46 }, at + .05)
 
-          const content = [...card.children].filter((el): el is HTMLElement =>
-            el instanceof HTMLElement && el.matches(
-              '.card-head,.metric-body,.sensor-grid,.device-list,.network-block,.llm-mini,.llm-controls,.aliases-summary,.model-name,.llm-stats,.three-stats,.groups,.provider-grid,.taskbar-preview,.table-scroll,fieldset',
-            ) && el.getClientRects().length > 0,
-          ).slice(0, 5)
+          const content = card.matches('.signature-alias-group')
+            ? [...card.children].filter((el): el is HTMLElement =>
+                el instanceof HTMLElement && el.matches('h3,.signature-alias-row') && el.getClientRects().length > 0,
+              )
+            : [...card.children].filter((el): el is HTMLElement =>
+                el instanceof HTMLElement && el.matches(
+                  '.card-head,.metric-body,.sensor-grid,.device-list,.network-block,.llm-mini,.llm-controls,.aliases-summary,.model-name,.llm-stats,.three-stats,.groups,.provider-grid,.taskbar-preview,.table-scroll,fieldset',
+                ) && el.getClientRects().length > 0,
+              ).slice(0, 5)
           if (content.length) tl.from(content, {
             opacity: 0, y: 5, duration: .31, stagger: .018, ease: 'power2.out',
           }, at + .065)

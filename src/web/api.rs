@@ -731,11 +731,11 @@ async fn status(State(s): State<Arc<AppState>>) -> Response {
     ];
     opts.push(OptionItem {
         id: "network:rx".into(),
-        label: "Network · RX (all)".into(),
+        label: "Сеть · Получено · всего".into(),
     });
     opts.push(OptionItem {
         id: "network:tx".into(),
-        label: "Network · TX (all)".into(),
+        label: "Сеть · Отправлено · всего".into(),
     });
     if snapshot.as_ref().is_some_and(|x| x.gpu_name.is_some()) {
         opts.push(OptionItem {

@@ -100,7 +100,7 @@ export default defineNuxtPlugin((nuxtApp) => {
           const details = panel.matches('.signature-alias-group')
             ? Array.from(panel.children).filter((element): element is HTMLElement =>
                 element instanceof HTMLElement && element.matches('h3,.signature-alias-row'),
-              ).slice(0, 7)
+              )
             : Array.from(panel.children).filter((element): element is HTMLElement =>
                 element instanceof HTMLElement && element.matches(
                   '.card-head,.metric-body,.sensor-grid,.device-list,.network-block,.llm-mini,.llm-controls,.aliases-summary,.model-name,.llm-stats,.three-stats,.groups,.provider-grid',
