@@ -195,7 +195,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
           @update:model-value="c.units['disk:__aggregate__'] = $event"
         />
       </div>
-      <div class="network-values precision-network-readouts">
+      <div class="network-values precision-network-readouts disk-total-readouts">
         <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Чтение · всего</small><strong><MetricValue :value="rateValue(diskTotal.read_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
         <div class="net-readout net-tx"><small><span aria-hidden="true">↑</span> Запись · всего</small><strong><MetricValue :value="rateValue(diskTotal.write_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
       </div>
@@ -310,6 +310,11 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 
 .network-aggregate-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:4px}
 .network-aggregate-head strong{font-size:13px;font-weight:620}
+.disk-total-readouts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:12px 0 9px}
+.disk-total-readouts :deep(.net-readout){display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.disk-total-readouts :deep(.net-readout small),.disk-total-readouts :deep(.net-readout strong){white-space:nowrap}
+.disk-total-readouts :deep(.net-readout strong){font-size:clamp(17px,1.6vw,23px)}
+.disk-total-readouts :deep(.net-readout+.net-readout){padding-left:0;border-left:0}
 .network-interfaces{display:grid;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .network-interfaces h3{margin-bottom:4px;font-size:12px;font-weight:600;color:var(--secondary)}
 

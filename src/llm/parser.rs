@@ -229,10 +229,14 @@ impl LlmParser {
         } else {
             LlmPhase::NoModel
         };
-        let model = current
-            .and_then(|e| e.model.clone())
-            .or_else(|| self.loaded_model.clone())
-            .or_else(|| self.last_model.clone());
+        let model = if phase == LlmPhase::NoModel {
+            None
+        } else {
+            current
+                .and_then(|e| e.model.clone())
+                .or_else(|| self.loaded_model.clone())
+                .or_else(|| self.last_model.clone())
+        };
         let rate = current.and_then(|e| e.speed_tps);
         let final_speed_tps = model
             .as_ref()

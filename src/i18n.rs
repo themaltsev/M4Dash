@@ -103,6 +103,10 @@ const TEXT: &[(&str, [&str; 8])] = &[
     ("Добавить шрифт в M4Dash", ["Добавить шрифт в M4Dash", "Add a font to M4Dash", "Adicionar fonte ao M4Dash", "افزودن فونت به M4Dash", "Añadir fuente a M4Dash", "Ajouter une police à M4Dash", "Aggiungi un font a M4Dash", "向 M4Dash 添加字体"]),
     ("Prompt processing", ["Обработка запроса", "Prompt processing", "Processando prompt", "پردازش ورودی", "Procesando prompt", "Traitement du prompt", "Elaborazione prompt", "提示词处理中"]),
     ("LLM offline", ["LLM не в сети", "LLM offline", "LLM offline", "LLM آفلاین است", "LLM sin conexión", "LLM hors ligne", "LLM non in linea", "LLM 离线"]),
+    ("Ожидание запроса", ["Ожидание запроса", "Waiting prompt", "Aguardando prompt", "در انتظار درخواست", "Esperando solicitud", "En attente de requête", "In attesa di richieste", "等待请求"]),
+    ("Подготовка запроса", ["Подготовка запроса", "Preparing prompt", "Preparando prompt", "آماده‌سازی درخواست", "Preparando solicitud", "Préparation de la requête", "Preparazione richiesta", "正在准备请求"]),
+    ("Загрузка модели", ["Загрузка модели", "Loading model", "Carregando modelo", "بارگذاری مدل", "Cargando modelo", "Chargement du modèle", "Caricamento modello", "正在加载模型"]),
+    ("Выгрузка модели", ["Выгрузка модели", "Unloading model", "Descarregando modelo", "تخلیه مدل", "Descargando modelo", "Déchargement du modèle", "Scaricamento modello", "正在卸载模型"]),
 ];
 
 pub fn tr(language: Language, source: &'static str) -> &'static str {
@@ -110,6 +114,22 @@ pub fn tr(language: Language, source: &'static str) -> &'static str {
         .find(|(key, _)| *key == source)
         .map(|(_, translations)| translations[language.index()])
         .unwrap_or(source)
+}
+
+pub fn llm_phase_label(language: Language, phase: crate::llm::LlmPhase) -> &'static str {
+    use crate::llm::LlmPhase::*;
+    let key = match phase {
+        Pp => "Prompt processing",
+        Tg => "Генерация",
+        Loading => "Загрузка модели",
+        Preparing => "Подготовка запроса",
+        Unloading => "Выгрузка модели",
+        Idle => "Ожидание запроса",
+        Offline => "LLM offline",
+        Unknown => "Статус неизвестен",
+        NoModel => "Нет загруженной модели",
+    };
+    tr(language, key)
 }
 
 pub fn tr_format(language: Language, source: &'static str, args: &[String]) -> String {

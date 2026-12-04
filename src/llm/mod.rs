@@ -168,17 +168,21 @@ pub fn start(
 }
 
 fn strata_snapshot_from_models(root: serde_json::Value) -> Option<LlmSnapshot> {
-    let model = root
-        .get("data")?
-        .as_array()?
+    let models = root.get("data")?.as_array()?;
+    let model = models
         .iter()
-        .find_map(|entry| entry.get("id").and_then(serde_json::Value::as_str))?
-        .trim()
-        .to_owned();
-    (!model.is_empty()).then_some(LlmSnapshot {
+        .filter_map(|entry| entry.get("id").and_then(serde_json::Value::as_str))
+        .map(str::trim)
+        .find(|id| !id.is_empty())
+        .map(str::to_owned);
+    Some(LlmSnapshot {
         server_available: true,
-        model: Some(model),
-        phase: LlmPhase::Idle,
+        phase: if model.is_some() {
+            LlmPhase::Idle
+        } else {
+            LlmPhase::NoModel
+        },
+        model,
         ..Default::default()
     })
 }
@@ -232,14 +236,8 @@ fn strata_snapshot_from_stats(
     previous: &mut Option<(usize, Instant)>,
     now: Instant,
 ) -> LlmSnapshot {
-    let model_loaded = stats.model.is_some();
-    let model = stats.model.filter(|m| !m.trim().is_empty()).or_else(|| {
-        stats
-            .recent
-            .last()
-            .map(|r| r.model.clone())
-            .filter(|m| !m.trim().is_empty())
-    });
+    let model = stats.model.filter(|m| !m.trim().is_empty());
+    let model_loaded = model.is_some();
     let final_speed_tps = stats
         .recent
         .last()
@@ -297,7 +295,7 @@ fn strata_snapshot_from_stats(
             } else {
                 LlmPhase::Preparing
             }
-        } else if model_loaded || final_speed_tps.is_some() {
+        } else if model_loaded {
             LlmPhase::Idle
         } else {
             LlmPhase::NoModel
@@ -418,4 +416,62 @@ fn find_lms(configured: &str) -> Option<std::path::PathBuf> {
         .filter(|s| !s.is_empty())
         .map(std::path::PathBuf::from)
         .find(|p| p.is_file() || p == std::path::Path::new("lms.exe"))
+}
+
+#[cfg(test)]
+mod phase_scenario_tests {
+    use super::*;
+
+    fn stats(model: Option<&str>, busy: usize, live_tokens: usize) -> RustingStrataStats {
+        RustingStrataStats {
+            model: model.map(str::to_owned),
+            busy,
+            live_tokens,
+            cached_tokens: 0,
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            ctx: 0,
+            ctx_total: 0,
+            vram: Vec::new(),
+            uptime_s: 0,
+            device: String::new(),
+            backend: String::new(),
+            recent: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn llm_phase_scenarios_distinguish_loaded_idle_and_missing_model() {
+        let now = Instant::now();
+        let mut previous = None;
+        assert_eq!(
+            strata_snapshot_from_stats(stats(Some("model-a"), 0, 0), &mut previous, now).phase,
+            LlmPhase::Idle
+        );
+        assert_eq!(
+            strata_snapshot_from_stats(stats(None, 0, 0), &mut previous, now).phase,
+            LlmPhase::NoModel
+        );
+        assert_eq!(
+            strata_snapshot_from_stats(stats(Some("model-a"), 1, 0), &mut previous, now).phase,
+            LlmPhase::Preparing
+        );
+        previous = Some((0, now - Duration::from_secs(1)));
+        assert_eq!(
+            strata_snapshot_from_stats(stats(Some("model-a"), 1, 10), &mut previous, now).phase,
+            LlmPhase::Tg
+        );
+    }
+
+    #[test]
+    fn llm_model_inventory_distinguishes_empty_from_offline() {
+        let empty = strata_snapshot_from_models(serde_json::json!({"data": []})).unwrap();
+        assert!(empty.server_available);
+        assert_eq!(empty.phase, LlmPhase::NoModel);
+        let loaded =
+            strata_snapshot_from_models(serde_json::json!({"data": [{"id": "model-a"}]})).unwrap();
+        assert_eq!(loaded.phase, LlmPhase::Idle);
+        assert_eq!(loaded.model.as_deref(), Some("model-a"));
+        assert!(strata_snapshot_from_models(serde_json::json!({"error": "offline"})).is_none());
+    }
 }

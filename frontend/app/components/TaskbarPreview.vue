@@ -66,8 +66,11 @@ function metric(id: string) {
       parts.push(quantity(x.ram?.usage_pct, "%"));
       return parts.join(" ");
     }
-    case "llm":
-      return `LLM ${phaseLabel(x.llm?.phase)} ${x.llm?.phase === "decode" || x.llm?.phase === "prefill" ? quantity(x.llm.speed_tps, "t/s", 1) : ""}`;
+    case "llm": {
+      const phase = x.llm?.phase;
+      const speed = phase === "idle" ? quantity(0, "t/s", 1) : phase === "decode" || phase === "prefill" ? quantity(x.llm?.speed_tps, "t/s", 1) : "";
+      return `LLM ${phaseLabel(phase, c.value.language)} ${speed}`.trim();
+    }
     case "network:rx":
       return `↓ ${rate(x.networks.length && x.networks.every((n) => n.rx_bps !== null) ? x.networks.reduce((a, n) => a + (n.rx_bps ?? 0), 0) : null)}`;
     case "network:tx":

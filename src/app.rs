@@ -2895,20 +2895,12 @@ fn chip(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], label: &str, selected: b
 }
 
 fn phase_badge(ui: &mut egui::Ui, dark: bool, accent: [u8; 3], phase: LlmPhase, language: crate::config::Language) {
-    let (text, color) = match phase {
-        LlmPhase::Pp => ("Prefill", accent_color(accent, dark)),
-        LlmPhase::Tg => ("Decode", accent_color(accent, dark)),
-        LlmPhase::Loading => (crate::i18n::tr(language, "Загрузка"), accent_color(accent, dark)),
-        LlmPhase::Preparing => (crate::i18n::tr(language, "Подготовка"), accent_color(accent, dark)),
-        LlmPhase::Unloading => (crate::i18n::tr(language, "Выгрузка"), accent_color(accent, dark)),
-        LlmPhase::Idle => (crate::i18n::tr(language, "Ожидание"), dim_color(dark)),
-        LlmPhase::Offline => (crate::i18n::tr(language, "LLM offline"), egui::Color32::LIGHT_RED),
-        LlmPhase::NoModel => (
-            crate::i18n::tr(language, "Нет загруженной модели"),
-            dim_color(dark),
-        ),
-        LlmPhase::Unknown => (crate::i18n::tr(language, "Статус неизвестен"), dim_color(dark)),
+    let color = match phase {
+        LlmPhase::Pp | LlmPhase::Tg | LlmPhase::Loading | LlmPhase::Preparing | LlmPhase::Unloading => accent_color(accent, dark),
+        LlmPhase::Offline => egui::Color32::LIGHT_RED,
+        _ => dim_color(dark),
     };
+    let text = crate::i18n::llm_phase_label(language, phase);
     egui::Frame::new()
         .fill(if dark {
             egui::Color32::from_rgb(36, 30, 24)
@@ -3118,33 +3110,19 @@ fn taskbar_items(
         String::new()
     };
     let llm_line = if settings.show_llm {
-        let phase = match l.phase {
-            LlmPhase::Pp => " Prep",
-            LlmPhase::Tg => " Gen",
-            LlmPhase::Loading => " Load",
-            LlmPhase::Preparing => " Prep",
-            LlmPhase::Unloading => " Unload",
-            _ => "",
-        };
+        let phase = crate::i18n::llm_phase_label(settings.language, l.phase);
         let speed = match l.phase {
-            LlmPhase::Pp => l.prefill_tps.map(|v| format!("{v:.1} t/s")),
-            LlmPhase::Tg => l.decode_tps.map(|v| format!("{v:.1} t/s")),
-            _ => l.speed_tps.map(|v| format!("{v:.1} t/s")),
-        }.unwrap_or_else(|| "—".into());
-        // Note: prefill/decode TPS from last request (not live). Live speed_tps shown when no phase.
-        let speed_note = match l.phase {
-            LlmPhase::Pp | LlmPhase::Tg => " (last req)",
-            _ => "",
+            LlmPhase::Pp | LlmPhase::Tg => l.speed_tps,
+            LlmPhase::Idle => Some(0.0),
+            _ => None,
         };
-        format!(
-            "{}: {}{}{}{}{}",
-            name("llm", "LLM"),
-            compact_model_name(l.model.as_deref().unwrap_or("NO MODEL")),
-            phase,
-            if phase.is_empty() { "" } else { " " },
-            if phase.is_empty() { "" } else { &speed },
-            if phase.is_empty() { "" } else { speed_note },
-        )
+        let model = if matches!(l.phase, LlmPhase::NoModel | LlmPhase::Offline) {
+            String::new()
+        } else {
+            l.model.as_deref().map(compact_model_name).unwrap_or_default()
+        };
+        format!("{}: {}{}{}", name("llm", "LLM"), model, if model.is_empty() { "" } else { " · " }, phase)
+            + &speed.map(|v| format!(" · {v:.1} t/s")).unwrap_or_default()
     } else {
         String::new()
     };

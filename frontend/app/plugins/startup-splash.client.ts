@@ -47,10 +47,12 @@ export default defineNuxtPlugin((nuxtApp) => {
     const shell = document.querySelector<HTMLElement>('.shell')
     const main = shell?.querySelector<HTMLElement>('main.content')
     const heading = main?.querySelector<HTMLElement>('.page-heading')
-    const cards = Array.from(main?.querySelectorAll<HTMLElement>('.card') ?? [])
-      .filter(card => !card.parentElement?.closest('.card') && card.getClientRects().length > 0)
-      .filter(card => { const r = card.getBoundingClientRect(); return r.bottom >= -120 && r.top <= window.innerHeight + 120 })
-    if (!shell || !main || (!heading && !cards.length)) return
+    const panels = Array.from(main?.querySelectorAll<HTMLElement>(
+      '.card, .signature-alias-group, .names-alias-groups > .empty',
+    ) ?? [])
+      .filter(panel => !panel.parentElement?.closest('.card, .signature-alias-group') && panel.getClientRects().length > 0)
+      .filter(panel => { const r = panel.getBoundingClientRect(); return r.bottom >= -120 && r.top <= window.innerHeight + 120 })
+    if (!shell || !main || (!heading && !panels.length)) return
     running = true
     observer?.disconnect()
     const splash = overlay
@@ -78,7 +80,7 @@ export default defineNuxtPlugin((nuxtApp) => {
         if (stage) tl.to(stage, {
           y: -22, scale: .965, opacity: 0, duration: .34, ease: 'power2.inOut',
         }, 0)
-        // Directional, soft screen reveal; transform/opacity only on the cards.
+        // Directional, soft screen reveal; transform/opacity only on content panels.
         tl.to(splash, { opacity: 0, duration: .57, ease: 'power2.inOut' }, .18)
         tl.set(splash, { pointerEvents: 'none' }, .24)
         if (ribbon) tl.from(ribbon, { opacity: 0, duration: .88 }, .15)
@@ -86,34 +88,38 @@ export default defineNuxtPlugin((nuxtApp) => {
         if (banner) tl.from(banner, { opacity: 0, y: 9, duration: .46 }, .36)
         if (heading) tl.from(heading, { opacity: 0, y: distance * .65, duration: .58 }, .38)
 
-        cards.forEach((card, index) => {
+        panels.forEach((panel, index) => {
           const at = .48 + Math.min(index, 10) * stagger
-          tl.from(card, {
+          tl.from(panel, {
             opacity: 0, y: distance, scale: compact ? .99 : .985,
             transformOrigin: '50% 12%', duration: cardDuration,
           }, at)
-          const art = card.querySelector<HTMLElement>(':scope > .hardware-art')
+          const art = panel.querySelector<HTMLElement>(':scope > .hardware-art')
           if (art) tl.from(art, { opacity: 0, y: 9, duration: .70 }, at + .08)
 
-          const details = Array.from(card.children).filter((element): element is HTMLElement =>
-            element instanceof HTMLElement && element.matches(
-              '.card-head,.metric-body,.sensor-grid,.device-list,.network-block,.llm-mini,.llm-controls,.aliases-summary,.model-name,.llm-stats,.three-stats,.groups,.provider-grid',
-            ),
-          ).slice(0, 6)
+          const details = panel.matches('.signature-alias-group')
+            ? Array.from(panel.children).filter((element): element is HTMLElement =>
+                element instanceof HTMLElement && element.matches('h3,.signature-alias-row'),
+              ).slice(0, 7)
+            : Array.from(panel.children).filter((element): element is HTMLElement =>
+                element instanceof HTMLElement && element.matches(
+                  '.card-head,.metric-body,.sensor-grid,.device-list,.network-block,.llm-mini,.llm-controls,.aliases-summary,.model-name,.llm-stats,.three-stats,.groups,.provider-grid',
+                ),
+              ).slice(0, 6)
           if (details.length) tl.from(details, {
             opacity: 0, y: 8, duration: .42, stagger: .032, ease: 'power2.out',
           }, at + .14)
 
           // A real-data left-to-right reveal, not a fabricated count-up.
           // The SVG paths and reactive progress widths remain owned by Vue.
-          const graphs = Array.from(card.querySelectorAll<HTMLElement>('.sparkline, .progress'))
+          const graphs = Array.from(panel.querySelectorAll<HTMLElement>('.sparkline, .progress'))
           if (graphs.length) tl.fromTo(graphs,
             { clipPath: 'inset(0% 100% 0% 0%)' },
             { clipPath: 'inset(0% 0% 0% 0%)', duration: .64, stagger: .045, ease: 'power2.inOut' },
             at + .22,
           )
         })
-        if (footer) tl.from(footer, { opacity: 0, y: 6, duration: .40 }, .68 + Math.min(cards.length, 10) * stagger)
+        if (footer) tl.from(footer, { opacity: 0, y: 6, duration: .40 }, .68 + Math.min(panels.length, 10) * stagger)
         tl.play(0)
       })
     } catch (error) {

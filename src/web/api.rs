@@ -151,6 +151,34 @@ struct FrontGroup {
     bottom: String,
     width: u16,
 }
+
+fn language_to_code(language: Language) -> &'static str {
+    match language {
+        Language::Russian => "ru",
+        Language::English => "en",
+        Language::PortugueseBrazil => "pt-BR",
+        Language::Persian => "fa",
+        Language::Spanish => "es",
+        Language::French => "fr",
+        Language::Italian => "it",
+        Language::Chinese => "zh-CN",
+    }
+}
+
+fn language_from_code(code: &str) -> Result<Language, String> {
+    match code {
+        "ru" => Ok(Language::Russian),
+        "en" => Ok(Language::English),
+        "pt-BR" | "pt-br" => Ok(Language::PortugueseBrazil),
+        "fa" => Ok(Language::Persian),
+        "es" => Ok(Language::Spanish),
+        "fr" => Ok(Language::French),
+        "it" => Ok(Language::Italian),
+        "zh-CN" | "zh-cn" => Ok(Language::Chinese),
+        _ => Err("Неподдерживаемый язык frontend".into()),
+    }
+}
+
 #[derive(Serialize)]
 struct Status {
     version: &'static str,
@@ -200,8 +228,10 @@ fn phase_name(phase: crate::llm::LlmPhase) -> &'static str {
     match phase {
         Pp => "prefill",
         Tg => "decode",
-        Loading | Preparing => "loading",
-        Idle | Unloading => "idle",
+        Loading => "loading",
+        Preparing => "preparing",
+        Idle => "idle",
+        Unloading => "unloading",
         Offline => "offline",
         NoModel => "no-model",
         Unknown => "unknown",
@@ -428,12 +458,7 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         opacity: s.surface_opacity,
         blur: s.web_blur,
         glow: s.glass_intensity,
-        language: if s.language == Language::Russian {
-            "ru"
-        } else {
-            "en"
-        }
-        .into(),
+        language: language_to_code(s.language).into(),
         refresh_ms: s.refresh_ms,
         show_taskbar: s.show_taskbar,
         autostart: autostart_enabled(),
@@ -477,11 +502,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     native.surface_opacity = front.opacity.clamp(0.55, 1.0);
     native.web_blur = front.blur.clamp(0.0, 32.0);
     native.glass_intensity = front.glow.clamp(0.0, 1.0);
-    native.language = match front.language.as_str() {
-        "ru" => Language::Russian,
-        "en" => Language::English,
-        _ => return Err("Неподдерживаемый язык frontend".into()),
-    };
+    native.language = language_from_code(&front.language)?;
     native.refresh_ms = front.refresh_ms.clamp(100, 10_000);
     native.show_taskbar = front.show_taskbar;
     native.font_family = front.font_family.chars().take(80).collect();
@@ -1072,6 +1093,25 @@ mod tests {
             event_tx,
         )
         .unwrap()
+    }
+
+    #[test]
+    fn frontend_language_setting_round_trips_all_supported_languages() {
+        let mut native = NativeSettings::default();
+        let mut front = front_settings(&native);
+        for language in Language::ALL {
+            let code = language_to_code(language);
+            front.language = code.into();
+            apply_front_settings(&mut native, &front).unwrap();
+            assert_eq!(native.language, language);
+            assert_eq!(front_settings(&native).language, code);
+        }
+        assert_eq!(
+            language_from_code("pt-br").unwrap(),
+            Language::PortugueseBrazil
+        );
+        assert_eq!(language_from_code("zh-cn").unwrap(), Language::Chinese);
+        assert!(language_from_code("xx").is_err());
     }
 
     #[tokio::test]

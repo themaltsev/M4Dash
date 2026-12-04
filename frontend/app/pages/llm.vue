@@ -24,6 +24,7 @@ const vramPct = computed(() =>
 const live = computed(() =>
   l.value?.phase === "prefill" || l.value?.phase === "decode"
     ? l.value.speed_tps
+    : l.value?.phase === "idle" ? 0
     : null,
 );
 const rows = computed(() =>
@@ -73,7 +74,7 @@ const rows = computed(() =>
           ><i />{{ phaseLabel(l?.phase) }}</span
         ></template
       >
-      <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[20px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
+      <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[28px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
       <div class="llm-stats tw:grid tw:grid-cols-3 tw:gap-[12px]">
         <div>
           <small>Текущая скорость · {{ phaseLabel(l?.phase) }}</small
@@ -101,7 +102,7 @@ const rows = computed(() =>
     <GlassCard class="span-6 tw:[grid-column:span_6]" title="Подключение API" icon="network"
       :subtitle="activeEndpoint || 'Адрес API не задан'">
       <div class="metric-body tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div><small class="muted">Активный провайдер</small><strong class="block">{{ activeProvider }}</strong></div>
+        <div class="provider-name tw:flex tw:items-baseline tw:gap-[5px]"><small class="muted">Активный провайдер:</small><strong>{{ activeProvider }}</strong></div>
         <span class="state" :class="d.demo.value ? 'demo' : l?.available ? 'live' : 'offline'"><i />{{ d.demo.value ? 'Демо' : l?.available ? 'API отвечает' : 'Нет ответа от API' }}</span>
       </div>
       <p class="muted">{{ l?.available ? 'Данные поступают от локального LLM-провайдера.' : 'Проверьте адрес и доступность локального сервера в настройках ниже.' }}</p>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { appearance, presets, validHex } from "~/utils/model";
+import { appearance, presets, validHex, type LanguageCode } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
 const sounds = useUiSounds();
@@ -13,7 +13,16 @@ watch(
 function setHex() {
   if (validHex(hex.value)) c.value.accent = hex.value.toUpperCase();
 }
-const languageOptions = [{value:"ru",label:"Русский"},{value:"en",label:"English"}] as const;
+const languageOptions: { value: LanguageCode; label: string }[] = [
+  { value: "ru", label: "🇷🇺 Русский" },
+  { value: "en", label: "🇬🇧 English" },
+  { value: "pt-BR", label: "🇧🇷 Português (Brasil)" },
+  { value: "fa", label: "🇮🇷 فارسی" },
+  { value: "es", label: "🇪🇸 Español" },
+  { value: "fr", label: "🇫🇷 Français" },
+  { value: "it", label: "🇮🇹 Italiano" },
+  { value: "zh-CN", label: "🇨🇳 中文" },
+];
 const refreshOptions = computed(() => [...new Set([200,500,1000,2000,5000,c.value.refresh_ms])].sort((a,b)=>a-b).map(value=>({value,label:value+" мс"})));
 const updateBusy = computed(() => ["checking", "downloading", "installing"].includes(d.updateState.value.state));
 const updateProgressPct = computed(() => d.updateState.value.state === "downloading"
@@ -64,7 +73,7 @@ const updateDescription = computed(() => {
       ><fieldset :disabled="!d.canEdit.value">
         <SettingRow
           label="Язык системной панели"
-          description="Веб-интерфейс этой сборки на русском"
+          description="Меняет язык системной панели; веб-интерфейс остаётся на русском"
           ><M4Select v-model="c.language" :options="languageOptions" label="Язык системной панели" /></SettingRow
         ><SettingRow
           label="Интервал обновления"
