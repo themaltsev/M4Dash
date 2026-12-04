@@ -116,7 +116,9 @@ fn main() -> Result<()> {
         Some(event_tx.clone()),
     );
     llm::start(llm_state.clone(), llm_settings.clone(), Some(event_tx));
-    updater::start_check();
+    if settings.check_updates_on_start {
+        updater::start_check();
+    }
     taskbar::start_webview_refresher(
         llm_settings.clone(),
         snapshot.clone(),

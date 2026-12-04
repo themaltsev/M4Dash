@@ -128,6 +128,8 @@ struct FrontSettings {
     refresh_ms: u64,
     show_taskbar: bool,
     autostart: bool,
+    #[serde(default = "default_check_updates_on_start")]
+    check_updates_on_start: bool,
     font_family: String,
     font_size: f32,
     #[serde(default)]
@@ -205,6 +207,10 @@ struct OptionItem {
 struct SaveRequest {
     settings: FrontSettings,
     revision: String,
+}
+
+fn default_check_updates_on_start() -> bool {
+    true
 }
 
 fn finite_f32(v: f32) -> Option<f64> {
@@ -463,6 +469,7 @@ fn front_settings(s: &NativeSettings) -> FrontSettings {
         refresh_ms: s.refresh_ms,
         show_taskbar: s.show_taskbar,
         autostart: autostart_enabled(),
+        check_updates_on_start: s.check_updates_on_start,
         font_family: s.font_family.clone(),
         font_size: s.font_size,
         custom_fonts: s.custom_fonts.clone(),
@@ -506,6 +513,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     native.language = language_from_code(&front.language)?;
     native.refresh_ms = front.refresh_ms.clamp(100, 10_000);
     native.show_taskbar = front.show_taskbar;
+    native.check_updates_on_start = front.check_updates_on_start;
     native.font_family = front.font_family.chars().take(80).collect();
     native.font_size = front.font_size.clamp(8.0, 24.0);
     native.column_spacing_px = front.column_spacing.clamp(0, 100);

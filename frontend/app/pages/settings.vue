@@ -241,6 +241,14 @@ const updateDescription = computed(() => {
           <DashIcon name="refresh" /> {{ updateLabel }}
         </button>
       </div>
+      <SettingRow
+        label="Проверять обновления при запуске"
+        description="Автоматически искать новую версию при старте M4Dash"
+        ><GlassToggle
+          v-model="c.check_updates_on_start"
+          label="Проверять обновления при запуске"
+          :disabled="!d.canEdit.value || !d.status.value?.capabilities.updates"
+        /></SettingRow>
     </GlassCard
     >
   </div>

@@ -273,6 +273,8 @@ pub struct Settings {
     pub strata_api: String,
     pub lms_path: String,
     pub show_taskbar: bool,
+    #[serde(default = "default_check_updates_on_start")]
+    pub check_updates_on_start: bool,
     pub show_cpu: bool,
     pub show_gpu: bool,
     pub show_ram: bool,
@@ -305,10 +307,14 @@ fn default_web_blur() -> f32 {
     20.0
 }
 
+fn default_check_updates_on_start() -> bool {
+    true
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            schema_version: 5,
+            schema_version: 6,
             language: Language::default(),
             theme_mode: ThemeMode::System,
             legacy_dark_theme: None,
@@ -318,6 +324,7 @@ impl Default for Settings {
             strata_api: "http://127.0.0.1:18082".into(),
             lms_path: String::new(),
             show_taskbar: true,
+            check_updates_on_start: default_check_updates_on_start(),
             show_cpu: true,
             show_gpu: true,
             show_ram: true,
@@ -424,6 +431,10 @@ impl Settings {
                     if s.schema_version < 5 {
                         s.web_blur = default_web_blur();
                         s.schema_version = 5;
+                    }
+                    if s.schema_version < 6 {
+                        s.check_updates_on_start = default_check_updates_on_start();
+                        s.schema_version = 6;
                     }
                     Ok(s)
                 }

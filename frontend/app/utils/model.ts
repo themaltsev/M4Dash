@@ -98,6 +98,7 @@ export type Settings = {
   refresh_ms: number;
   show_taskbar: boolean;
   autostart: boolean;
+  check_updates_on_start: boolean;
   font_family: string;
   font_size: number;
   text_color: string;
@@ -169,6 +170,7 @@ export function defaults(): Settings {
     refresh_ms: 500,
     show_taskbar: true,
     autostart: false,
+    check_updates_on_start: true,
     font_family: "Segoe UI",
     font_size: 12,
     text_color: "#EBEBEB",
