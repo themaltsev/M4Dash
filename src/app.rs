@@ -3089,19 +3089,30 @@ fn taskbar_items(
         }
     }
     let gpu_line = if settings.show_gpu {
+        let memory = match (s.vram_used_mib, s.vram_total_mib) {
+            (Some(used), Some(total)) if total > 0 => {
+                let percent = (used as f64 / total as f64 * 100.0).clamp(0.0, 100.0);
+                format!(
+                    "VRAM {:.1}/{:.1} GB ({percent:.0}% памяти)",
+                    used as f64 / 1024.0,
+                    total as f64 / 1024.0
+                )
+            }
+            (used, total) if used.is_some() || total.is_some() => format!(
+                "VRAM {}/{} GB",
+                used.map(|value| format!("{:.1}", value as f64 / 1024.0)).unwrap_or_else(|| "N/A".into()),
+                total.map(|value| format!("{:.1}", value as f64 / 1024.0)).unwrap_or_else(|| "N/A".into())
+            ),
+            _ => String::new(),
+        };
         format!(
-            "{}: {}% {} {}/{} GB",
+            "{}: {}% {} {}",
             name("gpu", "GPU"),
             opt(s.gpu_utilization_pct),
             s.gpu_temp_c
                 .map(|temperature| format!("{temperature}°C"))
                 .unwrap_or_else(|| "N/A".into()),
-            s.vram_used_mib
-                .map(|value| format!("{:.1}", value as f64 / 1024.0))
-                .unwrap_or_else(|| "N/A".into()),
-            s.vram_total_mib
-                .map(|value| format!("{:.0}", value as f64 / 1024.0))
-                .unwrap_or_else(|| "N/A".into())
+            memory
         )
     } else {
         String::new()

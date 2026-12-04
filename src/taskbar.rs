@@ -243,14 +243,39 @@ fn taskbar_metric(
             }
             parts.join(" ")
         }
-        "gpu" if settings.show_gpu => format!(
-            "{} {}%",
-            name("gpu", "GPU"),
-            snapshot
-                .gpu_utilization_pct
-                .map(|v| v.to_string())
-                .unwrap_or_else(|| "—".into())
-        ),
+        "gpu" if settings.show_gpu => {
+            let mut parts = vec![format!(
+                "{} {}%",
+                name("gpu", "GPU"),
+                snapshot
+                    .gpu_utilization_pct
+                    .map(|v| v.to_string())
+                    .unwrap_or_else(|| "—".into())
+            )];
+            if let Some(temperature) = snapshot.gpu_temp_c {
+                parts.push(format!("{temperature}°C"));
+            }
+            match (snapshot.vram_used_mib, snapshot.vram_total_mib) {
+                (Some(used), Some(total)) if total > 0 => {
+                    let usage = (used as f64 / total as f64 * 100.0).clamp(0.0, 100.0);
+                    parts.push(format!(
+                        "VRAM {:.1}/{:.1} GB ({usage:.0}% памяти)",
+                        used as f64 / 1024.0,
+                        total as f64 / 1024.0
+                    ));
+                }
+                (used, total) if used.is_some() || total.is_some() => parts.push(format!(
+                    "VRAM {}/{} GB",
+                    used.map(|value| format!("{:.1}", value as f64 / 1024.0))
+                        .unwrap_or_else(|| "—".into()),
+                    total
+                        .map(|value| format!("{:.1}", value as f64 / 1024.0))
+                        .unwrap_or_else(|| "—".into())
+                )),
+                _ => {}
+            }
+            parts.join(" ")
+        }
         "ram" if settings.show_ram => {
             const GIB: f64 = 1_073_741_824.0;
             let ram_type = extra

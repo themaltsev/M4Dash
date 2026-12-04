@@ -46,8 +46,17 @@ function metric(id: string) {
       if (finite(temperature)) parts.push(quantity(temperature, "°C"));
       return `${parts[0]}: ${parts.slice(1).join(" ")}`;
     }
-    case "gpu":
-      return `${label === "gpu" ? "GPU" : label} ${quantity(x.gpu?.usage_pct, "%")} ${gib(x.gpu?.used_bytes)}`;
+    case "gpu": {
+      const parts = [`${label === "gpu" ? "GPU" : label}: ${quantity(x.gpu?.usage_pct, "%")}`];
+      if (finite(x.gpu?.temperature_c)) parts.push(quantity(x.gpu.temperature_c, "°C"));
+      if (finite(x.gpu?.used_bytes) && finite(x.gpu?.total_bytes) && x.gpu.total_bytes > 0) {
+        const memoryPct = Math.round(Math.min(100, Math.max(0, x.gpu.used_bytes / x.gpu.total_bytes * 100)));
+        parts.push(`VRAM ${fmt(x.gpu.used_bytes / 1073741824, 1)}/${fmt(x.gpu.total_bytes / 1073741824, 1)} GB (${memoryPct}% памяти)`);
+      } else if (finite(x.gpu?.used_bytes)) {
+        parts.push(`VRAM ${gib(x.gpu.used_bytes)}`);
+      }
+      return parts.join(" ");
+    }
     case "ram": {
       const parts = [label === "ram" ? x.ram?.detail?.trim() || "RAM" : label];
       const frequency = x.ram?.frequency_mhz;

@@ -214,18 +214,41 @@ export function useDash() {
     cPush.show({ title: "Изменения отменены", text: "Восстановлены сохранённые настройки.", tone: "none" });
     soundsForReset.play("toggle");
   }
+  async function waitForUpdateCheck(): Promise<UpdateState> {
+    const deadline = Date.now() + 20000;
+    let state = await request<UpdateState>("/updates/status");
+    while (state.state === "checking" && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      state = await request<UpdateState>("/updates/status");
+    }
+    return state;
+  }
   async function checkUpdates() {
     if (!canEdit.value || demo.value || !status.value?.capabilities.updates)
       return;
     try {
+      error.value = "";
       updateState.value = { state: "checking" };
-      const r = await request<{ message: string }>("/updates/check", {
+      await request<{ message: string }>("/updates/check", {
         method: "POST",
         body: "{}",
       });
-      updateState.value = await request<UpdateState>("/updates/status");
-      notice.value = r.message;
-      cPush.show({ title: "Проверка обновлений", text: r.message, tone: "success" });
+      const state = await waitForUpdateCheck();
+      updateState.value = state;
+      if (state.state === "up_to_date") {
+        notice.value = "Обновлений не найдено";
+        cPush.show({ title: "Обновлений не найдено", text: "Установлена последняя версия M4Dash.", tone: "success" });
+      } else if (state.state === "available" || state.state === "downloading") {
+        notice.value = `Найдена версия ${state.version}; скачиваем установщик`;
+        cPush.show({ title: "Обновление найдено", text: `Версия ${state.version} найдена и скачивается.`, tone: "success" });
+      } else if (state.state === "downloaded") {
+        notice.value = `Версия ${state.version} скачана`;
+        cPush.show({ title: "Обновление найдено", text: `Версия ${state.version} уже скачана. Можно перезапустить приложение и установить её.`, tone: "success" });
+      } else if (state.state === "checking") {
+        cPush.show({ title: "Проверка обновлений", text: "Проверка ещё выполняется. Результат появится автоматически.", tone: "none" });
+      } else {
+        throw Error("Сервис не смог проверить наличие обновления");
+      }
     } catch (e) {
       error.value = String(e);
       cPush.show({ title: "Ошибка проверки обновлений", text: error.value, tone: "error" });

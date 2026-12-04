@@ -35,7 +35,10 @@ const emit = defineEmits<{ toggle: [value: boolean] }>();
         <div class="metric-details hero-details">
           <span v-if="device?.detail">{{ device.detail }}</span>
           <span v-if="finite(device?.frequency_mhz)"><MetricValue :value="device?.frequency_mhz" unit="МГц" /></span>
-          <span v-if="finite(device?.total_bytes)">{{ gib(device?.used_bytes) }} / {{ gib(device?.total_bytes) }}</span>
+          <span v-if="icon === 'gpu' && finite(device?.used_bytes) && finite(device?.total_bytes) && device.total_bytes > 0">
+            VRAM {{ gib(device.used_bytes) }} / {{ gib(device.total_bytes) }} · {{ Math.round(Math.min(100, Math.max(0, device.used_bytes / device.total_bytes * 100))) }}% памяти
+          </span>
+          <span v-else-if="finite(device?.total_bytes)">{{ gib(device?.used_bytes) }} / {{ gib(device?.total_bytes) }}</span>
         </div>
       </div>
       <div class="hero-art-stage"><HardwareArt v-if="icon === 'cpu' || icon === 'gpu'" :kind="icon" /></div>
