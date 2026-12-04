@@ -24,10 +24,11 @@ const vramPct = computed(() =>
 const live = computed(() =>
   l.value?.phase === "prefill" || l.value?.phase === "decode"
     ? l.value.speed_tps
-    : l.value?.phase === "preparing" ? l.value.speed_tps
+    : l.value?.phase === "preparing" ? l.value.speed_tps ?? l.value.prefill_last_tps
     : l.value?.phase === "idle" ? 0
     : null,
 );
+const liveIsEstimate = computed(() => l.value?.phase === "preparing" && l.value.speed_tps == null && l.value.prefill_last_tps != null);
 const rows = computed(() =>
   [...(l.value?.requests ?? [])]
     .sort((a, b) => b.timestamp_ms - a.timestamp_ms)
@@ -78,7 +79,7 @@ const rows = computed(() =>
       <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[28px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
       <div class="llm-stats tw:grid tw:grid-cols-3 tw:gap-[12px]">
         <div>
-          <small>Текущая скорость · {{ phaseLabel(l?.phase) }}</small
+          <small>{{ liveIsEstimate ? "Оценка по последнему Prefill" : `Текущая скорость · ${phaseLabel(l?.phase)}` }}</small
           ><strong class="live-number"><MetricValue :value="live" unit="t/s" :digits="1" /></strong>
         </div>
         <div>

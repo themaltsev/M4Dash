@@ -1,8 +1,13 @@
 # Changelog
 
-## 0.1.80 — show live prefill speed
+## 0.1.81 — prefill estimate and compact update layout
 
-- Measure prompt-token progress while RustingStrata is preparing a request and display its live token rate in the taskbar and LLM views.
+- Show the last measured prefill rate as an approximate value in the taskbar while RustingStrata prepares a request; its stats API does not expose a live prefill counter.
+- Keep the Updates card heading readable on narrow windows while a check or download is in progress.
+
+## 0.1.80 — prefill telemetry
+
+- Add prefill-phase speed display; v0.1.81 corrects it to use the rate exposed by RustingStrata and marks the last measured rate as an estimate.
 
 ## 0.1.79 — faster settings saves
 

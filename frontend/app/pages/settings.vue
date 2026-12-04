@@ -204,7 +204,7 @@ const updateDescription = computed(() => {
         <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
       </SettingRow>
     </GlassCard>
-    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Обновления" icon="refresh"
+    <GlassCard class="span-6 tw:[grid-column:span_6] updates-card" :class="{ 'updates-busy': updateBusy }" title="Обновления" icon="refresh"
       ><template #action v-if="updateBusy">
         <div class="update-progress-state">
           <div
@@ -261,5 +261,10 @@ const updateDescription = computed(() => {
 .update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}
 .update-progress>div.indeterminate{width:35%;animation:update-progress-move 1.15s ease-in-out infinite alternate}
 @keyframes update-progress-move{from{transform:translateX(0)}to{transform:translateX(185%)}}
+@media(max-width:720px){
+  :deep(.updates-card.updates-busy .card-head){flex-wrap:wrap}
+  :deep(.updates-card.updates-busy .card-actions){flex:1 1 100%;margin-left:45px;justify-content:stretch}
+  .update-progress-state{width:100%;min-width:0}
+}
 @media(prefers-reduced-motion:reduce){.update-progress>div{transition:none}.update-progress>div.indeterminate{animation:none;width:65%}}
 </style>

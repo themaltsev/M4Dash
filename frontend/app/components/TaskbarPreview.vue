@@ -68,7 +68,9 @@ function metric(id: string) {
     }
     case "llm": {
       const phase = x.llm?.phase;
-      const speed = phase === "idle" ? quantity(0, "t/s", 1) : phase === "decode" || phase === "prefill" || phase === "preparing" ? quantity(x.llm?.speed_tps, "t/s", 1) : "";
+      const preparingEstimate = phase === "preparing" && !finite(x.llm?.speed_tps) && finite(x.llm?.prefill_last_tps);
+      const rate = preparingEstimate ? x.llm?.prefill_last_tps : x.llm?.speed_tps;
+      const speed = phase === "idle" ? quantity(0, "t/s", 1) : phase === "decode" || phase === "prefill" || phase === "preparing" ? `${preparingEstimate ? "~" : ""}${quantity(rate, "t/s", 1)}` : "";
       return `LLM ${phaseLabel(phase, c.value.language)} ${speed}`.trim();
     }
     case "network:rx":

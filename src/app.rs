@@ -3111,18 +3111,16 @@ fn taskbar_items(
     };
     let llm_line = if settings.show_llm {
         let phase = crate::i18n::llm_phase_label(settings.language, l.phase);
-        let speed = match l.phase {
-            LlmPhase::Preparing | LlmPhase::Pp | LlmPhase::Tg => l.speed_tps,
-            LlmPhase::Idle => Some(0.0),
-            _ => None,
-        };
+        let speed = crate::llm::taskbar_speed(l);
         let model = if matches!(l.phase, LlmPhase::NoModel | LlmPhase::Offline) {
             String::new()
         } else {
             l.model.as_deref().map(compact_model_name).unwrap_or_default()
         };
         format!("{}: {}{}{}", name("llm", "LLM"), model, if model.is_empty() { "" } else { " · " }, phase)
-            + &speed.map(|v| format!(" · {v:.1} t/s")).unwrap_or_default()
+            + &speed
+                .map(|(v, approximate)| format!(" · {}{v:.1} t/s", if approximate { "~" } else { "" }))
+                .unwrap_or_default()
     } else {
         String::new()
     };

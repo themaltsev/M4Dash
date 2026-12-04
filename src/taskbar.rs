@@ -309,13 +309,7 @@ fn taskbar_metric(
         }
         "llm" if settings.show_llm => {
             let phase = crate::i18n::llm_phase_label(settings.language, llm.phase);
-            let rate = match llm.phase {
-                crate::llm::LlmPhase::Preparing
-                | crate::llm::LlmPhase::Pp
-                | crate::llm::LlmPhase::Tg => llm.speed_tps,
-                crate::llm::LlmPhase::Idle => Some(0.0),
-                _ => None,
-            };
+            let rate = crate::llm::taskbar_speed(llm);
             let label = if matches!(
                 llm.phase,
                 crate::llm::LlmPhase::NoModel | crate::llm::LlmPhase::Offline
@@ -330,7 +324,11 @@ fn taskbar_metric(
             };
             format!(
                 "{label}: {phase}{}",
-                rate.map(|v| format!(" · {v:.1} t/s")).unwrap_or_default()
+                rate.map(|(v, approximate)| format!(
+                    " · {}{v:.1} t/s",
+                    if approximate { "~" } else { "" }
+                ))
+                .unwrap_or_default()
             )
         }
         "motherboard" if settings.show_motherboard => {

@@ -253,7 +253,6 @@ struct RequestHistory {
 #[derive(Default)]
 struct PreviousTokenCounters {
     generated: Option<(usize, Instant)>,
-    prompt: Option<(usize, Instant)>,
 }
 
 fn sample_token_rate(
@@ -341,19 +340,15 @@ fn strata_snapshot_from_stats(
             (r.decode_ms > 0.0).then_some(r.completion_tokens as f32 * 1000.0 / r.decode_ms as f32)
         })
         .filter(|v| v.is_finite() && *v > 0.0 && *v < 10000.0);
-    let (generated_tps, prefill_live_tps) = if stats.busy > 0 {
-        (
-            sample_token_rate(&mut previous.generated, stats.live_tokens, now),
-            sample_token_rate(&mut previous.prompt, stats.prompt_tokens, now),
-        )
+    let generated_tps = if stats.busy > 0 {
+        sample_token_rate(&mut previous.generated, stats.live_tokens, now)
     } else {
         *previous = PreviousTokenCounters::default();
-        (None, None)
+        None
     };
-    // RustingStrata's live_tokens counter advances during decode, while
-    // prompt_tokens advances during prefill. Use the matching counter so the
-    // active rate is available before the first generated token arrives.
-    let speed_tps = generated_tps.or(prefill_live_tps);
+    // /api/stats only exposes live reply tokens; prompt_tokens is a total that
+    // advances after a request finishes, not a live prefill counter.
+    let speed_tps = generated_tps;
     // Prefill TPS: non-cached tokens processed during prefill phase
     let prefill_tps = stats
         .recent
@@ -443,6 +438,21 @@ fn strata_snapshot_from_stats(
             None
         },
         requests: request_history.rows.clone(),
+    }
+}
+
+/// Rate shown by compact taskbar surfaces. RustingStrata's stats endpoint does
+/// not expose live prefill progress, so use the last measured prefill rate as
+/// an explicitly approximate fallback while a request is preparing.
+pub fn taskbar_speed(l: &LlmSnapshot) -> Option<(f32, bool)> {
+    match l.phase {
+        LlmPhase::Preparing => l
+            .speed_tps
+            .map(|rate| (rate, false))
+            .or_else(|| l.prefill_tps.map(|rate| (rate, true))),
+        LlmPhase::Pp | LlmPhase::Tg => l.speed_tps.map(|rate| (rate, false)),
+        LlmPhase::Idle => Some((0.0, false)),
+        _ => None,
     }
 }
 
