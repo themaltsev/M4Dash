@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.74 — cleaner GPU memory percentage
+
+- Remove parentheses and the redundant “памяти” label from GPU VRAM usage percentages.
+
 ## 0.1.73 — clearer update feedback and GPU telemetry
 
 - Show a notification when an update is found and begins downloading, and when no update is available.
