@@ -160,12 +160,12 @@ const rows = computed(() =>
       class="span-12 tw:[grid-column:span_12]"
       title="История запросов"
       icon="clock"
-      subtitle="Завершённые запросы · не live"
+      subtitle="Последние завершённые запросы · передаются провайдером"
       ><div v-if="rows.length" class="table-scroll tw:overflow-x-auto">
         <table>
           <thead>
             <tr>
-              <th>Время</th>
+              <th>Обнаружено</th>
               <th>Prompt</th>
               <th>Cached</th>
               <th>Output</th>
@@ -176,7 +176,7 @@ const rows = computed(() =>
           <tbody>
             <tr v-for="r in rows" :key="r.id">
               <td>
-                {{ new Date(r.timestamp_ms).toLocaleTimeString("ru-RU") }}
+                {{ new Date(r.timestamp_ms).toLocaleTimeString(d.settings.value.language) }}
               </td>
               <td>{{ fmt(r.prompt_tokens) }}</td>
               <td>{{ fmt(r.cached_tokens) }}</td>
@@ -187,7 +187,7 @@ const rows = computed(() =>
           </tbody>
         </table>
       </div>
-      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет завершённых запросов</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Провайдер пока не передал завершённые запросы</div></GlassCard
     >
   </div>
 </template>

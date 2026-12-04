@@ -37,6 +37,18 @@ pub struct LlmSnapshot {
     pub device: Option<String>,
     pub tokens_prompt: Option<u64>,
     pub tokens_decoded: Option<u64>,
+    pub requests: Vec<LlmRequest>,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct LlmRequest {
+    pub id: String,
+    pub timestamp_ms: u64,
+    pub prompt_tokens: Option<u64>,
+    pub cached_tokens: Option<u64>,
+    pub completion_tokens: Option<u64>,
+    pub prefill_tps: Option<f32>,
+    pub decode_tps: Option<f32>,
 }
 
 pub fn start(
@@ -66,6 +78,7 @@ pub fn start(
             tokio::spawn(async move {
                 let mut tick = time::interval(Duration::from_secs(1));
                 let mut previous: Option<(usize, Instant)> = None;
+            let mut request_history = RequestHistory::default();
                 loop {
                     tick.tick().await;
                     let now = Instant::now();
@@ -74,7 +87,7 @@ pub fn start(
                         let base = current.strata_api.trim_end_matches('/');
                         match poll_api.get(format!("{base}/api/stats")).send().await {
                             Ok(r) if r.status().is_success() => r.json::<RustingStrataStats>().await.ok()
-                                .map(|stats| strata_snapshot_from_stats(stats, &mut previous, now)),
+                                .map(|stats| strata_snapshot_from_stats(stats, &mut previous, now, &mut request_history)),
                             // Older RustingStrata builds expose the OpenAI-compatible model
                             // inventory but not /api/stats. Still show the loaded model name;
                             // live TPS is only available from /api/stats.
@@ -231,11 +244,73 @@ struct RustingStrataRequest {
     cached_tokens: usize,
 }
 
+#[derive(Default)]
+struct RequestHistory {
+    recent_signatures: Vec<String>,
+    rows: Vec<LlmRequest>,
+}
+
+impl RequestHistory {
+    fn update(&mut self, recent: &[RustingStrataRequest], now_ms: u64) {
+        let signatures = recent.iter().map(request_signature).collect::<Vec<_>>();
+        let overlap = (1..=self.recent_signatures.len().min(signatures.len()))
+            .rev()
+            .find(|count| {
+                self.recent_signatures[self.recent_signatures.len() - count..]
+                    == signatures[..*count]
+            })
+            .unwrap_or(0);
+        for (index, request) in recent.iter().enumerate().skip(overlap) {
+            let prefill_tps = (request.prefill_ms > 0.0)
+                .then_some(
+                    request.prompt_tokens.saturating_sub(request.cached_tokens) as f32 * 1000.0
+                        / request.prefill_ms as f32,
+                )
+                .filter(|value| value.is_finite() && *value > 0.0);
+            let decode_tps = (request.decode_ms > 0.0)
+                .then_some(request.completion_tokens as f32 * 1000.0 / request.decode_ms as f32)
+                .filter(|value| value.is_finite() && *value > 0.0);
+            let signature = &signatures[index];
+            self.rows.push(LlmRequest {
+                id: format!("{now_ms}-{index}-{signature}"),
+                timestamp_ms: now_ms,
+                prompt_tokens: Some(request.prompt_tokens as u64),
+                cached_tokens: Some(request.cached_tokens as u64),
+                completion_tokens: Some(request.completion_tokens as u64),
+                prefill_tps,
+                decode_tps,
+            });
+        }
+        self.recent_signatures = signatures;
+        if self.rows.len() > 30 {
+            self.rows.drain(..self.rows.len() - 30);
+        }
+    }
+}
+
+fn request_signature(request: &RustingStrataRequest) -> String {
+    format!(
+        "{}:{}:{}:{}:{}:{}",
+        request.model,
+        request.prompt_tokens,
+        request.cached_tokens,
+        request.completion_tokens,
+        request.prefill_ms.to_bits(),
+        request.decode_ms.to_bits(),
+    )
+}
+
 fn strata_snapshot_from_stats(
     stats: RustingStrataStats,
     previous: &mut Option<(usize, Instant)>,
     now: Instant,
+    request_history: &mut RequestHistory,
 ) -> LlmSnapshot {
+    let timestamp_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|duration| duration.as_millis() as u64)
+        .unwrap_or_default();
+    request_history.update(&stats.recent, timestamp_ms);
     let model = stats.model.filter(|m| !m.trim().is_empty());
     let model_loaded = model.is_some();
     let final_speed_tps = stats
@@ -347,6 +422,7 @@ fn strata_snapshot_from_stats(
         } else {
             None
         },
+        requests: request_history.rows.clone(),
     }
 }
 
@@ -444,23 +520,77 @@ mod phase_scenario_tests {
     fn llm_phase_scenarios_distinguish_loaded_idle_and_missing_model() {
         let now = Instant::now();
         let mut previous = None;
+        let mut history = RequestHistory::default();
         assert_eq!(
-            strata_snapshot_from_stats(stats(Some("model-a"), 0, 0), &mut previous, now).phase,
+            strata_snapshot_from_stats(
+                stats(Some("model-a"), 0, 0),
+                &mut previous,
+                now,
+                &mut history
+            )
+            .phase,
             LlmPhase::Idle
         );
         assert_eq!(
-            strata_snapshot_from_stats(stats(None, 0, 0), &mut previous, now).phase,
+            strata_snapshot_from_stats(stats(None, 0, 0), &mut previous, now, &mut history).phase,
             LlmPhase::NoModel
         );
         assert_eq!(
-            strata_snapshot_from_stats(stats(Some("model-a"), 1, 0), &mut previous, now).phase,
+            strata_snapshot_from_stats(
+                stats(Some("model-a"), 1, 0),
+                &mut previous,
+                now,
+                &mut history
+            )
+            .phase,
             LlmPhase::Preparing
         );
         previous = Some((0, now - Duration::from_secs(1)));
         assert_eq!(
-            strata_snapshot_from_stats(stats(Some("model-a"), 1, 10), &mut previous, now).phase,
+            strata_snapshot_from_stats(
+                stats(Some("model-a"), 1, 10),
+                &mut previous,
+                now,
+                &mut history
+            )
+            .phase,
             LlmPhase::Tg
         );
+    }
+
+    #[test]
+    fn request_history_adds_new_completed_rows_once_and_caps_at_thirty() {
+        let make = |tokens| RustingStrataRequest {
+            model: "model-a".into(),
+            completion_tokens: tokens,
+            decode_ms: 100.0,
+            prefill_ms: 50.0,
+            prompt_tokens: 40,
+            cached_tokens: 0,
+        };
+        let a = make(10);
+        let b = make(11);
+        let c = make(12);
+        let mut history = RequestHistory::default();
+        history.update(&[a, b], 1000);
+        assert_eq!(history.rows.len(), 2);
+        history.update(&[make(10), make(11)], 2000);
+        assert_eq!(
+            history.rows.len(),
+            2,
+            "polling the same stats must not duplicate requests"
+        );
+        history.update(&[make(11), c, make(13)], 3000);
+        assert_eq!(
+            history.rows.len(),
+            4,
+            "append newly completed requests after overlap"
+        );
+        for token_count in 14..45 {
+            history.update(&[make(token_count)], token_count as u64 * 1000);
+        }
+        assert_eq!(history.rows.len(), 30);
+        assert_eq!(history.rows.last().unwrap().completion_tokens, Some(44));
     }
 
     #[test]

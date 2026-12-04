@@ -330,6 +330,9 @@ const TEXT: &[(&str, [&str; 8])] = &[
     ("Адрес сервера на текущей машине", ["Адрес сервера на текущей машине", "Server address on this machine", "Endereço do servidor nesta máquina", "نشانی سرور روی این دستگاه", "Dirección del servidor en este equipo", "Adresse du serveur sur cette machine", "Indirizzo del server su questo computer", "本机服务器地址"]),
     ("Громкость", ["Громкость", "Volume", "Volume", "بلندی صدا", "Volumen", "Volume", "Volume", "音量"]),
     ("Громкость звуков", ["Громкость звуков", "Sound volume", "Volume dos sons", "بلندی صدای اعلان‌ها", "Volumen de los sonidos", "Volume des sons", "Volume dei suoni", "提示音音量"]),
+    ("Последние завершённые запросы · передаются провайдером", ["Последние завершённые запросы · передаются провайдером", "Recent completed requests · provided by the server", "Solicitações concluídas recentes · fornecidas pelo provedor", "درخواست‌های تکمیل‌شدهٔ اخیر · ارائه‌شده توسط سرویس", "Solicitudes completadas recientes · proporcionadas por el proveedor", "Dernières requêtes terminées · fournies par le fournisseur", "Ultime richieste completate · fornite dal provider", "最近完成的请求 · 由服务提供"]),
+    ("Обнаружено", ["Обнаружено", "Observed", "Detectado", "زمان مشاهده", "Detectado", "Observé", "Rilevato", "发现时间"]),
+    ("Провайдер пока не передал завершённые запросы", ["Провайдер пока не передал завершённые запросы", "The provider has not reported any completed requests yet", "O provedor ainda não informou solicitações concluídas", "ارائه‌دهنده هنوز درخواستی را تکمیل‌شده گزارش نکرده است", "El proveedor aún no ha informado solicitudes completadas", "Le fournisseur n’a pas encore signalé de requête terminée", "Il provider non ha ancora segnalato richieste completate", "提供程序尚未报告已完成的请求"]),
 ];
 
 pub fn tr(language: Language, source: &'static str) -> &'static str {

@@ -261,6 +261,7 @@ impl LlmParser {
             device: None,
             tokens_prompt: current.and_then(|e| e.tokens_prompt),
             tokens_decoded: current.and_then(|e| e.tokens_decoded),
+            requests: Vec::new(),
         }
     }
 }

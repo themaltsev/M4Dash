@@ -103,7 +103,7 @@ struct Llm {
     vram_total_bytes: Option<f64>,
     device: Option<String>,
     backend: Option<String>,
-    requests: Vec<serde_json::Value>,
+    requests: Vec<crate::llm::LlmRequest>,
 }
 #[derive(Clone, Debug, Serialize)]
 struct FrontSnapshot {
@@ -363,7 +363,7 @@ fn front_snapshot(
         vram_total_bytes: l.vram_total.map(|v| v as f64),
         device: l.device.clone(),
         backend: None,
-        requests: Vec::new(),
+        requests: l.requests.clone(),
     });
     FrontSnapshot {
         timestamp_ms: s.sampled_unix_ms,
