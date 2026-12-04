@@ -61,6 +61,13 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
                 return;
             }
         };
+        // Start with a neutral system-theme caption while the web app resolves
+        // its saved light/dark mode. The title bar never follows the accent.
+        if let Err(error) =
+            set_windows_titlebar_theme(&window, crate::config::system_prefers_dark_theme())
+        {
+            tracing::warn!("Cannot initialize native title bar theme: {error:#}");
+        }
         let url = format!("http://{}/", self.address);
         let theme_proxy = self.proxy.clone();
         let webview = match WebViewBuilder::new()
@@ -153,6 +160,7 @@ fn set_windows_titlebar_theme(window: &Window, dark: bool) -> Result<()> {
         anyhow::bail!("M4Dash window does not have a Win32 handle");
     };
     let hwnd = HWND(handle.hwnd.get() as *mut std::ffi::c_void);
+    // Keep the native caption strictly neutral; the UI accent is not used here.
     let (caption_rgb, text_rgb) = if dark {
         ([16, 16, 20], [244, 244, 245])
     } else {
