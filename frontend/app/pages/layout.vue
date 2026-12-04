@@ -66,8 +66,9 @@ function drop(i: number) {
   <div v-if="!d.status.value?.capabilities.taskbar" class="banner warning tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
     Интеграция системной панели на этой платформе пока недоступна.
   </div>
+  <div class="bento tw:grid tw:grid-cols-12 tw:gap-[16px] tw:items-stretch">
   <GlassCard
-    class="section-gap tw:mb-[16px]"
+    class="span-6 tw:[grid-column:span_6]"
     title="Системная панель"
     icon="monitor"
     subtitle="Шрифт и цвет нативного виджета"
@@ -96,6 +97,7 @@ function drop(i: number) {
   </fieldset>
   </GlassCard>
   <GlassCard
+    class="span-6 tw:[grid-column:span_6]"
     title="Панель задач"
     icon="monitor"
     subtitle="Предпросмотр изменений перед сохранением"
@@ -116,6 +118,7 @@ function drop(i: number) {
       </div></SettingRow
     ></GlassCard
   >
+  </div>
   <GlassCard
     class="section-gap tw:mt-[16px]"
     title="Пользовательские группы"
