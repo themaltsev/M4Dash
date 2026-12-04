@@ -139,17 +139,17 @@ function drop(i: number) {
         :key="g.id"
         class="group-row tw:grid tw:grid-cols-[minmax(130px,1fr)_minmax(0,3.5fr)_auto] tw:gap-[14px] tw:items-center tw:rounded-[13px] tw:p-[12px]"
         :class="{ dragging: drag === i }"
-        :draggable="d.canEdit.value && !!d.status.value?.capabilities.taskbar"
-        @dragstart="
-          drag = i;
-          $event.dataTransfer?.setData('text/plain', g.id);
-        "
-        @dragend="drag = -1"
         @dragover.prevent
         @drop.prevent="drop(i)"
       >
         <div class="group-name tw:flex tw:items-center tw:gap-[8px] tw:min-w-0">
-          <DashIcon name="grip" /><span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
+          <span
+            class="group-drag-handle"
+            :draggable="d.canEdit.value && !!d.status.value?.capabilities.taskbar"
+            aria-hidden="true"
+            @dragstart.stop="drag = i; $event.dataTransfer?.setData('text/plain', g.id)"
+            @dragend="drag = -1"
+          ><DashIcon name="grip" /></span><span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
             String(i + 1).padStart(2, "0")
           }}</span
           ><input
@@ -210,6 +210,8 @@ function drop(i: number) {
 </template>
 
 <style scoped>
+.group-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:grab;touch-action:none}
+.group-drag-handle:active{cursor:grabbing}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
 .spacing-slider::-webkit-slider-runnable-track{height:6px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0 var(--spacing-fill),var(--spacing-track) var(--spacing-fill) 100%)}
 .spacing-slider::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
