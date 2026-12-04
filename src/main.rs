@@ -88,6 +88,10 @@ fn main() -> Result<()> {
         anyhow::bail!("Windows elevation was not granted; CPU temperature sensors require administrator access");
     }
 
+    if let Err(error) = startup::migrate_run_entry() {
+        tracing::error!("Could not migrate M4Dash sign-in launch to Task Scheduler: {error:#}");
+    }
+
     let snapshot = Arc::new(RwLock::new(hardware::Snapshot::default()));
     let extra = Arc::new(RwLock::new(hardware::ExtraSnapshot::default()));
     let llm_state = Arc::new(RwLock::new(llm::LlmSnapshot::default()));
