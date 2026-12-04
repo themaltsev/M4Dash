@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.76 — localized interface and LLM request history
+
+- Localize the full M4Dash interface in eight languages, including Chinese, and enable Persian RTL layout.
+- Show up to 30 recent completed RustingStrata requests in the LLM dashboard and shorten taskbar preparation/waiting labels.
+- Refine dashboard cards and transitions, remove redundant group drag handles, and update the README screenshots.
+
 ## 0.1.74 — cleaner GPU memory percentage
 
 - Remove parentheses and the redundant “памяти” label from GPU VRAM usage percentages.
