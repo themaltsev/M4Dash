@@ -2,8 +2,6 @@
 import { move, taskbarMetricOptions } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
-const drag = ref(-1);
-const sounds = useUiSounds();
 const cPush = useCPush();
 const fontInput = ref<HTMLInputElement | null>(null);
 const fontBusy = ref(false);
@@ -42,10 +40,6 @@ function add() {
 }
 function reorder(from: number, to: number) {
   if (d.canEdit.value) c.value.groups = move(c.value.groups, from, to);
-}
-function drop(i: number) {
-  if (drag.value >= 0 && drag.value !== i && d.canEdit.value) { reorder(drag.value, i); sounds.play("toggle"); }
-  drag.value = -1;
 }
 </script>
 <template>
@@ -138,18 +132,9 @@ function drop(i: number) {
         v-for="(g, i) in c.groups"
         :key="g.id"
         class="group-row tw:grid tw:grid-cols-[minmax(130px,1fr)_minmax(0,3.5fr)_auto] tw:gap-[14px] tw:items-center tw:rounded-[13px] tw:p-[12px]"
-        :class="{ dragging: drag === i }"
-        @dragover.prevent
-        @drop.prevent="drop(i)"
       >
         <div class="group-name tw:flex tw:items-center tw:gap-[8px] tw:min-w-0">
-          <span
-            class="group-drag-handle"
-            :draggable="d.canEdit.value && !!d.status.value?.capabilities.taskbar"
-            aria-hidden="true"
-            @dragstart.stop="drag = i; $event.dataTransfer?.setData('text/plain', g.id)"
-            @dragend="drag = -1"
-          ><DashIcon name="grip" /></span><span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
+          <span class="group-index tw:text-[11px] tw:text-[color:var(--accent-bright)]">{{
             String(i + 1).padStart(2, "0")
           }}</span
           ><label class="group-title-field">
@@ -209,8 +194,6 @@ function drop(i: number) {
 </template>
 
 <style scoped>
-.group-drag-handle{display:inline-flex;align-items:center;justify-content:center;flex:none;cursor:grab;touch-action:none}
-.group-drag-handle:active{cursor:grabbing}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
