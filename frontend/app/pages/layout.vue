@@ -95,7 +95,7 @@ function reorder(from: number, to: number) {
     title="Панель задач"
     icon="monitor"
     subtitle="Изменения применяются и сохраняются автоматически"
-    ><TaskbarPreview /><SettingRow
+    ><SettingRow
       label="Отступ между колонками"
       description="Расстояние между группами в пикселях"
       ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
@@ -112,8 +112,8 @@ function reorder(from: number, to: number) {
         /><output>{{ c.column_spacing }} px</output>
       </div></SettingRow
     ><SettingRow
-      label="Отступ справа"
-      description="Расстояние до области уведомлений панели задач"
+      label="Отступ от стрелки трея"
+      description="Расстояние от стрелки скрытых значков в системном трее"
       ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
         <input
           v-model.number="c.taskbar_right_margin"
@@ -124,7 +124,7 @@ function reorder(from: number, to: number) {
           max="400"
           step="1"
           :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
-          aria-label="Отступ справа до области уведомлений"
+          aria-label="Отступ от стрелки системного трея"
         /><output>{{ c.taskbar_right_margin }} px</output>
       </div></SettingRow
     ></GlassCard
