@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { quantity, gib, rate, phaseLabel, validHex, boardSensorAvailable, finite, fmt } from "~/utils/model";
+const { compact = false } = defineProps<{ compact?: boolean }>();
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -94,8 +95,8 @@ function metric(id: string) {
 }
 </script>
 <template>
-  <div class="taskbar-preview tw:rounded-[13px] tw:overflow-hidden tw:mt-[10px]">
-    <div class="preview-chrome tw:flex tw:gap-[5px] tw:items-center tw:py-[9px] tw:px-[12px]">
+  <div class="taskbar-preview tw:rounded-[13px] tw:overflow-hidden tw:mt-[10px]" :class="{ 'taskbar-preview--compact': compact }">
+    <div v-if="!compact" class="preview-chrome tw:flex tw:gap-[5px] tw:items-center tw:py-[9px] tw:px-[12px]">
       <span /><span /><span /><small
         >Предпросмотр ·
         {{ d.status.value?.platform ?? "Системная панель" }}</small
@@ -106,7 +107,7 @@ function metric(id: string) {
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
       :style="stripStyle"
     >
-      <img :src="'/logo.png'" width="28" height="28" alt="" />
+      <img :src="'/logo.png'" :width="compact ? 20 : 28" :height="compact ? 20 : 28" alt="" />
       <div v-if="!c.show_taskbar" class="muted">Мониторинг панели выключен</div>
       <template v-else
         ><div
@@ -133,4 +134,7 @@ function metric(id: string) {
 .taskbar-preview .taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
 .shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
 .taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain}
+.taskbar-preview--compact{margin-top:8px;border:1px solid var(--border);border-radius:9px!important}
+.taskbar-preview--compact .taskbar-strip{min-height:34px!important;height:38px;gap:8px!important;padding:3px 6px!important;font-size:10px!important;scrollbar-width:thin}
+.taskbar-preview--compact .taskbar-group{line-height:1.15!important;gap:1px!important}
 </style>

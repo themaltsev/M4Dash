@@ -95,7 +95,7 @@ function reorder(from: number, to: number) {
     title="Панель задач"
     icon="monitor"
     subtitle="Изменения применяются и сохраняются автоматически"
-    ><SettingRow
+    ><TaskbarPreview compact /><SettingRow
       label="Отступ между колонками"
       description="Расстояние между группами в пикселях"
       ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
