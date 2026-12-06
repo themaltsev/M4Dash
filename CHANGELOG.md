@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.85 — elevated installer replacement
+
+- Run Setup at the highest available Windows privilege so it can close an elevated M4Dash instance before replacing sensor DLLs.
+
 ## 0.1.84 — taskbar right spacing
 
 - Add a setting for the right-side gap before the notification area; default to 100 px and apply it to the whole taskbar metrics overlay.

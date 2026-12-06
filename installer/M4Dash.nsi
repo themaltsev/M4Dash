@@ -1,5 +1,5 @@
 Unicode true
-RequestExecutionLevel user
+RequestExecutionLevel highest
 ManifestDPIAware true
 
 !include "MUI2.nsh"
