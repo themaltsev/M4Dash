@@ -17,7 +17,7 @@ async function addFont(event: Event) {
   try {
     const family = await d.uploadFont(file);
     c.value.font_family = family;
-    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash. Нажмите «Сохранить», чтобы применить выбор.`, tone: "success" });
+    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash и будет применён автоматически.`, tone: "success" });
   } catch (error) {
     cPush.show({ title: "Не удалось добавить шрифт", text: error instanceof Error ? error.message : String(error), tone: "error" });
   } finally {
@@ -94,7 +94,7 @@ function reorder(from: number, to: number) {
     class="span-6 tw:[grid-column:span_6]"
     title="Панель задач"
     icon="monitor"
-    subtitle="Предпросмотр изменений перед сохранением"
+    subtitle="Изменения применяются и сохраняются автоматически"
     ><TaskbarPreview /><SettingRow
       label="Отступ между колонками"
       description="Расстояние между группами в пикселях"
@@ -106,6 +106,7 @@ function reorder(from: number, to: number) {
           type="range"
           min="0"
           max="100"
+          step="1"
           :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
           aria-label="Отступ между колонками"
         /><output>{{ c.column_spacing }} px</output>

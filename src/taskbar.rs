@@ -840,7 +840,7 @@ unsafe extern "system" fn taskbar_wnd_proc(
     match msg {
         WM_CONTEXTMENU => {
             if let Ok(menu) = CreatePopupMenu() {
-                let open: Vec<u16> = "Открыть\0".encode_utf16().collect();
+                let open: Vec<u16> = "Открыть M4Dash\0".encode_utf16().collect();
                 let exit: Vec<u16> = "Выход\0".encode_utf16().collect();
                 let _ = AppendMenuW(menu, MF_STRING, 1, PCWSTR(open.as_ptr()));
                 let _ = AppendMenuW(menu, MF_STRING, 2, PCWSTR(exit.as_ptr()));

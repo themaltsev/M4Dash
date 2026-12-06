@@ -1,6 +1,6 @@
-# M4Dash
+# M4Dash — Windows 11 Hardware & Local LLM Taskbar Monitor
 
-**Live PC hardware and local LLM monitoring for Windows 11 x64.** M4Dash puts configurable sensor metrics in the taskbar and keeps them updating while the main window is hidden in the system tray.
+**M4Dash is a Windows 11 system monitor, hardware monitor, and local LLM taskbar monitor for x64 PCs.** It displays configurable CPU, GPU, memory, VRAM, temperature, disk, network, and local AI inference metrics directly in the Windows taskbar while running quietly in the system tray.
 
 [Download the latest Windows release](https://github.com/themaltsev/M4Dash/releases/latest) · [Report a problem](https://github.com/themaltsev/M4Dash/issues)
 
@@ -53,10 +53,12 @@ Screenshots of hardware monitoring, local LLM telemetry, taskbar output, layout,
 Open **M4Dash** from the tray menu to edit settings:
 
 - **Sensors** — enable hardware devices and inspect live readings and sensor history.
-- **Layout** — choose which values appear in each taskbar group, preview the result, then arrange groups and spacing.
+- **Layout** — choose which values appear in each taskbar group, adjust group widths and spacing with a live preview, and have changes saved and applied automatically.
 - **Names** — customize the labels used for processors, memory, storage, motherboard sensors, and fans.
 - **LLM** — select automatic detection, LM Studio, or RustingStrata and configure their local API addresses. Automatic mode prefers RustingStrata, then falls back to LM Studio; live telemetry includes generation speed and recent Prefill/Decode rates when provided by the runtime.
 - **General** — configure background startup with Windows, refresh interval, language, theme, and update controls.
+
+Settings are applied to the live taskbar and saved automatically as you edit; no separate Save confirmation is needed.
 
 The interface uses a larger Windows-style Segoe UI font. Font, text size, and color settings apply only to taskbar metrics. The theme can follow Windows (**System**) or be set to Light or Dark. English is the default; Russian, Brazilian Portuguese, Persian, Spanish, French, Italian, and Chinese are also available.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.83 — live layout autosave and request history controls
+
+- Apply and autosave settings while editing; taskbar group widths update during slider movement with 1 px steps.
+- Add copy and clear controls to local LLM request history; label tray/taskbar menu actions as “Open M4Dash”.
+- Clarify GitHub search terms and supported metrics in the README.
+
 ## 0.1.82 — live RustingStrata prefill rate
 
 - Read the current Prefill rate from the RustingStrata launcher telemetry log on Windows; keep the marked last-request estimate as a fallback.

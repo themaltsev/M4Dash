@@ -31,6 +31,7 @@ export function useDash() {
   const cPush = useCPush();
   const soundsForReset = useUiSounds();
   const pending = useState("dash-pending", () => false);
+  const saveQueued = useState("dash-save-queued", () => false);
   const ready = useState("dash-ready", () => false);
   const demo = useState("dash-demo", () => false);
   const history = useState<Record<string, number[]>>(
@@ -144,50 +145,62 @@ export function useDash() {
     connection.value = "live";
     error.value = "";
   }
-  async function save() {
-    if (!canEdit.value || pending.value || !dirty.value) return;
+  async function save(options: { quiet?: boolean } = {}) {
+    if (!canEdit.value || !dirty.value) return;
+    if (pending.value) {
+      saveQueued.value = true;
+      return;
+    }
     pending.value = true;
     error.value = "";
-    notice.value = "";
+    if (!options.quiet) notice.value = "";
     try {
-      if (demo.value) {
-        saved.value = clone(settings.value);
-        notice.value = "Демо: изменения сохранены в памяти страницы";
-        cPush.show({ title: "Настройки сохранены", text: "Демо · изменения сохранены в памяти страницы.", tone: "success" });
-        return;
-      }
-      const outgoing = clone(settings.value);
-      if (
-        !/^#[0-9a-f]{6}$/i.test(outgoing.accent) ||
-        !/^#[0-9a-f]{6}$/i.test(outgoing.text_color) ||
-        outgoing.groups.some(
-          (g) => !Number.isFinite(g.width) || g.width < 40 || g.width > 600,
+      do {
+        saveQueued.value = false;
+        const outgoing = clone(settings.value);
+        if (demo.value) {
+          saved.value = clone(outgoing);
+          if (!options.quiet) {
+            notice.value = "Демо: изменения сохранены в памяти страницы";
+            cPush.show({ title: "Настройки сохранены", text: "Демо · изменения сохранены в памяти страницы.", tone: "success" });
+          }
+          break;
+        }
+        if (
+          !/^#[0-9a-f]{6}$/i.test(outgoing.accent) ||
+          !/^#[0-9a-f]{6}$/i.test(outgoing.text_color) ||
+          outgoing.groups.some(
+            (g) => !Number.isFinite(g.width) || g.width < 40 || g.width > 600,
+          )
         )
-      )
-        throw Error("Проверьте HEX-цвета и ширину групп (40–600 px)");
-      const result = await request<{ settings: Settings; revision: string }>(
-        "/settings",
-        {
-          method: "PATCH",
-          body: JSON.stringify({
-            settings: outgoing,
-            revision: revision.value,
-          }),
-        },
-      );
-      if (!result.revision || !result.settings)
-        throw Error("Некорректный ответ сохранения");
-      if (JSON.stringify(settings.value) === JSON.stringify(outgoing))
-        settings.value = clone(result.settings);
-      saved.value = clone(result.settings);
-      revision.value = result.revision;
-      notice.value = "Настройки сохранены и применены";
-      cPush.show({ title: "Настройки сохранены", text: "Изменения применены.", tone: "success" });
+          throw Error("Проверьте HEX-цвета и ширину групп (40–600 px)");
+        const result = await request<{ settings: Settings; revision: string }>(
+          "/settings",
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              settings: outgoing,
+              revision: revision.value,
+            }),
+          },
+        );
+        if (!result.revision || !result.settings)
+          throw Error("Некорректный ответ сохранения");
+        if (JSON.stringify(settings.value) === JSON.stringify(outgoing))
+          settings.value = clone(result.settings);
+        saved.value = clone(result.settings);
+        revision.value = result.revision;
+        if (!options.quiet) {
+          notice.value = "Настройки сохранены и применены";
+          cPush.show({ title: "Настройки сохранены", text: "Изменения применены.", tone: "success" });
+        }
+      } while (saveQueued.value || JSON.stringify(settings.value) !== JSON.stringify(saved.value));
     } catch (e) {
       error.value = e instanceof Error ? e.message : String(e);
       cPush.show({ title: "Не удалось сохранить", text: error.value, tone: "error" });
     } finally {
       pending.value = false;
+      saveQueued.value = false;
     }
   }
   async function uploadFont(file: File): Promise<string> {

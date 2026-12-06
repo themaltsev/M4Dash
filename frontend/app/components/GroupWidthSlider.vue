@@ -2,34 +2,28 @@
 const props = defineProps<{ modelValue: number; label: string; disabled?: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: number] }>();
 
-const draft = ref(props.modelValue);
-const fill = computed(() => `${((draft.value - 40) / 560) * 100}%`);
+const fill = computed(() => `${((props.modelValue - 40) / 560) * 100}%`);
 
-watch(() => props.modelValue, value => {
-  if (value !== draft.value) draft.value = value;
-});
-
-function commit() {
-  if (draft.value !== props.modelValue) emit("update:modelValue", draft.value);
+function update(event: Event) {
+  emit("update:modelValue", Number((event.target as HTMLInputElement).value));
 }
 </script>
 
 <template>
   <div class="group-width-range">
     <input
-      :value="draft"
+      :value="modelValue"
       class="group-width-slider"
       type="range"
       min="40"
       max="600"
-      step="8"
+      step="1"
       :style="{ '--width-fill': fill }"
       :disabled="disabled"
       :aria-label="label"
-      @input="draft = Number(($event.target as HTMLInputElement).value)"
-      @change="commit"
+      @input="update"
     />
-    <output>{{ draft }}</output>
+    <output>{{ modelValue }}</output>
   </div>
 </template>
 
@@ -42,5 +36,6 @@ function commit() {
 .group-width-slider::-moz-range-track{height:6px;background:var(--width-track);border-radius:99px}
 .group-width-slider::-moz-range-progress{height:6px;background:var(--accent);border-radius:99px}
 .group-width-slider::-moz-range-thumb{width:18px;height:18px;border:1px solid var(--accent-border);border-radius:50%;background:var(--accent);box-shadow:0 1px 4px var(--shadow)}
+.group-width-slider:focus:not(:focus-visible){outline:none}
 @media(forced-colors:active){.group-width-slider{appearance:auto;-webkit-appearance:auto}}
 </style>

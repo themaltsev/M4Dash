@@ -16,29 +16,31 @@ if (cachedAppearance && !d.ready.value) {
 }
 const sounds = useUiSounds();
 let removeSounds: (() => void) | undefined;
-// Reserve space for the actual floating bar, including wrapped text and safe-area.
-const saveBar = ref<HTMLElement | null>(null);
-let saveBarObserver: ResizeObserver | undefined;
-function clearSaveReserve() {
-  if (import.meta.client) document.documentElement.style.removeProperty("--m4-save-reserve");
+const AUTOSAVE_INTERVAL_MS = 140;
+let autoSaveTimer: ReturnType<typeof setTimeout> | undefined;
+let lastAutoSaveAt = 0;
+function cancelSettingsAutoSave() {
+  if (autoSaveTimer) clearTimeout(autoSaveTimer);
+  autoSaveTimer = undefined;
 }
-function measureSaveBar() {
-  const el = saveBar.value;
-  if (!el) { clearSaveReserve(); return; }
-  const bottom = Number.parseFloat(getComputedStyle(el).bottom) || 0;
-  document.documentElement.style.setProperty("--m4-save-reserve", Math.ceil(el.offsetHeight + Math.max(0,bottom) + 24) + "px");
+function scheduleSettingsAutoSave() {
+  if (!import.meta.client || !d.canEdit.value || !d.dirty.value) return;
+  cancelSettingsAutoSave();
+  const delay = Math.max(0, AUTOSAVE_INTERVAL_MS - (Date.now() - lastAutoSaveAt));
+  autoSaveTimer = setTimeout(() => {
+    autoSaveTimer = undefined;
+    if (!d.canEdit.value || !d.dirty.value) return;
+    lastAutoSaveAt = Date.now();
+    void d.save({ quiet: true });
+  }, delay);
 }
-watch(saveBar, (el) => {
-  if (!import.meta.client) return;
-  saveBarObserver?.disconnect();
-  saveBarObserver = undefined;
-  if (!el) { clearSaveReserve(); return; }
-  measureSaveBar();
-  if (typeof ResizeObserver !== "undefined") {
-    saveBarObserver = new ResizeObserver(measureSaveBar);
-    saveBarObserver.observe(el);
-  }
-}, { flush: "post" });
+watch(() => JSON.stringify(d.settings.value), (current, previous) => {
+  if (current !== previous) scheduleSettingsAutoSave();
+});
+watch([d.canEdit, d.dirty], ([canEdit, dirty]) => {
+  if (canEdit && dirty) scheduleSettingsAutoSave();
+  else if (!dirty) cancelSettingsAutoSave();
+});
 const prefersDark = ref(import.meta.client ? matchMedia("(prefers-color-scheme: dark)").matches : true);
 let media: MediaQueryList | undefined,
   stream: EventSource | undefined,
@@ -145,7 +147,6 @@ async function connect() {
 }
 onMounted(() => {
   removeSounds = sounds.install();
-  window.addEventListener("resize", measureSaveBar);
   media = matchMedia("(prefers-color-scheme: dark)");
   updateMedia();
   media.addEventListener("change", updateMedia);
@@ -174,9 +175,7 @@ onMounted(() => {
     }, 5000);
   }
 });
-// Demo remembers theme/accent immediately, even without pressing Save.
- // Cancel restores the previous saved values and the same watcher remembers them.
- // Live mode only mirrors the agent's committed appearance, not unsaved edits.
+// Persist appearance locally for the preview; live mode follows the last auto-saved agent settings.
 watch(
   () => [d.ready.value, d.demo.value, d.settings.value.accent, d.settings.value.theme, d.saved.value.accent, d.saved.value.theme] as const,
   () => {
@@ -189,9 +188,7 @@ watch(
 onBeforeUnmount(() => {
   removeSounds?.();
   document.documentElement.style.removeProperty("--m4-scroll-accent");
-  saveBarObserver?.disconnect();
-  window.removeEventListener("resize", measureSaveBar);
-  clearSaveReserve();
+  cancelSettingsAutoSave();
   stopped = true;
   media?.removeEventListener("change", updateMedia);
   stream?.close();
@@ -281,31 +278,5 @@ onBeforeUnmount(() => {
         }}</span
       >
     </footer>
-    <Transition name="signature-save"
-      ><div v-if="d.dirty.value" ref="saveBar" class="save-bar glass">
-        <div>
-          <strong>Несохранённые изменения</strong
-          ><small
-            >Настройки применяются после сохранения; тема отображается
-            сразу.</small
-          >
-        </div>
-        <button
-          class="button secondary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
-          :disabled="d.pending.value"
-          data-sound="none"
-          @click="d.reset"
-        >
-          Отменить</button
-        ><button
-          class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
-          :disabled="!d.canEdit.value || d.pending.value"
-          data-sound="none"
-          @click="d.save"
-        >
-          {{ d.pending.value ? "Сохранение…" : "Сохранить" }}
-        </button>
-      </div></Transition
-    >
   </div>
 </template>

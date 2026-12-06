@@ -34,6 +34,30 @@ const rows = computed(() =>
     .sort((a, b) => b.timestamp_ms - a.timestamp_ms)
     .slice(0, 30),
 );
+const hiddenRequestIds = ref<string[]>([]);
+const visibleRows = computed(() => rows.value.filter(row => !hiddenRequestIds.value.includes(row.id)));
+const cPush = useCPush();
+async function copyHistory() {
+  const header = ["Time", "Prompt tokens", "Cached tokens", "Output tokens", "Prefill t/s", "Decode t/s"];
+  const lines = visibleRows.value.map(row => [
+    new Date(row.timestamp_ms).toISOString(),
+    row.prompt_tokens ?? "",
+    row.cached_tokens ?? "",
+    row.completion_tokens ?? "",
+    row.prefill_tps ?? "",
+    row.decode_tps ?? "",
+  ].join("\t"));
+  try {
+    await navigator.clipboard.writeText([header.join("\t"), ...lines].join("\n"));
+    cPush.show({ title: "История скопирована", text: `${visibleRows.value.length} записей скопировано в буфер обмена.`, tone: "success" });
+  } catch (error) {
+    cPush.show({ title: "Не удалось скопировать", text: error instanceof Error ? error.message : String(error), tone: "error" });
+  }
+}
+function clearHistory() {
+  hiddenRequestIds.value = rows.value.map(row => row.id);
+  cPush.show({ title: "История очищена", text: "Скрыты текущие записи M4Dash; новые запросы появятся здесь.", tone: "none" });
+}
 </script>
 <template>
   <div class="page-heading tw:flex tw:items-end tw:justify-between tw:gap-[20px] tw:mb-[24px]">
@@ -163,7 +187,7 @@ const rows = computed(() =>
       title="История запросов"
       icon="clock"
       subtitle="Последние завершённые запросы · передаются провайдером"
-      ><div v-if="rows.length" class="table-scroll tw:overflow-x-auto">
+      ><template #action><div class="history-actions tw:flex tw:gap-[7px]"><button class="button secondary tw:min-h-[34px] tw:py-[6px] tw:px-[10px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[9px] tw:whitespace-nowrap" :disabled="!visibleRows.length" @click="copyHistory"><DashIcon name="copy" :size="16" />Копировать</button><button class="button secondary tw:min-h-[34px] tw:py-[6px] tw:px-[10px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[9px] tw:whitespace-nowrap" :disabled="!visibleRows.length" @click="clearHistory"><DashIcon name="trash" :size="16" />Очистить</button></div></template><div v-if="visibleRows.length" class="table-scroll tw:overflow-x-auto">
         <table>
           <thead>
             <tr>
@@ -176,7 +200,7 @@ const rows = computed(() =>
             </tr>
           </thead>
           <tbody>
-            <tr v-for="r in rows" :key="r.id">
+            <tr v-for="r in visibleRows" :key="r.id">
               <td>
                 {{ new Date(r.timestamp_ms).toLocaleTimeString(d.settings.value.language) }}
               </td>
@@ -189,7 +213,7 @@ const rows = computed(() =>
           </tbody>
         </table>
       </div>
-      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Провайдер пока не передал завершённые запросы</div></GlassCard
+      <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">{{ rows.length ? "История очищена · новые запросы появятся здесь" : "Провайдер пока не передал завершённые запросы" }}</div></GlassCard
     >
   </div>
 </template>

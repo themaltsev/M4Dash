@@ -625,7 +625,7 @@ impl MonitorApp {
         );
         let menu = tray_icon::menu::Menu::new();
         let open = tray_icon::menu::MenuItem::new(
-            crate::i18n::tr(settings.language, "Открыть"),
+            crate::i18n::tr(settings.language, "Открыть M4Dash"),
             true,
             None,
         );

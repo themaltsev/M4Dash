@@ -87,6 +87,7 @@ const TEXT: &[(&str, [&str; 8])] = &[
     ("Сеть ↓", ["Сеть ↓", "Network ↓", "Rede ↓", "شبکه ↓", "Red ↓", "Réseau ↓", "Rete ↓", "网络 ↓"]),
     ("Сеть ↑", ["Сеть ↑", "Network ↑", "Rede ↑", "شبکه ↑", "Red ↑", "Réseau ↑", "Rete ↑", "网络 ↑"]),
     ("Открыть", ["Открыть", "Open", "Abrir", "باز کردن", "Abrir", "Ouvrir", "Apri", "打开"]),
+    ("Открыть M4Dash", ["Открыть M4Dash", "Open M4Dash", "Abrir M4Dash", "باز کردن M4Dash", "Abrir M4Dash", "Ouvrir M4Dash", "Apri M4Dash", "打开 M4Dash"]),
     ("Выход", ["Выход", "Exit", "Sair", "خروج", "Salir", "Quitter", "Esci", "退出"]),
     ("Не удалось изменить автозапуск", ["Не удалось изменить автозапуск", "Could not change autostart", "Não foi possível alterar a inicialização automática", "تغییر اجرای خودکار ممکن نشد", "No se pudo cambiar el inicio automático", "Impossible de modifier le démarrage automatique", "Impossibile modificare l’avvio automatico", "无法更改开机启动设置"]),
     ("Шрифт {} добавлен в Portable и выбран", ["Шрифт {} добавлен в Portable и выбран", "Font {} added to Portable and selected", "Fonte {} adicionada ao Portable e selecionada", "فونت {} به نسخهٔ قابل‌حمل افزوده و انتخاب شد", "Fuente {} añadida a Portable y seleccionada", "Police {} ajoutée à Portable et sélectionnée", "Font {} aggiunto a Portable e selezionato", "字体 {} 已添加到便携版并设为当前字体"]),

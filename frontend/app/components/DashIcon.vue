@@ -19,6 +19,7 @@ const paths: Record<string, string> = {
   info: "M12 3a9 9 0 1 0 .01 0 M12 11v5 M12 8h.01",
   plus: "M12 5v14 M5 12h14",
   trash: "M4 7h16 M9 7V4h6v3 M6 7l1 14h10l1-14 M10 11v6 M14 11v6",
+  copy: "M8 8h12v13H8z M16 8V4H4v13h4",
   up: "M6 15l6-6 6 6",
   down: "M6 9l6 6 6-6",
   "chevron-right": "M9 6l6 6-6 6",

@@ -1,8 +1,8 @@
 [package]
 name = "M4Dash"
-version = "0.1.82"
+version = "0.1.83"
 edition = "2021"
-description = "Compact Windows hardware and local LLM monitor"
+description = "Windows 11 hardware and local LLM taskbar monitor"
 
 [[bin]]
 name = "M4Dash"
