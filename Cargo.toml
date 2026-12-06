@@ -1,6 +1,6 @@
 [package]
 name = "M4Dash"
-version = "0.1.88"
+version = "0.1.89"
 edition = "2021"
 description = "Windows 11 hardware and local LLM taskbar monitor"
 

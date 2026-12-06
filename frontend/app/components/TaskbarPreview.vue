@@ -135,6 +135,6 @@ function metric(id: string) {
 .shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
 .taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain}
 .taskbar-preview--compact{margin-top:8px;border:1px solid var(--border);border-radius:9px!important}
-.taskbar-preview--compact .taskbar-strip{min-height:34px!important;height:38px;gap:8px!important;padding:3px 6px!important;font-size:10px!important;scrollbar-width:thin}
+.taskbar-preview--compact .taskbar-strip{min-height:34px!important;height:38px;padding:3px 6px!important;font-size:10px!important;scrollbar-width:thin}
 .taskbar-preview--compact .taskbar-group{line-height:1.15!important;gap:1px!important}
 </style>
