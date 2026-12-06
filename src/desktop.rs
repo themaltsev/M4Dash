@@ -68,7 +68,13 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
         {
             tracing::warn!("Cannot initialize native title bar theme: {error:#}");
         }
-        let url = format!("http://{}/", self.address);
+        // Give each app release a distinct document URL so WebView2 cannot
+        // reuse a cached HTML shell that points at the previous frontend bundle.
+        let url = format!(
+            "http://{}/?m4dash-version={}",
+            self.address,
+            env!("CARGO_PKG_VERSION")
+        );
         let theme_proxy = self.proxy.clone();
         let webview = match WebViewBuilder::new()
             .with_url(&url)
