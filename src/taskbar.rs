@@ -44,6 +44,7 @@ static REGISTER_CLASS: Once = Once::new();
 static CHILD: AtomicIsize = AtomicIsize::new(0);
 static FONT_SIZE_BITS: AtomicU32 = AtomicU32::new(14.0f32.to_bits());
 static COLUMN_SPACING_PX: AtomicU32 = AtomicU32::new(16);
+static RIGHT_MARGIN_PX: AtomicU32 = AtomicU32::new(100);
 static TEXT_RGB: AtomicU32 = AtomicU32::new(0x00_EB_EB_EBu32);
 static DRAW_STYLE_KEY: AtomicU64 = AtomicU64::new(0);
 static DRAW_DATA_KEY: AtomicU64 = AtomicU64::new(0);
@@ -68,6 +69,7 @@ pub fn show_text_overlay(
     color: [u8; 3],
     font_family: &str,
     column_spacing_px: u16,
+    right_margin_px: u16,
     font_path: Option<&Path>,
 ) {
     if columns.is_empty() {
@@ -90,6 +92,7 @@ pub fn show_text_overlay(
         color,
         font_family,
         column_spacing_px,
+        right_margin_px,
         font_path,
     );
 
@@ -177,6 +180,7 @@ pub fn start_webview_refresher(
                         current.text_color,
                         &current.font_family,
                         current.column_spacing_px,
+                        current.taskbar_right_margin_px,
                         font_path.as_deref(),
                     );
                 }
@@ -464,6 +468,7 @@ pub fn refresh_text_overlay(
     color: [u8; 3],
     font_family: &str,
     column_spacing_px: u16,
+    right_margin_px: u16,
     font_path: Option<&Path>,
 ) {
     if columns.is_empty() {
@@ -476,6 +481,7 @@ pub fn refresh_text_overlay(
         color,
         font_family,
         column_spacing_px,
+        right_margin_px,
         font_path,
     );
     let raw = CHILD.load(Ordering::Relaxed);
@@ -504,10 +510,12 @@ fn store_draw_model(
     color: [u8; 3],
     font_family: &str,
     column_spacing_px: u16,
+    right_margin_px: u16,
     font_path: Option<&Path>,
 ) -> (bool, bool) {
     FONT_SIZE_BITS.store(font_size.max(6.0).to_bits(), Ordering::Relaxed);
     COLUMN_SPACING_PX.store(u32::from(column_spacing_px), Ordering::Relaxed);
+    RIGHT_MARGIN_PX.store(u32::from(right_margin_px.min(400)), Ordering::Relaxed);
     if let Some(path) = font_path {
         register_private_font(path);
     }
@@ -533,6 +541,7 @@ fn store_draw_model(
     let style_key = family_hash
         ^ path_hash.rotate_left(29)
         ^ u64::from(font_size.max(6.0).to_bits()).rotate_left(17)
+        ^ u64::from(right_margin_px.min(400)).rotate_left(9)
         ^ u64::from(rgb).rotate_left(41);
     let style_changed = DRAW_STYLE_KEY.swap(style_key, Ordering::Relaxed) != style_key;
     let draw_columns: Vec<(String, String, u16)> = columns
@@ -750,7 +759,8 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
         .saturating_add(180)
         .max(start_right)
         .clamp(0, width.saturating_sub(240));
-    let right = notify_left.clamp(anchor_left + 1, width);
+    let right = (notify_left - RIGHT_MARGIN_PX.load(Ordering::Relaxed) as i32)
+        .clamp(anchor_left + 1, width);
     // Shrink the layered window to the actual rendered content and anchor it
     // on the right edge next to the tray. A wider invisible region left of the
     // text swallows clicks meant for pinned taskbar icons.

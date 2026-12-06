@@ -943,12 +943,12 @@ impl eframe::App for MonitorApp {
             .collect();
         if self.settings.show_taskbar {
             crate::taskbar::show_text_overlay(
-                ctx,
                 visible,
                 self.settings.font_size,
                 self.settings.text_color,
                 &self.settings.font_family,
                 self.settings.column_spacing_px,
+                self.settings.taskbar_right_margin_px,
                 self.settings
                     .custom_fonts
                     .get(&self.settings.font_family)
@@ -2987,6 +2987,7 @@ fn start_taskbar_refresh(
                         current_settings.text_color,
                         &current_settings.font_family,
                         current_settings.column_spacing_px,
+                        current_settings.taskbar_right_margin_px,
                         font_path.as_deref(),
                     );
                 } else {

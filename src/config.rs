@@ -292,6 +292,8 @@ pub struct Settings {
     pub taskbar_order: Vec<String>,
     pub layout_groups: Vec<LayoutGroup>,
     pub column_spacing_px: u16,
+    #[serde(default = "default_taskbar_right_margin")]
+    pub taskbar_right_margin_px: u16,
     pub font_size: f32,
     pub font_family: String,
     pub text_color: [u8; 3],
@@ -309,6 +311,10 @@ fn default_web_blur() -> f32 {
 
 fn default_check_updates_on_start() -> bool {
     true
+}
+
+fn default_taskbar_right_margin() -> u16 {
+    100
 }
 
 impl Default for Settings {
@@ -365,6 +371,7 @@ impl Default for Settings {
                 },
             ],
             column_spacing_px: 16,
+            taskbar_right_margin_px: default_taskbar_right_margin(),
             font_size: 14.0,
             font_family: "Segoe UI".into(),
             text_color: [235, 235, 235],

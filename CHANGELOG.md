@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.84 — taskbar right spacing
+
+- Add a setting for the right-side gap before the notification area; default to 100 px and apply it to the whole taskbar metrics overlay.
+- Remove the decorative M4Dash desktop tile from the taskbar preview.
+
 ## 0.1.83 — live layout autosave and request history controls
 
 - Apply and autosave settings while editing; taskbar group widths update during slider movement with 1 px steps.

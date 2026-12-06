@@ -137,6 +137,8 @@ struct FrontSettings {
     custom_fonts: BTreeMap<String, String>,
     text_color: String,
     column_spacing: u16,
+    #[serde(default = "default_taskbar_right_margin")]
+    taskbar_right_margin: u16,
     groups: Vec<FrontGroup>,
     enabled: BTreeMap<String, bool>,
     aliases: BTreeMap<String, String>,
@@ -212,6 +214,10 @@ struct SaveRequest {
 
 fn default_check_updates_on_start() -> bool {
     true
+}
+
+fn default_taskbar_right_margin() -> u16 {
+    100
 }
 
 fn finite_f32(v: f32) -> Option<f64> {
@@ -476,6 +482,7 @@ fn front_settings(s: &NativeSettings, autostart_enabled: bool) -> FrontSettings 
         custom_fonts: s.custom_fonts.clone(),
         text_color: hex(s.text_color),
         column_spacing: s.column_spacing_px,
+        taskbar_right_margin: s.taskbar_right_margin_px,
         groups,
         enabled,
         aliases: s
@@ -518,6 +525,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     native.font_family = front.font_family.chars().take(80).collect();
     native.font_size = front.font_size.clamp(8.0, 24.0);
     native.column_spacing_px = front.column_spacing.clamp(0, 100);
+    native.taskbar_right_margin_px = front.taskbar_right_margin.clamp(0, 400);
     native.llm_provider = match front.llm_provider.as_str() {
         "automatic" => LlmProvider::Automatic,
         "lmstudio" => LlmProvider::LmStudio,

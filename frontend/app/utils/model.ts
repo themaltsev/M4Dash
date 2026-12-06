@@ -103,6 +103,7 @@ export type Settings = {
   font_size: number;
   text_color: string;
   column_spacing: number;
+  taskbar_right_margin: number;
   groups: Group[];
   enabled: Record<string, boolean>;
   aliases: Record<string, string>;
@@ -175,6 +176,7 @@ export function defaults(): Settings {
     font_size: 12,
     text_color: "#EBEBEB",
     column_spacing: 20,
+    taskbar_right_margin: 100,
     groups: [],
     enabled: {},
     aliases: {},

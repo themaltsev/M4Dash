@@ -111,6 +111,22 @@ function reorder(from: number, to: number) {
           aria-label="Отступ между колонками"
         /><output>{{ c.column_spacing }} px</output>
       </div></SettingRow
+    ><SettingRow
+      label="Отступ справа"
+      description="Расстояние до области уведомлений панели задач"
+      ><div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full">
+        <input
+          v-model.number="c.taskbar_right_margin"
+          class="spacing-slider"
+          :style="{ '--spacing-fill': Math.max(0, Math.min(400, c.taskbar_right_margin)) / 4 + '%' }"
+          type="range"
+          min="0"
+          max="400"
+          step="1"
+          :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
+          aria-label="Отступ справа до области уведомлений"
+        /><output>{{ c.taskbar_right_margin }} px</output>
+      </div></SettingRow
     ></GlassCard
   >
   </div>

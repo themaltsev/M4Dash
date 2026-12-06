@@ -101,11 +101,6 @@ function metric(id: string) {
         {{ d.status.value?.platform ?? "Системная панель" }}</small
       >
     </div>
-    <div class="preview-desktop tw:h-[88px] tw:grid tw:place-items-center">
-      <div class="preview-mark tw:flex tw:gap-[8px] tw:items-center tw:text-[13px] tw:tracking-[.8px]">
-        <DashIcon name="monitor" :size="30" /> M4Dash
-      </div>
-    </div>
     <div
       class="taskbar-strip tw:flex tw:items-center tw:min-h-[46px] tw:py-[5px] tw:px-[8px] tw:overflow-auto tw:gap-[10px] tw:whitespace-nowrap"
       title="Цвет текста в предпросмотре адаптируется для читаемости; цвет нативного виджета не меняется."
@@ -135,8 +130,6 @@ function metric(id: string) {
 .taskbar-preview .preview-chrome{background:var(--preview-chrome);border-bottom:1px solid var(--border)}
 .taskbar-preview .preview-chrome span{background:var(--preview-dot)}
 .taskbar-preview .preview-chrome small{color:var(--preview-caption)}
-.taskbar-preview .preview-desktop{background:radial-gradient(ellipse at 76% 20%,var(--accent-soft),transparent 60%),var(--preview-wall)}
-.taskbar-preview .preview-mark{color:var(--preview-mark)}
 .taskbar-preview .taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
 .shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
 .taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain}
