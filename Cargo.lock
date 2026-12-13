@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "M4Dash"
-version = "0.1.96"
+version = "0.1.97"
 dependencies = [
  "anyhow",
  "axum",
