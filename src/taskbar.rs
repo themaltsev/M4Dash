@@ -263,13 +263,13 @@ fn taskbar_metric(
                 (Some(used), Some(total)) if total > 0 => {
                     let usage = (used as f64 / total as f64 * 100.0).clamp(0.0, 100.0);
                     parts.push(format!(
-                        "VRAM {:.1}/{:.1} GB {usage:.0}%",
+                        "{:.1}/{:.1} GB {usage:.0}%",
                         used as f64 / 1024.0,
                         total as f64 / 1024.0
                     ));
                 }
                 (used, total) if used.is_some() || total.is_some() => parts.push(format!(
-                    "VRAM {}/{} GB",
+                    "{}/{} GB",
                     used.map(|value| format!("{:.1}", value as f64 / 1024.0))
                         .unwrap_or_else(|| "—".into()),
                     total
