@@ -75,6 +75,8 @@ struct Disk {
     id: String,
     name: String,
     total_bytes: Option<f64>,
+    used_bytes: Option<f64>,
+    usage_pct: Option<f64>,
     read_bps: Option<f64>,
     write_bps: Option<f64>,
 }
@@ -344,6 +346,8 @@ fn front_snapshot(
             id: d.id.clone(),
             name: d.name.clone(),
             total_bytes: Some(d.total_bytes as f64),
+            used_bytes: d.used_bytes.map(|v| v as f64),
+            usage_pct: d.usage_pct(),
             read_bps: Some(d.read_bytes_per_sec as f64),
             write_bps: Some(d.written_bytes_per_sec as f64),
         })

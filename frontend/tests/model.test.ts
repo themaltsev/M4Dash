@@ -1,5 +1,5 @@
 import {test} from 'node:test'
-import { summarizeDisks, summarizeFans, sumMeasured } from '../app/utils/model.ts'
+import { summarizeDisks, summarizeFans, sumMeasured, diskUsagePct, diskTaskbarText } from '../app/utils/model.ts'
 import assert from 'node:assert/strict'
 import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex,phaseLabel} from '../app/utils/model.ts'
 test('Unknown is not zero',()=>{assert.equal(fmt(null),'—');assert.equal(gib(undefined),'—');assert.equal(rate(null),'—');assert.equal(fmt(0),'0')})
@@ -45,4 +45,16 @@ test('Fan states distinguish stopped and unavailable telemetry',()=>{
   const fan=(value:number|null)=>({id:'fan',name:'Fan',value,unit:'об/мин'});
   assert.deepEqual(summarizeFans([fan(1800),fan(1200),fan(0),fan(null),fan(-1)]),{running:2,stopped:1,unknown:2});
   assert.deepEqual(summarizeFans([]),{running:0,stopped:0,unknown:0});
+});
+
+test('Disk fill and compact taskbar rates use one unit and preserve unknown capacity', () => {
+  const disk = { id: 'a', name: 'SSD', total_bytes: 200, used_bytes: 150, read_bps: 0, write_bps: 6670000 };
+  assert.equal(diskUsagePct(disk), 75);
+  assert.equal(diskTaskbarText(disk, 'M2-512', 'Mbit/s'), 'M2-512 75% R:0.00 / W:53.36 Mbit/s');
+  assert.equal(diskTaskbarText(disk, 'SSD', 'MB/s'), 'SSD 75% R:0.00 / W:6.67 MB/s');
+  assert.equal(diskUsagePct({...disk, used_bytes: 0}), 0);
+  assert.equal(diskUsagePct({...disk, used_bytes: null}), null);
+  assert.equal(diskUsagePct({...disk, total_bytes: 0}), null);
+  assert.equal(diskUsagePct({...disk, used_bytes: 201}), null);
+  assert.equal(diskTaskbarText({...disk, used_bytes: null, read_bps: null}, 'SSD'), 'SSD —% R:— / W:6.67 MB/s');
 });

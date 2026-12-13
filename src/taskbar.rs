@@ -404,11 +404,14 @@ fn taskbar_metric(
                 .get(disk_id)
                 .copied()
                 .unwrap_or_default();
+            let fill = disk.usage_pct()
+                .map(|pct| format!("{:.0}%", pct.round()))
+                .unwrap_or_else(|| "—%".into());
             format!(
-                "{}: R {:.2} {} / W {:.2} {}",
+                "{} {} R:{:.2} / W:{:.2} {}",
                 name(disk_id, &disk.name),
+                fill,
                 unit.value(disk.read_bytes_per_sec),
-                unit.label(),
                 unit.value(disk.written_bytes_per_sec),
                 unit.label()
             )

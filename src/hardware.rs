@@ -52,9 +52,19 @@ pub struct DiskMetric {
     pub name: String,
     pub kind: String,
     pub total_bytes: u64,
+    #[serde(default)]
+    pub used_bytes: Option<u64>,
     pub read_bytes_per_sec: u64,
     pub written_bytes_per_sec: u64,
 }
+impl DiskMetric {
+    pub fn usage_pct(&self) -> Option<f64> {
+        let used = self.used_bytes?;
+        (self.total_bytes > 0 && used <= self.total_bytes)
+            .then(|| used as f64 * 100.0 / self.total_bytes as f64)
+    }
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct NetworkMetric {
     pub name: String,
@@ -135,6 +145,8 @@ pub fn start(
                         .iter()
                         .map(|d| {
                             let usage = d.usage();
+                            let total = d.total_space();
+                            let available = d.available_space();
                             DiskMetric {
                                 id: format!(
                                     "{}|{}",
@@ -143,7 +155,8 @@ pub fn start(
                                 ),
                                 name: d.name().to_string_lossy().into_owned(),
                                 kind: format!("{:?}", d.kind()),
-                                total_bytes: d.total_space(),
+                                total_bytes: total,
+                                used_bytes: (total > 0).then(|| total.checked_sub(available)).flatten(),
                                 read_bytes_per_sec: (usage.read_bytes as f64 / elapsed_secs) as u64,
                                 written_bytes_per_sec: (usage.written_bytes as f64 / elapsed_secs)
                                     as u64,

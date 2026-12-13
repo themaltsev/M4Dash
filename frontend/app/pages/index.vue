@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rateValue, boardSensorSelected, summarizeFans } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, boardSensorSelected, summarizeFans, diskUsagePct } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -226,7 +226,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
                   )
                 "
               /><strong>{{ title(disk.id, disk.name) }}</strong></label
-            ><small>{{ disk.detail }} · {{ gib(disk.total_bytes) }}</small>
+            ><small><template v-if="disk.detail">{{ disk.detail }} · </template>{{ gib(disk.used_bytes) }} / {{ gib(disk.total_bytes) }} · {{ diskUsagePct(disk) === null ? "—%" : fmt(diskUsagePct(disk)) + "%" }}</small>
           </div>
           <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
             <span class="disk-rate disk-read" aria-label="Чтение"><span class="rate-direction" aria-hidden="true">↓</span><MetricValue :value="rateValue(disk.read_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>

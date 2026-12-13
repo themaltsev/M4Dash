@@ -23,6 +23,8 @@ export type Disk = {
   name: string;
   detail?: string;
   total_bytes: number | null;
+  used_bytes?: number | null;
+  usage_pct?: number | null;
   read_bps: number | null;
   write_bps: number | null;
 };
@@ -240,6 +242,16 @@ export function rateValue(v: unknown, unit = "MB/s"): number | null {
   if (unit === "Mbit/s") return (v * 8) / 1e6;
   if (unit === "MiB/s") return v / 1048576; // Read old stored values; the selector no longer offers MiB/s.
   return v / 1e6;
+}
+export function diskUsagePct(disk: Disk): number | null {
+  const { used_bytes: used, total_bytes: total } = disk;
+  return finite(used) && finite(total) && total > 0 && used >= 0 && used <= total
+    ? used * 100 / total : null;
+}
+export function diskTaskbarText(disk: Disk, name: string, unit = "MB/s"): string {
+  const fill = diskUsagePct(disk);
+  const number = (v: number | null) => finite(v) ? v.toFixed(2) : "—";
+  return `${name} ${fill === null ? "—" : Math.round(fill)}% R:${number(rateValue(disk.read_bps, unit))} / W:${number(rateValue(disk.write_bps, unit))} ${unit}`;
 }
 export function rate(v: unknown, unit = "MB/s") {
   return quantity(rateValue(v, unit), unit, 2);
