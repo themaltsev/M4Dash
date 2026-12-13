@@ -1409,6 +1409,41 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
   .liquid-header > nav .nav-label,
   .liquid-header > nav .nav-short {display:none}
 }
+@media screen and (min-width:1200px) {
+  .shell {padding-bottom:22px}
+  .liquid-header {
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-areas:"brand nav status tools";
+  }
+  .liquid-header > nav {
+    position:static;
+    z-index:auto;
+    inset:auto;
+    bottom:auto;
+    grid-area:nav;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:nowrap;
+    gap:clamp(2px,.45vw,8px);
+    width:100%;
+    padding:4px;
+    border-radius:14px;
+    background:var(--inset-surface);
+    box-shadow:none;
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+  }
+  .liquid-header > nav > a {
+    flex:0 1 auto;
+    min-width:0;
+    min-height:40px;
+    height:auto;
+    padding:8px clamp(4px,.65vw,10px);
+    font-size:12px;
+    flex-direction:row;
+  }
+}
 /* Apply the existing quiet glass language to the other pages, without altering the dashboard. */
 .shell main.content > .card,
 .shell main.content > .bento:not(.dashboard-grid) > .card {
