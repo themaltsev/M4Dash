@@ -204,20 +204,18 @@ const updateDescription = computed(() => {
         <div class="range-control tw:flex tw:items-center tw:gap-[12px] tw:w-[235px] tw:max-w-full"><input type="range" min="0" max="1" step="0.05" :value="sounds.volume.value" aria-label="Громкость звуков" :disabled="!sounds.enabled.value" @input="sounds.setVolume(Number(($event.target as HTMLInputElement).value))" /><output>{{ Math.round(sounds.volume.value * 100) }}%</output></div>
       </SettingRow>
     </GlassCard>
-    <GlassCard class="span-6 tw:[grid-column:span_6] updates-card" :class="{ 'updates-busy': updateBusy }" title="Обновления" icon="refresh"
-      ><template #action v-if="updateBusy">
-        <div class="update-progress-state">
-          <div
-            class="update-progress"
-            role="progressbar"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="updateProgressPct ?? undefined"
-            :aria-label="updateProgressLabel"
-          ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
-          <small>{{ updateProgressLabel }}</small>
-        </div>
-      </template>
+    <GlassCard class="span-6 tw:[grid-column:span_6] updates-card" title="Обновления" icon="refresh">
+      <div v-if="updateBusy" class="update-progress-state">
+        <div
+          class="update-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="updateProgressPct ?? undefined"
+          :aria-label="updateProgressLabel"
+        ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
+        <small>{{ updateProgressLabel }}</small>
+      </div>
       <div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
@@ -255,16 +253,16 @@ const updateDescription = computed(() => {
 </template>
 
 <style scoped>
-.update-progress-state{display:grid;gap:5px;width:min(320px,40vw);min-width:220px;margin:0}
-.update-progress-state small{font-size:11px;color:var(--secondary)}
+/* Progress belongs to the card body, not the shrinking header action slot. */
+.update-progress-state{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0;max-width:100%;margin:0 0 16px}
+.update-progress-state small{font-size:11px;color:var(--secondary);overflow-wrap:anywhere}
+.update-row{flex-wrap:wrap}
+.update-row>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
+.update-row>.button{flex:0 0 auto;min-width:0;max-width:100%;white-space:normal;text-align:center}
+.update-row>.button svg{flex:none}
 .update-progress{height:8px;overflow:hidden;border:1px solid var(--border);border-radius:999px;background:var(--control)}
 .update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}
 .update-progress>div.indeterminate{width:35%;animation:update-progress-move 1.15s ease-in-out infinite alternate}
 @keyframes update-progress-move{from{transform:translateX(0)}to{transform:translateX(185%)}}
-@media(max-width:720px){
-  :deep(.updates-card.updates-busy .card-head){flex-wrap:wrap}
-  :deep(.updates-card.updates-busy .card-actions){flex:1 1 100%;margin-left:45px;justify-content:stretch}
-  .update-progress-state{width:100%;min-width:0}
-}
 @media(prefers-reduced-motion:reduce){.update-progress>div{transition:none}.update-progress>div.indeterminate{animation:none;width:65%}}
 </style>
