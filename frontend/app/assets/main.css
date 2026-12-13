@@ -1278,7 +1278,20 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
     min-height:70px;
   }
   .liquid-header > .brand {grid-area:brand;min-width:0}
-  .liquid-header > .head-status {grid-area:status;min-width:0;width:auto;margin-left:0;order:0}
+  .liquid-header > .head-status {
+    grid-area:status;
+    display:flex;
+    flex-wrap:nowrap;
+    align-items:center;
+    justify-content:flex-end;
+    gap:8px;
+    min-width:0;
+    width:auto;
+    margin-left:0;
+    order:0;
+  }
+  .liquid-header > .head-status > .state {flex:none}
+  .liquid-header > .head-status > small {white-space:nowrap}
   .liquid-header > .head-status small {max-width:148px;overflow:hidden;text-overflow:ellipsis}
   .liquid-header > .header-tools {grid-area:tools;margin-left:0;justify-self:end}
   .liquid-header > .desktop-nav {display:none}
@@ -1292,7 +1305,7 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
     grid-area:nav;
     position:static;
     display:grid;
-    grid-template-columns:1fr 1.38fr 1.08fr .76fr .96fr;
+    grid-template-columns:repeat(5,minmax(0,1fr));
     align-items:stretch;
     width:100%;
     min-width:0;
@@ -1312,6 +1325,12 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
   }
   .desktop-nav > a > svg {width:17px;height:17px;flex:none}
   .desktop-nav .nav-label {min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .desktop-nav .nav-short {min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+/* Keep five equal tabs readable near the desktop breakpoint. */
+@media screen and (min-width:1200px) and (max-width:1359px) {
+  .liquid-header > .desktop-nav .nav-label.has-short {display:none}
+  .liquid-header > .desktop-nav .nav-short {display:inline}
 }
 @media screen and (width < 1200px) {
   .shell {
@@ -1387,7 +1406,7 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
     min-height:0;
     gap:8px;
   }
-  .liquid-header > .head-status {width:100%;display:flex;justify-content:space-between;align-items:center}
+  .liquid-header > .head-status {width:100%;justify-content:flex-end}
   .bottom-tabbar > a {flex-direction:column;gap:4px;font-size:11px}
   .bottom-tabbar .nav-label.has-short {display:none}
   .bottom-tabbar .nav-short {display:inline}
