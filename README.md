@@ -26,10 +26,14 @@ CPU and motherboard readings are provided by LibreHardwareMonitor. Other device 
 
 ## Screenshots
 
-Screenshots of hardware monitoring, local LLM telemetry, taskbar output, layout, and sensor names:
+Screenshots of hardware monitoring, storage and network activity, local LLM telemetry, taskbar output, layout, sensor names, and general settings:
 
 <p align="center">
   <img src="docs/screenshots/settings-sensors.png" alt="M4Dash hardware sensor dashboard with CPU, GPU, motherboard, and fan readings" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/dashboard-drives-network.png" alt="M4Dash dashboard cards for disk activity and network traffic" width="100%">
 </p>
 
 <p align="center">
@@ -46,6 +50,10 @@ Screenshots of hardware monitoring, local LLM telemetry, taskbar output, layout,
 
 <p align="center">
   <img src="docs/screenshots/settings-names.png" alt="M4Dash custom names for hardware sensors and taskbar metrics" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/settings-general.png" alt="M4Dash general settings for language, startup, theme, accent, interface sounds, and updates" width="100%">
 </p>
 
 ## Configure
