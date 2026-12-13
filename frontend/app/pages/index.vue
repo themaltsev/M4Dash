@@ -401,7 +401,14 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 </style>
 
 <style scoped>
-.disk-display-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%;flex:0 1 auto;min-width:0}
-.disk-row>div:first-child{flex-basis:145px}
+.disk-device-list{container-type:inline-size}
+.dashboard-grid .disk-device-list > .disk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.dashboard-grid .disk-device-list > .disk-row > .io-values{grid-row:1;grid-column:2;display:grid;justify-items:end}
+.dashboard-grid .disk-device-list > .disk-row > div:first-child{min-width:0}
+.disk-display-controls{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
 .disk-display-controls :deep(.m4-select){max-width:100%}
+@container (min-width:500px){
+  .dashboard-grid .disk-device-list > .disk-row{grid-template-columns:minmax(0,1fr) auto auto}
+  .disk-display-controls{grid-column:3;grid-row:1}
+}
 </style>
