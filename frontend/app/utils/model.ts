@@ -18,6 +18,7 @@ export type Device = {
   frequency_mhz?: number | null;
   threads?: number | null;
 };
+export type DiskPercentMode = "used" | "free";
 export type Disk = {
   id: string;
   name: string;
@@ -110,6 +111,7 @@ export type Settings = {
   enabled: Record<string, boolean>;
   aliases: Record<string, string>;
   units: Record<string, "MB/s" | "Mbit/s">;
+  disk_percent_modes?: Record<string, DiskPercentMode>;
   custom_fonts: Record<string, string>;
   llm_provider: "automatic" | "rustingstrata" | "lmstudio";
   llm_api: string;
@@ -183,6 +185,7 @@ export function defaults(): Settings {
     enabled: {},
     aliases: {},
     units: {},
+    disk_percent_modes: {},
     custom_fonts: {},
     llm_provider: "automatic",
     llm_api: "http://127.0.0.1:1234",
@@ -248,8 +251,12 @@ export function diskUsagePct(disk: Disk): number | null {
   return finite(used) && finite(total) && total > 0 && used >= 0 && used <= total
     ? used * 100 / total : null;
 }
-export function diskTaskbarText(disk: Disk, name: string, unit = "MB/s"): string {
-  const fill = diskUsagePct(disk);
+export function diskDisplayPct(disk: Disk, mode: DiskPercentMode = "used"): number | null {
+  const used = diskUsagePct(disk);
+  return used === null ? null : mode === "free" ? 100 - used : used;
+}
+export function diskTaskbarText(disk: Disk, name: string, unit = "MB/s", mode: DiskPercentMode = "used"): string {
+  const fill = diskDisplayPct(disk, mode);
   const number = (v: number | null) => finite(v) ? v.toFixed(2) : "—";
   return `${name} ${fill === null ? "—" : Math.round(fill)}% R:${number(rateValue(disk.read_bps, unit))} / W:${number(rateValue(disk.write_bps, unit))} ${unit}`;
 }

@@ -404,8 +404,12 @@ fn taskbar_metric(
                 .get(disk_id)
                 .copied()
                 .unwrap_or_default();
+            let percent_mode = settings.disk_percent_modes
+                .get(disk_id)
+                .copied()
+                .unwrap_or_default();
             let fill = disk.usage_pct()
-                .map(|pct| format!("{:.0}%", pct.round()))
+                .map(|pct| format!("{:.0}%", percent_mode.value(pct).round()))
                 .unwrap_or_else(|| "—%".into());
             format!(
                 "{} {} R:{:.2} / W:{:.2} {}",

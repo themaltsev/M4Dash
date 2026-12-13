@@ -12,6 +12,23 @@ pub enum SpeedUnit {
     MegaBitsPerSecond,
 }
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DiskPercentMode {
+    #[default]
+    Used,
+    Free,
+}
+
+impl DiskPercentMode {
+    pub fn value(self, used_pct: f64) -> f64 {
+        match self {
+            Self::Used => used_pct,
+            Self::Free => 100.0 - used_pct,
+        }
+    }
+}
+
 impl SpeedUnit {
     pub fn label(self) -> &'static str {
         match self {
@@ -286,6 +303,7 @@ pub struct Settings {
     pub network_visibility: BTreeMap<String, bool>,
     pub motherboard_sensor_visibility: BTreeMap<String, bool>,
     pub disk_speed_units: BTreeMap<String, SpeedUnit>,
+    pub disk_percent_modes: BTreeMap<String, DiskPercentMode>,
     pub network_speed_unit: SpeedUnit,
     pub custom_fonts: BTreeMap<String, String>,
     pub custom_names: BTreeMap<String, String>,
@@ -342,6 +360,7 @@ impl Default for Settings {
             network_visibility: BTreeMap::new(),
             motherboard_sensor_visibility: BTreeMap::new(),
             disk_speed_units: BTreeMap::new(),
+            disk_percent_modes: BTreeMap::new(),
             network_speed_unit: SpeedUnit::default(),
             custom_fonts: BTreeMap::new(),
             custom_names: BTreeMap::new(),

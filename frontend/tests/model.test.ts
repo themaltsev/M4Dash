@@ -1,5 +1,5 @@
 import {test} from 'node:test'
-import { summarizeDisks, summarizeFans, sumMeasured, diskUsagePct, diskTaskbarText } from '../app/utils/model.ts'
+import { summarizeDisks, summarizeFans, sumMeasured, diskUsagePct, diskTaskbarText, diskDisplayPct } from '../app/utils/model.ts'
 import assert from 'node:assert/strict'
 import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex,phaseLabel} from '../app/utils/model.ts'
 test('Unknown is not zero',()=>{assert.equal(fmt(null),'—');assert.equal(gib(undefined),'—');assert.equal(rate(null),'—');assert.equal(fmt(0),'0')})
@@ -57,4 +57,14 @@ test('Disk fill and compact taskbar rates use one unit and preserve unknown capa
   assert.equal(diskUsagePct({...disk, total_bytes: 0}), null);
   assert.equal(diskUsagePct({...disk, used_bytes: 201}), null);
   assert.equal(diskTaskbarText({...disk, used_bytes: null, read_bps: null}, 'SSD'), 'SSD —% R:— / W:6.67 MB/s');
+});
+
+test('Disk taskbar percentage mode supports free space and missing capacity', () => {
+  const disk = { id: 'a', name: 'SSD', total_bytes: 200, used_bytes: 132, read_bps: 0, write_bps: 6730000 };
+  assert.equal(diskDisplayPct(disk), 66);
+  assert.equal(diskDisplayPct(disk, 'free'), 34);
+  assert.equal(diskTaskbarText(disk, 'M2-512', 'MB/s', 'free'), 'M2-512 34% R:0.00 / W:6.73 MB/s');
+  assert.equal(diskDisplayPct({...disk, used_bytes: 0}, 'free'), 100);
+  assert.equal(diskDisplayPct({...disk, used_bytes: 200}, 'free'), 0);
+  assert.equal(diskDisplayPct({...disk, used_bytes: null}, 'free'), null);
 });

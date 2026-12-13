@@ -86,7 +86,7 @@ function metric(id: string) {
         (z) => id === z.id || id === `${z.id}:read` || id === `${z.id}:write` || id === `disk:${z.id}:rw`,
       );
       if (disk && id.endsWith(":rw"))
-        return diskTaskbarText(disk, c.value.aliases[disk.id] || disk.name, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id]);
+        return diskTaskbarText(disk, c.value.aliases[disk.id] || disk.name, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id], c.value.disk_percent_modes?.[disk.id]);
       if (disk)
         return `${c.value.aliases[disk.id] || disk.name} ${rate(id.endsWith(":write") ? disk.write_bps : disk.read_bps, c.value.units[`disk:${disk.id}`] ?? c.value.units[disk.id])}`;
       return `${d.status.value?.metric_options.find((m) => m.id === id)?.label ?? id} —`;

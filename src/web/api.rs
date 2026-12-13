@@ -22,7 +22,7 @@ use tokio_stream::wrappers::BroadcastStream;
 use tower_http::services::ServeDir;
 
 use crate::{
-    config::{Language, LlmProvider, Settings as NativeSettings, SpeedUnit, ThemeMode},
+    config::{DiskPercentMode, Language, LlmProvider, Settings as NativeSettings, SpeedUnit, ThemeMode},
     hardware::{ExtraSnapshot, Snapshot as NativeSnapshot},
 };
 
@@ -145,6 +145,8 @@ struct FrontSettings {
     enabled: BTreeMap<String, bool>,
     aliases: BTreeMap<String, String>,
     units: BTreeMap<String, String>,
+    #[serde(default)]
+    disk_percent_modes: BTreeMap<String, DiskPercentMode>,
     llm_provider: String,
     llm_api: String,
     strata_api: String,
@@ -498,6 +500,7 @@ fn front_settings(s: &NativeSettings, autostart_enabled: bool) -> FrontSettings 
             .map(|(id, value)| (id.clone(), value.clone()))
             .collect(),
         units,
+        disk_percent_modes: s.disk_percent_modes.clone(),
         llm_provider: match s.llm_provider {
             LlmProvider::Automatic => "automatic",
             LlmProvider::LmStudio => "lmstudio",
@@ -613,6 +616,7 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     native.taskbar_order = (0..native.layout_groups.len())
         .map(|index| format!("group:{index}"))
         .collect();
+    native.disk_percent_modes.extend(front.disk_percent_modes.iter().map(|(id, mode)| (id.clone(), *mode)));
     for (key, value) in &front.units {
         let unit = match value.as_str() {
             "Mbit/s" => SpeedUnit::MegaBitsPerSecond,
@@ -1148,6 +1152,22 @@ mod tests {
         );
         assert_eq!(language_from_code("zh-cn").unwrap(), Language::Chinese);
         assert!(language_from_code("xx").is_err());
+    }
+
+    #[test]
+    fn disk_percent_modes_round_trip_independently_and_default_to_used() {
+        let mut native = NativeSettings::default();
+        let mut front = front_settings(&native, false);
+        assert!(front.disk_percent_modes.is_empty());
+        front.disk_percent_modes.insert("disk-a".into(), DiskPercentMode::Free);
+        front.disk_percent_modes.insert("disk-b".into(), DiskPercentMode::Used);
+        apply_front_settings(&mut native, &front).unwrap();
+        let restored: NativeSettings = serde_json::from_str(&serde_json::to_string(&native).unwrap()).unwrap();
+        let modes = front_settings(&restored, false).disk_percent_modes;
+        assert_eq!(modes.get("disk-a"), Some(&DiskPercentMode::Free));
+        assert_eq!(modes.get("disk-b"), Some(&DiskPercentMode::Used));
+        assert_eq!(modes.get("missing").copied().unwrap_or_default(), DiskPercentMode::Used);
+        assert_eq!(DiskPercentMode::Free.value(66.0), 34.0);
     }
 
     #[tokio::test]

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { finite, fmt, gib, quantity, rateValue, boardSensorSelected, summarizeFans, diskUsagePct } from "~/utils/model";
+import { finite, fmt, gib, quantity, rateValue, boardSensorSelected, summarizeFans, diskUsagePct, type DiskPercentMode } from "~/utils/model";
 const d = useDash(),
   s = d.snapshot,
   c = d.settings;
@@ -9,6 +9,13 @@ const setEnabled = (id: string, value: boolean) => {
 };
 const title = (id: string, fallback: string) => c.value.aliases[id] || fallback;
 const unit = (id: string) => c.value.units[`disk:${id}`] ?? c.value.units[id] ?? "MB/s";
+const diskPercentOptions = [
+  { value: "used", label: "Занято %" },
+  { value: "free", label: "Свободно %" },
+] as const;
+function setDiskPercentMode(id: string, mode: DiskPercentMode) {
+  (c.value.disk_percent_modes ??= {})[id] = mode;
+}
 const networkTotalUnit = computed(() => unit("network:total"));
 const diskAggregateUnit = computed(() => c.value.units["disk:__aggregate__"] ?? "MB/s");
 const diskTotal = computed(() => {
@@ -232,12 +239,22 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
             <span class="disk-rate disk-read" aria-label="Чтение"><span class="rate-direction" aria-hidden="true">↓</span><MetricValue :value="rateValue(disk.read_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
             <span class="disk-rate disk-write" aria-label="Запись"><span class="rate-direction" aria-hidden="true">↑</span><MetricValue :value="rateValue(disk.write_bps, unit(disk.id))" :unit="unit(disk.id)" :digits="2" /></span>
           </div>
-          <UnitSelect
-            :model-value="unit(disk.id)"
-            :label="`Единицы ${disk.name}`"
-            :disabled="!d.canEdit.value"
-            @update:model-value="c.units[`disk:${disk.id}`] = $event"
-          />
+          <div class="disk-display-controls">
+            <M4Select
+              compact
+              :model-value="c.disk_percent_modes?.[disk.id] ?? 'used'"
+              :options="diskPercentOptions"
+              :label="`Процент на панели задач: ${disk.name}`"
+              :disabled="!d.canEdit.value"
+              @update:model-value="setDiskPercentMode(disk.id, $event)"
+            />
+            <UnitSelect
+              :model-value="unit(disk.id)"
+              :label="`Единицы ${disk.name}`"
+              :disabled="!d.canEdit.value"
+              @update:model-value="c.units[`disk:${disk.id}`] = $event"
+            />
+          </div>
         </div>
       </div>
       </template>
@@ -381,4 +398,10 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 @media(max-width:380px){.dashboard-grid :deep(.card.art-card .disk-row){grid-template-columns:minmax(0,1fr) auto}.dashboard-grid :deep(.card.art-card .disk-row .io-values){grid-row:2;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}}
 @media(prefers-reduced-transparency:reduce),print{.dashboard-grid :deep(.card.art-card::before),.dashboard-grid :deep(.card.art-card::after),.aliases-card::before,.aliases-card::after{display:none!important}.dashboard-grid :deep(.card.art-card),.aliases-card.glass{background:var(--surface)!important;box-shadow:none}}
 
+</style>
+
+<style scoped>
+.disk-display-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%;flex:0 1 auto;min-width:0}
+.disk-row>div:first-child{flex-basis:145px}
+.disk-display-controls :deep(.m4-select){max-width:100%}
 </style>
