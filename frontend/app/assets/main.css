@@ -437,9 +437,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media(min-width:721px){.provider-grid-single>.subcard{grid-column:2}}
 @media(max-width:720px),(max-width:1000px) and (pointer:coarse){.provider-grid-single>.subcard{grid-column:1}}
 
-/* Give the brand mark a cool accent on light UI surfaces while preserving its depth. */
-.shell[data-theme=light] .brand img,
-.shell[data-theme=light] .taskbar-preview .taskbar-strip>img{filter:hue-rotate(142deg) saturate(1.08) brightness(1.06) drop-shadow(0 2px 10px rgba(34,150,185,.24))}
+/* Keep every M4Dash logo in sync with the selected accent in either theme. */
+.brand img,.taskbar-preview .taskbar-strip>img{filter:var(--logo-tint,hue-rotate(0deg)) drop-shadow(0 2px 10px rgba(var(--accent-rgb),.24))}
 
 /* Native checkbox styling ported from M4Proxy AdminWorkspace.vue. */
 .shell input[type="checkbox"] {
@@ -1277,6 +1276,47 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
     font-size:12px;
   }
   .liquid-header .header-tools {margin-left:auto}
+}
+
+/* Keep the action cluster pinned to the right; let navigation take its own row
+   as soon as the full header no longer fits. */
+@media screen and (min-width:1151px) {
+  .liquid-header {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr) auto auto;
+    grid-template-areas:"brand nav status tools";
+    align-items:center;
+  }
+  .liquid-header > .brand {grid-area:brand}
+  .liquid-header > nav {grid-area:nav;width:auto;min-width:0}
+  .liquid-header > .head-status {grid-area:status}
+  .liquid-header > .header-tools {grid-area:tools;margin-left:0}
+}
+@media screen and (max-width:1150px) {
+  .liquid-header {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:"brand status tools" "nav nav nav";
+    align-items:center;
+  }
+  .liquid-header > .brand {grid-area:brand;min-width:0}
+  .liquid-header > nav {grid-area:nav;width:100%;min-width:0}
+  .liquid-header > .head-status {grid-area:status;width:auto}
+  .liquid-header > .header-tools {grid-area:tools;margin-left:0}
+}
+@media screen and (max-width:720px),(max-width:1000px) and (pointer:coarse) {
+  .liquid-header {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand tools" "status status" "nav nav";
+  }
+  .liquid-header > .head-status {width:100%}
+}
+@media screen and (max-width:380px) {
+  .liquid-header {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand brand" "tools tools" "status status" "nav nav";
+  }
+  .liquid-header > .header-tools {justify-self:end}
 }
 
 /* Obsidian Glass 1.0 — responsive finishing touches and accessibility. */
