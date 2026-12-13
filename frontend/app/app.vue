@@ -213,7 +213,7 @@ onBeforeUnmount(() => {
           ><small>SYSTEM MONITOR</small>
         </div>
       </div>
-      <nav aria-label="Основная навигация">
+      <nav class="desktop-nav" aria-label="Основная навигация">
         <NuxtLink
           v-for="link in links"
           :key="link.to"
@@ -246,6 +246,18 @@ onBeforeUnmount(() => {
         >
       </div>
     </header>
+    <nav class="bottom-tabbar glass" aria-label="Основная навигация">
+      <NuxtLink
+        v-for="link in links"
+        :key="link.to"
+        :to="{ path: link.to, query: d.demo.value ? { demo: '1' } : {} }"
+        :class="{ active: route.path === link.to }"
+        :aria-current="route.path === link.to ? 'page' : undefined"
+        :aria-label="link.label"
+        :title="link.label"
+        ><DashIcon :name="link.icon" /><span class="nav-label" :class="{ 'has-short': link.short }">{{ link.label }}</span><span v-if="link.short" class="nav-short">{{ link.short }}</span></NuxtLink
+      >
+    </nav>
     <main id="m4-main" tabindex="-1" class="content tw:mt-[30px]">
       <div v-if="d.demo.value" class="banner demo-banner tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
         <DashIcon name="info" /><span>Демо · синтетические данные, изменения не затрагивают систему.</span>

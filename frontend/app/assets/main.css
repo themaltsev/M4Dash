@@ -1230,95 +1230,6 @@ html:has(.save-bar) {scroll-padding-bottom:var(--m4-save-reserve,160px)}
   }
 }
 
-/* Match the wide header controls breakpoint: equal navigation segments. */
-@media screen and (min-width:1440px) and (pointer:fine) {
-  .liquid-header > nav {
-    display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
-    width:max-content;
-    flex:0 0 auto;
-    align-items:stretch;
-  }
-  .liquid-header > nav > a {
-    min-width:136px;
-    padding-inline:10px;
-    justify-content:center;
-  }
-  .liquid-header > nav > a > svg {flex-shrink:0}
-}
-
-/* Desktop navigation stays on one line; links compress before they wrap. */
-@media screen and (min-width:721px) and (pointer:fine) {
-  .liquid-header > nav {flex-wrap:nowrap;min-width:0}
-  .liquid-header > nav > a {
-    flex:0 1 auto;
-    min-width:0;
-    gap:6px;
-    padding-inline:clamp(4px,.65vw,10px);
-  }
-}
-
-/* Keep the full desktop navigation on one line at medium-wide widths. */
-@media screen and (min-width:850px) and (max-width:1150px) and (pointer:fine) {
-  .liquid-header {gap:8px}
-  .liquid-header > nav {
-    flex:1 1 0;
-    min-width:0;
-    flex-wrap:nowrap;
-    justify-content:space-between;
-    gap:2px;
-  }
-  .liquid-header > nav > a {
-    flex:0 1 auto;
-    min-width:0;
-    gap:6px;
-    padding-inline:clamp(4px,.7vw,9px);
-    font-size:12px;
-  }
-  .liquid-header .header-tools {margin-left:auto}
-}
-
-/* Keep the action cluster pinned to the right; let navigation take its own row
-   as soon as the full header no longer fits. */
-@media screen and (min-width:1151px) {
-  .liquid-header {
-    display:grid;
-    grid-template-columns:auto minmax(0,1fr) auto auto;
-    grid-template-areas:"brand nav status tools";
-    align-items:center;
-  }
-  .liquid-header > .brand {grid-area:brand}
-  .liquid-header > nav {grid-area:nav;width:auto;min-width:0}
-  .liquid-header > .head-status {grid-area:status}
-  .liquid-header > .header-tools {grid-area:tools;margin-left:0}
-}
-@media screen and (max-width:1150px) {
-  .liquid-header {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) auto auto;
-    grid-template-areas:"brand status tools" "nav nav nav";
-    align-items:center;
-  }
-  .liquid-header > .brand {grid-area:brand;min-width:0}
-  .liquid-header > nav {grid-area:nav;width:100%;min-width:0}
-  .liquid-header > .head-status {grid-area:status;width:auto}
-  .liquid-header > .header-tools {grid-area:tools;margin-left:0}
-}
-@media screen and (max-width:720px),(max-width:1000px) and (pointer:coarse) {
-  .liquid-header {
-    grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"brand tools" "status status" "nav nav";
-  }
-  .liquid-header > .head-status {width:100%}
-}
-@media screen and (max-width:380px) {
-  .liquid-header {
-    grid-template-columns:minmax(0,1fr) auto;
-    grid-template-areas:"brand brand" "tools tools" "status status" "nav nav";
-  }
-  .liquid-header > .header-tools {justify-self:end}
-}
-
 /* Obsidian Glass 1.0 — responsive finishing touches and accessibility. */
 html {
   --m4-scroll-track:#111218;
@@ -1354,96 +1265,148 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
   .disk-activity [data-activity="unknown"] i {background:transparent;border:1px dashed var(--muted);opacity:1}
 }
 
-/* A real bottom tab bar: one horizontal, evenly distributed row at every size. */
-.shell {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-.liquid-header > nav {
-  position:fixed;
-  z-index:100;
-  left:max(24px,calc((100vw - 1512px)/2 + 14px));
-  right:max(24px,calc((100vw - 1512px)/2 + 14px));
-  bottom:max(12px,env(safe-area-inset-bottom));
-  grid-area:auto;
-  display:flex;
-  align-items:stretch;
-  justify-content:space-between;
-  flex-wrap:nowrap;
-  gap:4px;
-  width:auto;
-  max-width:none;
-  min-width:0;
-  padding:6px;
-  border:1px solid var(--border);
-  border-radius:18px;
-  background:rgba(var(--surface-rgb),.94);
-  box-shadow:inset 0 1px 0 var(--metal-sheen),0 12px 32px -18px var(--shadow);
-}
-.liquid-header > nav > a {
-  flex:1 1 0;
-  min-width:0;
-  min-height:48px;
-  height:auto;
-  display:flex;
-  flex-direction:row;
-  align-items:center;
-  justify-content:center;
-  gap:clamp(4px,.65vw,9px);
-  padding:7px clamp(4px,.8vw,12px);
-  border-radius:12px;
-  font-size:12px;
-  white-space:nowrap;
-  text-align:center;
-}
-.liquid-header > nav > a > svg {width:18px;height:18px;flex:none}
-@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
-  .liquid-header > nav {background:rgba(var(--surface-rgb),.82);-webkit-backdrop-filter:blur(22px) saturate(135%);backdrop-filter:blur(22px) saturate(135%)}
-}
-@media(max-width:720px),(max-width:1000px) and (pointer:coarse) {
-  .shell {padding-bottom:calc(100px + env(safe-area-inset-bottom))}
-  .liquid-header > nav {left:14px;right:14px;gap:3px;padding:5px}
-  .liquid-header > nav > a {min-height:48px;gap:5px;padding:6px 3px;font-size:11px}
-  .liquid-header > nav > a > svg {width:18px;height:18px}
-}
-@media(max-width:480px) {
-  .liquid-header > nav {left:10px;right:10px}
-  .liquid-header > nav > a {min-width:36px;padding:6px 2px}
-  .liquid-header > nav .nav-label,
-  .liquid-header > nav .nav-short {display:none}
+/* Responsive navigation: the bottom dock is a sibling of the glass header.
+   A backdrop-filter ancestor would otherwise capture position:fixed. */
+.shell > .bottom-tabbar {display:none}
+@media screen {
+  .shell > .liquid-header {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    grid-template-areas:"brand status tools";
+    align-items:center;
+    gap:clamp(8px,1vw,16px);
+    min-height:70px;
+  }
+  .liquid-header > .brand {grid-area:brand;min-width:0}
+  .liquid-header > .head-status {grid-area:status;min-width:0;width:auto;margin-left:0;order:0}
+  .liquid-header > .head-status small {max-width:148px;overflow:hidden;text-overflow:ellipsis}
+  .liquid-header > .header-tools {grid-area:tools;margin-left:0;justify-self:end}
+  .liquid-header > .desktop-nav {display:none}
 }
 @media screen and (min-width:1200px) {
-  .shell {padding-bottom:22px}
-  .liquid-header {
+  .shell > .liquid-header {
     grid-template-columns:auto minmax(0,1fr) auto auto;
     grid-template-areas:"brand nav status tools";
   }
-  .liquid-header > nav {
-    position:static;
-    z-index:auto;
-    inset:auto;
-    bottom:auto;
+  .liquid-header > .desktop-nav {
     grid-area:nav;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    flex-wrap:nowrap;
-    gap:clamp(2px,.45vw,8px);
+    position:static;
+    display:grid;
+    grid-template-columns:1fr 1.38fr 1.08fr .76fr .96fr;
+    align-items:stretch;
     width:100%;
+    min-width:0;
     padding:4px;
+    gap:clamp(3px,.4vw,7px);
     border-radius:14px;
     background:var(--inset-surface);
-    box-shadow:none;
-    -webkit-backdrop-filter:none;
-    backdrop-filter:none;
   }
-  .liquid-header > nav > a {
-    flex:0 1 auto;
+  .liquid-header > .desktop-nav > a {
     min-width:0;
     min-height:40px;
-    height:auto;
-    padding:8px clamp(4px,.65vw,10px);
-    font-size:12px;
+    padding:8px clamp(4px,.5vw,9px);
+    gap:6px;
     flex-direction:row;
+    justify-content:center;
+    font-size:12px;
   }
+  .desktop-nav > a > svg {width:17px;height:17px;flex:none}
+  .desktop-nav .nav-label {min-width:0;overflow:hidden;text-overflow:ellipsis}
 }
+@media screen and (width < 1200px) {
+  .shell {
+    --m4-tabbar-space:calc(88px + env(safe-area-inset-bottom,0px));
+    padding-bottom:var(--m4-tabbar-space);
+  }
+  .shell > .bottom-tabbar {
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:stretch;
+    gap:5px;
+    position:fixed;
+    z-index:30;
+    left:max(14px,env(safe-area-inset-left,0px));
+    right:max(14px,env(safe-area-inset-right,0px));
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    width:auto;
+    max-width:860px;
+    margin-inline:auto;
+    padding:6px;
+    border-radius:22px;
+    background:var(--surface);
+    background-image:linear-gradient(120deg,var(--surface-sheen),transparent 40%,rgba(var(--accent-rgb),.05));
+    box-shadow:inset 0 1px 0 var(--metal-sheen),0 12px 32px -12px var(--shadow);
+  }
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+    .shell > .bottom-tabbar {
+      background-color:rgba(var(--surface-rgb),.88);
+      -webkit-backdrop-filter:blur(22px) saturate(135%);
+      backdrop-filter:blur(22px) saturate(135%);
+    }
+  }
+  .bottom-tabbar > a {
+    display:flex;
+    flex-direction:row;
+    align-items:center;
+    justify-content:center;
+    min-width:0;
+    min-height:48px;
+    gap:7px;
+    padding:6px 4px;
+    border-radius:15px;
+    font-size:12px;
+    font-weight:600;
+    line-height:1.2;
+    white-space:nowrap;
+    color:var(--secondary);
+    transition:background .18s,color .18s;
+  }
+  .bottom-tabbar > a > svg {width:20px;height:20px;flex:none}
+  .bottom-tabbar .nav-short {display:none}
+  .bottom-tabbar > a.active {
+    background:linear-gradient(145deg,var(--accent-soft),rgba(var(--accent-rgb),.35));
+    color:var(--text);
+    outline:1px solid var(--metal-edge);
+    outline-offset:-1px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15),inset 0 -2px 7px rgba(var(--accent-rgb),.25);
+  }
+  .bottom-tabbar > a.active > svg {color:var(--accent-bright)}
+  .bottom-tabbar > a:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+  @media (hover:hover) and (pointer:fine) {
+    .bottom-tabbar > a:not(.active):hover {background:var(--accent-soft);color:var(--text)}
+  }
+  .shell .save-bar {bottom:var(--m4-tabbar-space)}
+  .shell:has(.save-bar) {padding-bottom:calc(var(--m4-tabbar-space) + var(--m4-save-reserve,160px))}
+  html {scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  html:has(.save-bar) {scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px) + 160px)}
+}
+@media screen and (max-width:720px) {
+  .shell > .liquid-header {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"brand tools" "status status";
+    min-height:0;
+    gap:8px;
+  }
+  .liquid-header > .head-status {width:100%;display:flex;justify-content:space-between;align-items:center}
+  .bottom-tabbar > a {flex-direction:column;gap:4px;font-size:11px}
+  .bottom-tabbar .nav-label.has-short {display:none}
+  .bottom-tabbar .nav-short {display:inline}
+}
+@media screen and (max-width:380px) {
+  .shell > .bottom-tabbar {left:10px;right:10px;gap:3px;padding:5px}
+  .bottom-tabbar > a {font-size:10px;gap:3px;padding:5px 1px}
+  .liquid-header > .brand {gap:5px}
+  .liquid-header > .header-tools {gap:4px}
+  .liquid-header .header-action {width:35px;height:35px}
+}
+@media print {
+  .shell > .bottom-tabbar {display:none!important}
+  .shell > .header.liquid-header {position:static}
+}
+@media (forced-colors:active) {
+  .bottom-tabbar > a.active {outline:2px solid Highlight;color:Highlight}
+}
+
 /* Apply the existing quiet glass language to the other pages, without altering the dashboard. */
 .shell main.content > .card,
 .shell main.content > .bento:not(.dashboard-grid) > .card {
@@ -1473,4 +1436,4 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
 }
 
 /* Keep the primary tabs reachable while a long settings page is scrolled. */
-.shell > .header.liquid-header {position:sticky;top:12px;z-index:20}
+@media screen {.shell > .header.liquid-header {position:sticky;top:12px;z-index:20}}
