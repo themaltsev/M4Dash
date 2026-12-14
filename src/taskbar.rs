@@ -41,7 +41,7 @@ use windows::{
 
 const CLASS_NAME: &str = "M4Dash.NativeTaskbarMetrics";
 const OVERLAY_INSET_PX: i32 = 8;
-const RIGHT_DIVIDER_RGB: COLORREF = COLORREF(0x00707070);
+const GROUP_DIVIDER_RGB: COLORREF = COLORREF(0x00707070);
 static REGISTER_CLASS: Once = Once::new();
 static CHILD: AtomicIsize = AtomicIsize::new(0);
 static FONT_SIZE_BITS: AtomicU32 = AtomicU32::new(14.0f32.to_bits());
@@ -869,7 +869,7 @@ fn measure_overlay_width(hwnd: HWND) -> i32 {
         )
     };
     let old_font = unsafe { SelectObject(hdc, font.into()) };
-    let spacing = COLUMN_SPACING_PX.load(Ordering::Relaxed) as i32;
+    let spacing = (COLUMN_SPACING_PX.load(Ordering::Relaxed) as i32).max(1);
     let widths: Vec<i32> = columns
         .iter()
         .map(|(_, _, width)| unsafe { measure_text(hdc, &"0".repeat(usize::from(*width))) })
@@ -970,7 +970,7 @@ unsafe extern "system" fn taskbar_wnd_proc(
 
             if let Ok(columns) = DRAW_COLUMNS.lock() {
                 if !columns.is_empty() {
-                    let spacing = COLUMN_SPACING_PX.load(Ordering::Relaxed) as i32;
+                    let spacing = (COLUMN_SPACING_PX.load(Ordering::Relaxed) as i32).max(1);
                     let widths: Vec<i32> = columns
                         .iter()
                         .map(|(_, _, width)| measure_text(hdc, &"0".repeat(usize::from(*width))))
@@ -980,6 +980,7 @@ unsafe extern "system" fn taskbar_wnd_proc(
                     let content_right = rect.right - OVERLAY_INSET_PX;
                     let mut x = (content_right - total_width).max(OVERLAY_INSET_PX);
                     let half = (rect.bottom - rect.top) / 2;
+                    let divider_brush = CreateSolidBrush(GROUP_DIVIDER_RGB);
                     for (index, ((top, bottom, _), width)) in
                         columns.iter().zip(widths.iter()).enumerate()
                     {
@@ -1003,23 +1004,25 @@ unsafe extern "system" fn taskbar_wnd_proc(
                                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
                             );
                         }
+                        // Draw between groups, centered in their configured gap.
+                        // No divider after the last group or outside visible content.
+                        if index + 1 < widths.len() && rect.bottom - rect.top > 12 {
+                            let divider_x = x + *width + spacing / 2;
+                            let next_x = x + *width + spacing;
+                            if divider_x >= rect.left && next_x < content_right {
+                                let divider = RECT {
+                                    left: divider_x,
+                                    right: divider_x + 1,
+                                    top: rect.top + 6,
+                                    bottom: rect.bottom - 6,
+                                };
+                                let _ = FillRect(hdc, &divider, divider_brush);
+                            }
+                        }
                         x += *width + spacing;
-                        let _ = index;
                     }
+                    let _ = DeleteObject(divider_brush.into());
                 }
-            }
-            // Color-key layered windows do not support per-pixel alpha in
-            // this GDI path; use a subdued neutral 1 px divider instead.
-            if rect.right > rect.left && rect.bottom - rect.top > 12 {
-                let divider = RECT {
-                    left: rect.right - 1,
-                    right: rect.right,
-                    top: rect.top + 6,
-                    bottom: rect.bottom - 6,
-                };
-                let brush = CreateSolidBrush(RIGHT_DIVIDER_RGB);
-                let _ = FillRect(hdc, &divider, brush);
-                let _ = DeleteObject(brush.into());
             }
             let _ = SelectObject(hdc, old_font);
             let _ = DeleteObject(font.into());
