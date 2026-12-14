@@ -40,6 +40,8 @@ use windows::{
 };
 
 const CLASS_NAME: &str = "M4Dash.NativeTaskbarMetrics";
+const OVERLAY_INSET_PX: i32 = 8;
+const RIGHT_DIVIDER_RGB: COLORREF = COLORREF(0x00707070);
 static REGISTER_CLASS: Once = Once::new();
 static CHILD: AtomicIsize = AtomicIsize::new(0);
 static FONT_SIZE_BITS: AtomicU32 = AtomicU32::new(14.0f32.to_bits());
@@ -113,7 +115,10 @@ pub fn show_text_overlay(
                 return;
             }
         };
-        position_child(taskbar, child);
+        if !position_child(taskbar, child) {
+            let _ = ShowWindow(child, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+            return;
+        }
         // Metrics, font, and spacing update the stored draw model directly;
         // invalidate the GDI child whenever any of those values change.
         if style_changed || data_changed {
@@ -500,10 +505,14 @@ pub fn refresh_text_overlay(
         if !windows::Win32::UI::WindowsAndMessaging::IsWindow(Some(child)).as_bool() {
             return;
         }
+        let positioned = taskbar_hwnd()
+            .map(|taskbar| position_child(taskbar, child))
+            .unwrap_or(false);
+        if !positioned {
+            let _ = ShowWindow(child, windows::Win32::UI::WindowsAndMessaging::SW_HIDE);
+            return;
+        }
         if style_changed || data_changed {
-            if let Ok(taskbar) = taskbar_hwnd() {
-                position_child(taskbar, child);
-            }
             let _ = InvalidateRect(Some(child), None, true);
             let _ = UpdateWindow(child);
         }
@@ -690,16 +699,18 @@ fn diagnostic(message: &str) {
     }
 }
 
-unsafe fn position_child(taskbar: HWND, child: HWND) {
+unsafe fn position_child(taskbar: HWND, child: HWND) -> bool {
     let mut client = RECT::default();
     if GetClientRect(taskbar, &mut client).is_err() {
-        return;
+        return false;
     }
     let mut taskbar_screen = RECT::default();
-    let _ = GetWindowRect(taskbar, &mut taskbar_screen);
+    if GetWindowRect(taskbar, &mut taskbar_screen).is_err() {
+        return false;
+    }
     let width = client.right - client.left;
     if width < 2 {
-        return;
+        return false;
     }
     let height = (client.bottom - client.top).max(32);
 
@@ -757,7 +768,7 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
         .unwrap_or(start_right);
     let notify_left = notify
         .filter(|h| GetWindowRect(*h, &mut notify_rect).is_ok())
-        .map(|_| notify_rect.left - taskbar_screen.left - 8)
+        .map(|_| notify_rect.left - taskbar_screen.left)
         .unwrap_or(width - 250);
     // On current Win11 builds the composition-hosted pinned buttons extend a
     // little past the legacy task-list HWND's reported rectangle. Keep a
@@ -766,26 +777,24 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
         .saturating_add(180)
         .max(start_right)
         .clamp(0, width.saturating_sub(240));
-    let right = (notify_left - RIGHT_MARGIN_PX.load(Ordering::Relaxed) as i32)
-        .clamp(anchor_left + 1, width);
-    // Shrink the layered window to the actual rendered content and anchor it
-    // on the right edge next to the tray. A wider invisible region left of the
-    // text swallows clicks meant for pinned taskbar icons.
-    let available = (right - anchor_left).max(1);
-    let content_width = measure_overlay_width(child);
-    let child_width = if content_width > 0 {
-        (content_width + 16).min(available)
-    } else {
-        available
+    // The configured margin is outside the HWND. Never move its right edge
+    // back toward the tray or substitute a large invisible click target.
+    let Some((left, child_width)) = overlay_bounds(
+        width,
+        anchor_left,
+        notify_left,
+        RIGHT_MARGIN_PX.load(Ordering::Relaxed) as i32,
+        measure_overlay_width(child),
+    ) else {
+        return false;
     };
-    let left = right - child_width;
     if !POSITION_LOGGED.swap(true, Ordering::Relaxed) {
         diagnostic(&format!(
             "taskbar metric bounds: controls_right={controls_right}, notify_left={notify_left}, left={left}, width={child_width}"
         ));
     }
 
-    let _ = SetWindowPos(
+    SetWindowPos(
         child,
         None,
         left,
@@ -793,7 +802,32 @@ unsafe fn position_child(taskbar: HWND, child: HWND) {
         child_width,
         height,
         SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED,
-    );
+    )
+    .is_ok()
+}
+
+fn overlay_bounds(
+    taskbar_width: i32,
+    anchor_left: i32,
+    notify_left: i32,
+    margin: i32,
+    content_width: i32,
+) -> Option<(i32, i32)> {
+    if taskbar_width <= 0 || content_width <= 0 {
+        return None;
+    }
+    let right = notify_left.saturating_sub(margin.max(0)).clamp(0, taskbar_width);
+    let available = right.saturating_sub(anchor_left.max(0));
+    if available <= 2 * OVERLAY_INSET_PX {
+        return None;
+    }
+    let width = content_width.saturating_add(2 * OVERLAY_INSET_PX).min(available);
+    Some((right - width, width))
+}
+
+fn point_in_rect(point: POINT, rect: RECT) -> bool {
+    point.x >= rect.left && point.x < rect.right
+        && point.y >= rect.top && point.y < rect.bottom
 }
 
 /// Measure the exact pixel width of all taskbar columns with the configured
@@ -856,13 +890,27 @@ unsafe extern "system" fn taskbar_wnd_proc(
 ) -> LRESULT {
     match msg {
         WM_CONTEXTMENU => {
+            // WM_CONTEXTMENU carries signed screen coordinates. Ignore messages
+            // from other windows or outside the current overlay rectangle.
+            if wparam.0 != hwnd.0 as usize {
+                return DefWindowProcW(hwnd, msg, wparam, lparam);
+            }
+            let mut point = POINT {
+                x: (lparam.0 as u16 as i16) as i32,
+                y: ((lparam.0 >> 16) as u16 as i16) as i32,
+            };
+            if point.x == -1 && point.y == -1 && GetCursorPos(&mut point).is_err() {
+                return LRESULT(0);
+            }
+            let mut bounds = RECT::default();
+            if GetWindowRect(hwnd, &mut bounds).is_err() || !point_in_rect(point, bounds) {
+                return LRESULT(0);
+            }
             if let Ok(menu) = CreatePopupMenu() {
                 let open: Vec<u16> = "Открыть M4Dash\0".encode_utf16().collect();
                 let exit: Vec<u16> = "Выход\0".encode_utf16().collect();
                 let _ = AppendMenuW(menu, MF_STRING, 1, PCWSTR(open.as_ptr()));
                 let _ = AppendMenuW(menu, MF_STRING, 2, PCWSTR(exit.as_ptr()));
-                let mut point = POINT::default();
-                let _ = GetCursorPos(&mut point);
                 let selected = TrackPopupMenu(
                     menu,
                     TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON,
@@ -929,7 +977,8 @@ unsafe extern "system" fn taskbar_wnd_proc(
                         .collect();
                     let total_width = widths.iter().sum::<i32>()
                         + spacing * widths.len().saturating_sub(1) as i32;
-                    let mut x = (rect.right - total_width - 8).max(8);
+                    let content_right = rect.right - OVERLAY_INSET_PX;
+                    let mut x = (content_right - total_width).max(OVERLAY_INSET_PX);
                     let half = (rect.bottom - rect.top) / 2;
                     for (index, ((top, bottom, _), width)) in
                         columns.iter().zip(widths.iter()).enumerate()
@@ -937,14 +986,14 @@ unsafe extern "system" fn taskbar_wnd_proc(
                         for (row_index, line) in [top, bottom].iter().enumerate() {
                             // DrawTextW may dereference the pointer even with a zero
                             // count; an empty Vec supplies a dangling pointer.
-                            if line.is_empty() || x >= rect.right {
+                            if line.is_empty() || x >= content_right {
                                 continue;
                             }
                             let mut wide: Vec<u16> = line.encode_utf16().collect();
                             let mut row = RECT {
                                 left: x,
                                 top: row_index as i32 * half,
-                                right: (x + *width).min(rect.right),
+                                right: (x + *width).min(content_right),
                                 bottom: (row_index as i32 + 1) * half,
                             };
                             let _ = DrawTextW(
@@ -958,6 +1007,19 @@ unsafe extern "system" fn taskbar_wnd_proc(
                         let _ = index;
                     }
                 }
+            }
+            // Color-key layered windows do not support per-pixel alpha in
+            // this GDI path; use a subdued neutral 1 px divider instead.
+            if rect.right > rect.left && rect.bottom - rect.top > 12 {
+                let divider = RECT {
+                    left: rect.right - 1,
+                    right: rect.right,
+                    top: rect.top + 6,
+                    bottom: rect.bottom - 6,
+                };
+                let brush = CreateSolidBrush(RIGHT_DIVIDER_RGB);
+                let _ = FillRect(hdc, &divider, brush);
+                let _ = DeleteObject(brush.into());
             }
             let _ = SelectObject(hdc, old_font);
             let _ = DeleteObject(font.into());
@@ -981,4 +1043,31 @@ unsafe fn measure_text(hdc: windows::Win32::Graphics::Gdi::HDC, text: &str) -> i
         DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX,
     );
     (bounds.right - bounds.left).max(0)
+}
+
+#[cfg(test)]
+mod overlay_tests {
+    use super::*;
+
+    #[test]
+    fn right_margin_is_outside_the_window() {
+        assert_eq!(overlay_bounds(1920, 400, 1700, 100, 500), Some((1084, 516)));
+        assert_eq!(overlay_bounds(1920, 400, 1700, 200, 500), Some((984, 516)));
+        assert_eq!(overlay_bounds(1920, 400, 1700, 0, 500), Some((1184, 516)));
+    }
+
+    #[test]
+    fn constrained_space_never_consumes_the_margin() {
+        assert_eq!(overlay_bounds(1000, 500, 900, 200, 500), Some((500, 200)));
+        assert_eq!(overlay_bounds(1000, 500, 900, 400, 500), None);
+        assert_eq!(overlay_bounds(1000, 500, 900, 100, 0), None);
+    }
+
+    #[test]
+    fn context_menu_bounds_exclude_the_area_after_the_divider() {
+        let rect = RECT { left: 100, top: 20, right: 200, bottom: 60 };
+        assert!(point_in_rect(POINT { x: 199, y: 30 }, rect));
+        assert!(!point_in_rect(POINT { x: 200, y: 30 }, rect));
+        assert!(!point_in_rect(POINT { x: 250, y: 30 }, rect));
+    }
 }
