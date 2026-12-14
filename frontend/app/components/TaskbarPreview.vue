@@ -20,7 +20,9 @@ function previewInk(background: string, fallback: string) {
 const darkInk = computed(() => previewInk("#101116", "#ebebeb"));
 const lightInk = computed(() => previewInk("#e8ebf0", "#252936"));
 const stripStyle = computed(() => ({
-  gap: c.value.column_spacing + "px",
+  gap: "0px",
+  "--preview-group-gap": Math.max(1, c.value.column_spacing) + "px",
+  "--preview-divider-offset": Math.floor(Math.max(1, c.value.column_spacing) / 2) + "px",
   fontFamily: c.value.font_family,
   fontSize: c.value.font_size + "px",
   "--preview-ink-dark": darkInk.value,
@@ -114,7 +116,7 @@ function metric(id: string) {
           v-for="g in c.groups"
           :key="g.id"
           class="taskbar-group tw:flex tw:flex-col tw:justify-center tw:gap-[2px] tw:flex-none tw:min-w-0 tw:leading-[1.3]"
-          :style="{ width: g.width + 'px' }"
+          :style="{ '--preview-group-width': g.width + 'px' }"
         >
           <span>{{ metric(g.top) }}</span
           ><span>{{ metric(g.bottom) }}</span>
@@ -133,7 +135,18 @@ function metric(id: string) {
 .taskbar-preview .preview-chrome small{color:var(--preview-caption)}
 .taskbar-preview .taskbar-strip{background:var(--preview-bg);color:var(--preview-ink-dark,#ebebeb);border-top:1px solid var(--border)}
 .shell[data-theme="light"] .taskbar-preview .taskbar-strip{color:var(--preview-ink-light,#252936)}
-.taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain}
+.taskbar-preview .taskbar-strip>img{flex:none;object-fit:contain;margin-right:var(--preview-group-gap,16px)}
+.taskbar-preview .taskbar-group{
+  --preview-group-tail:var(--preview-group-gap,16px);
+  position:relative;box-sizing:border-box;
+  width:calc(var(--preview-group-width) + var(--preview-group-tail));
+  padding-right:var(--preview-group-tail)
+}
+.taskbar-preview .taskbar-group:last-child{--preview-group-tail:calc(var(--preview-divider-offset,8px) + 1px)}
+.taskbar-preview .taskbar-group::after{
+  content:"";position:absolute;left:calc(var(--preview-group-width) + var(--preview-divider-offset,8px));
+  top:2px;bottom:2px;width:1px;background:#707070;pointer-events:none
+}
 .taskbar-preview--compact{margin-top:8px;border:1px solid var(--border);border-radius:9px!important}
 .taskbar-preview--compact .taskbar-strip{min-height:34px!important;height:38px;padding:3px 6px!important;font-size:10px!important;scrollbar-width:thin}
 .taskbar-preview--compact .taskbar-group{line-height:1.15!important;gap:1px!important}
