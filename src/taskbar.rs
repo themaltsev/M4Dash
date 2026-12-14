@@ -818,11 +818,27 @@ fn overlay_bounds(
     }
     let right = notify_left.saturating_sub(margin.max(0)).clamp(0, taskbar_width);
     let available = right.saturating_sub(anchor_left.max(0));
-    if available <= 2 * OVERLAY_INSET_PX {
+    if available <= OVERLAY_INSET_PX + 1 {
         return None;
     }
-    let width = content_width.saturating_add(2 * OVERLAY_INSET_PX).min(available);
+    let width = content_width.saturating_add(OVERLAY_INSET_PX).min(available);
     Some((right - width, width))
+}
+
+// The last group owns half a gap plus the divider pixel. Its divider is
+// the actual right edge of the HWND; the tray margin stays outside it.
+fn group_divider_offset(spacing: i32) -> i32 {
+    spacing.max(1) / 2
+}
+
+fn group_layout_width(widths: &[i32], spacing: i32) -> i32 {
+    if widths.is_empty() {
+        return 0;
+    }
+    let spacing = spacing.max(1);
+    widths.iter().sum::<i32>()
+        + spacing * widths.len().saturating_sub(1) as i32
+        + group_divider_offset(spacing) + 1
 }
 
 fn point_in_rect(point: POINT, rect: RECT) -> bool {
@@ -879,7 +895,7 @@ fn measure_overlay_width(hwnd: HWND) -> i32 {
         let _ = DeleteObject(font.into());
         let _ = ReleaseDC(Some(hwnd), hdc);
     }
-    widths.iter().sum::<i32>() + spacing * widths.len().saturating_sub(1) as i32
+    group_layout_width(&widths, spacing)
 }
 
 unsafe extern "system" fn taskbar_wnd_proc(
@@ -975,26 +991,23 @@ unsafe extern "system" fn taskbar_wnd_proc(
                         .iter()
                         .map(|(_, _, width)| measure_text(hdc, &"0".repeat(usize::from(*width))))
                         .collect();
-                    let total_width = widths.iter().sum::<i32>()
-                        + spacing * widths.len().saturating_sub(1) as i32;
-                    let content_right = rect.right - OVERLAY_INSET_PX;
+                    let total_width = group_layout_width(&widths, spacing);
+                    let content_right = rect.right;
                     let mut x = (content_right - total_width).max(OVERLAY_INSET_PX);
                     let half = (rect.bottom - rect.top) / 2;
                     let divider_brush = CreateSolidBrush(GROUP_DIVIDER_RGB);
-                    for (index, ((top, bottom, _), width)) in
-                        columns.iter().zip(widths.iter()).enumerate()
-                    {
+                    for ((top, bottom, _), width) in columns.iter().zip(widths.iter()) {
                         for (row_index, line) in [top, bottom].iter().enumerate() {
                             // DrawTextW may dereference the pointer even with a zero
                             // count; an empty Vec supplies a dangling pointer.
-                            if line.is_empty() || x >= content_right {
+                            if line.is_empty() || x >= content_right - 1 {
                                 continue;
                             }
                             let mut wide: Vec<u16> = line.encode_utf16().collect();
                             let mut row = RECT {
                                 left: x,
                                 top: row_index as i32 * half,
-                                right: (x + *width).min(content_right),
+                                right: (x + *width).min(content_right - 1),
                                 bottom: (row_index as i32 + 1) * half,
                             };
                             let _ = DrawTextW(
@@ -1004,12 +1017,11 @@ unsafe extern "system" fn taskbar_wnd_proc(
                                 DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX,
                             );
                         }
-                        // Draw between groups, centered in their configured gap.
-                        // No divider after the last group or outside visible content.
-                        if index + 1 < widths.len() && rect.bottom - rect.top > 12 {
-                            let divider_x = x + *width + spacing / 2;
-                            let next_x = x + *width + spacing;
-                            if divider_x >= rect.left && next_x < content_right {
+                        // Every group, including the last, has a right divider.
+                        // The same midpoint calculation is used at every spacing.
+                        if rect.bottom - rect.top > 12 {
+                            let divider_x = x + *width + group_divider_offset(spacing);
+                            if divider_x >= rect.left && divider_x < content_right {
                                 let divider = RECT {
                                     left: divider_x,
                                     right: divider_x + 1,
@@ -1054,9 +1066,9 @@ mod overlay_tests {
 
     #[test]
     fn right_margin_is_outside_the_window() {
-        assert_eq!(overlay_bounds(1920, 400, 1700, 100, 500), Some((1084, 516)));
-        assert_eq!(overlay_bounds(1920, 400, 1700, 200, 500), Some((984, 516)));
-        assert_eq!(overlay_bounds(1920, 400, 1700, 0, 500), Some((1184, 516)));
+        assert_eq!(overlay_bounds(1920, 400, 1700, 100, 500), Some((1092, 508)));
+        assert_eq!(overlay_bounds(1920, 400, 1700, 200, 500), Some((992, 508)));
+        assert_eq!(overlay_bounds(1920, 400, 1700, 0, 500), Some((1192, 508)));
     }
 
     #[test]
@@ -1064,6 +1076,29 @@ mod overlay_tests {
         assert_eq!(overlay_bounds(1000, 500, 900, 200, 500), Some((500, 200)));
         assert_eq!(overlay_bounds(1000, 500, 900, 400, 500), None);
         assert_eq!(overlay_bounds(1000, 500, 900, 100, 0), None);
+    }
+
+    #[test]
+    fn dividers_follow_gap_midpoint_and_last_pixel_is_window_edge() {
+        for spacing in [0, 1, 2, 15, 16, 100] {
+            let gap = spacing.max(1);
+            let widths = [120, 180, 90];
+            let total = group_layout_width(&widths, spacing);
+            let mut x = OVERLAY_INSET_PX;
+            let right = x + total;
+            for (index, width) in widths.iter().enumerate() {
+                let divider = x + *width + group_divider_offset(spacing);
+                if index + 1 == widths.len() {
+                    assert_eq!(divider, right - 1);
+                } else {
+                    assert_eq!(divider - (x + *width), gap / 2);
+                    assert!(divider < x + *width + gap);
+                }
+                x += *width + gap;
+            }
+        }
+        assert_eq!(group_layout_width(&[], 20), 0);
+        assert_eq!(group_layout_width(&[100], 20), 111);
     }
 
     #[test]

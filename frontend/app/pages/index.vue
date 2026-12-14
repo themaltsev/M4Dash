@@ -220,7 +220,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       />
       <div class="device-list disk-device-list tw:grid tw:gap-[6px]">
         <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
-          <div>
+          <div class="disk-identity">
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
               ><input
                 type="checkbox"
@@ -232,7 +232,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
                     ($event.target as HTMLInputElement).checked,
                   )
                 "
-              /><strong>{{ title(disk.id, disk.name) }}</strong></label
+              /><strong :title="title(disk.id, disk.name)">{{ title(disk.id, disk.name) }}</strong></label
             ><small><template v-if="disk.detail">{{ disk.detail }} · </template>{{ gib(disk.used_bytes) }} / {{ gib(disk.total_bytes) }} · {{ diskUsagePct(disk) === null ? "—%" : fmt(diskUsagePct(disk)) + "%" }}</small>
           </div>
           <div class="io-values tw:grid tw:gap-[3px] tw:text-[color:var(--secondary)] tw:text-[11px] tw:whitespace-nowrap">
@@ -401,14 +401,52 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 </style>
 
 <style scoped>
-.disk-device-list{container-type:inline-size}
-.dashboard-grid .disk-device-list > .disk-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.dashboard-grid .disk-device-list > .disk-row > .io-values{grid-row:1;grid-column:2;display:grid;justify-items:end}
-.dashboard-grid .disk-device-list > .disk-row > div:first-child{min-width:0}
-.disk-display-controls{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;max-width:100%;min-width:0}
-.disk-display-controls :deep(.m4-select){max-width:100%}
-@container (min-width:500px){
-  .dashboard-grid .disk-device-list > .disk-row{grid-template-columns:minmax(0,1fr) auto auto}
-  .disk-display-controls{grid-column:3;grid-row:1}
+/* Adapt to the disk list's actual width, not the outer window.
+   Keep the selectors aligned across disks regardless of the selected label. */
+.disk-device-list{container:disk-items / inline-size}
+.dashboard-grid :deep(.card.art-card[data-hardware="disk"]) .disk-device-list > .disk-row{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) max-content;
+  grid-template-areas:"info rates" "controls controls";
+  align-items:center;
+  gap:6px 8px;
+  min-width:0;
+}
+.dashboard-grid .disk-device-list > .disk-row > .disk-identity{grid-area:info;min-width:0}
+.disk-identity .check-label strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.disk-identity small{margin-left:0;overflow-wrap:anywhere;line-height:1.35;font-size:11px}
+.dashboard-grid :deep(.card.art-card[data-hardware="disk"]) .disk-device-list > .disk-row > .io-values{
+  grid-area:rates;grid-row:auto;grid-column:auto;display:grid;justify-items:end;gap:3px
+}
+.disk-display-controls{
+  grid-area:controls;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;gap:5px;min-width:0;max-width:100%
+}
+.disk-display-controls :deep(.m4-select){
+  width:100%;min-width:0;max-width:100%;gap:4px;padding-inline:7px;box-sizing:border-box
+}
+.disk-display-controls :deep(.m4-select > svg){flex:none;width:12px;height:12px}
+@container disk-items (min-width:340px){
+  .dashboard-grid :deep(.card.art-card[data-hardware="disk"]) .disk-device-list > .disk-row{
+    grid-template-columns:minmax(0,1fr) max-content 108px;
+    grid-template-areas:"info rates controls";
+    gap:6px 8px
+  }
+  .disk-display-controls{grid-template-columns:minmax(0,1fr);gap:4px}
+}
+@container disk-items (min-width:440px){
+  .dashboard-grid :deep(.card.art-card[data-hardware="disk"]) .disk-device-list > .disk-row{
+    grid-template-columns:minmax(0,1fr) max-content max-content;
+    grid-template-areas:"info rates controls";
+    gap:8px
+  }
+  .disk-display-controls{grid-template-columns:104px 76px;gap:5px}
+}
+@container disk-items (min-width:520px){
+  .disk-display-controls{grid-template-columns:112px 86px;gap:6px}
+  .disk-identity small{margin-left:25px}
+}
+@media (pointer:fine){
+  .disk-display-controls :deep(.m4-select){height:28px;min-height:28px}
 }
 </style>
