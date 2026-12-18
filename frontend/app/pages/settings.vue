@@ -205,18 +205,16 @@ const updateDescription = computed(() => {
       </SettingRow>
     </GlassCard>
     <GlassCard class="span-6 tw:[grid-column:span_6] updates-card" title="Обновления" icon="refresh">
-      <template #action>
-        <div class="update-progress-state" :class="{ active: updateBusy }">
-          <div
-            class="update-progress"
-            role="progressbar"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            :aria-valuenow="updateProgressPct ?? undefined"
-            :aria-label="updateProgressLabel || 'Обновления не выполняются'"
-          ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
-        </div>
-      </template>
+      <div v-if="updateBusy" class="update-progress-state">
+        <div
+          class="update-progress"
+          role="progressbar"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="updateProgressPct ?? undefined"
+          :aria-label="updateProgressLabel"
+        ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
+      </div>
       <div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
@@ -254,12 +252,12 @@ const updateDescription = computed(() => {
 </template>
 
 <style scoped>
-/* Keep the indicator in the header action slot so it never pushes card content. */
-.update-progress-state{width:clamp(72px,22%,132px);min-width:72px;max-width:132px;opacity:.35;transition:opacity .18s ease}
-.update-progress-state.active{opacity:1}
+/* Overlay the progress bar in the header: it appears only while busy and never enters layout flow. */
+.update-progress-state{position:absolute;top:38px;right:20px;width:clamp(120px,30%,180px);height:8px;z-index:1}
+@media(max-width:520px){.update-progress-state{top:38px;right:16px;width:clamp(88px,28%,140px)}}
 .update-row{flex-wrap:wrap}
 .update-row>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
-.update-row>.button{flex:0 0 auto;min-width:0;max-width:100%;white-space:normal;text-align:center}
+.update-row>.button{flex:0 0 164px;width:164px;height:42px;min-width:164px;max-width:164px;padding:6px 10px;white-space:normal;text-align:center;line-height:1.2}
 .update-row>.button svg{flex:none}
 .update-progress{height:8px;overflow:hidden;border:1px solid var(--border);border-radius:999px;background:var(--control)}
 .update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}
