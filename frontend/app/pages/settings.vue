@@ -205,17 +205,18 @@ const updateDescription = computed(() => {
       </SettingRow>
     </GlassCard>
     <GlassCard class="span-6 tw:[grid-column:span_6] updates-card" title="Обновления" icon="refresh">
-      <div v-if="updateBusy" class="update-progress-state">
-        <div
-          class="update-progress"
-          role="progressbar"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-valuenow="updateProgressPct ?? undefined"
-          :aria-label="updateProgressLabel"
-        ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
-        <small>{{ updateProgressLabel }}</small>
-      </div>
+      <template #action>
+        <div class="update-progress-state" :class="{ active: updateBusy }">
+          <div
+            class="update-progress"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="updateProgressPct ?? undefined"
+            :aria-label="updateProgressLabel || 'Обновления не выполняются'"
+          ><div :class="{ indeterminate: updateProgressIndeterminate }" :style="updateProgressPct === null ? {} : { width: `${updateProgressPct}%` }" /></div>
+        </div>
+      </template>
       <div class="update-row tw:flex tw:items-center tw:gap-[12px]">
         <div>
           <small class="muted">Текущая версия</small>
@@ -253,9 +254,9 @@ const updateDescription = computed(() => {
 </template>
 
 <style scoped>
-/* Progress belongs to the card body, not the shrinking header action slot. */
-.update-progress-state{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;width:100%;min-width:0;max-width:100%;margin:0 0 16px}
-.update-progress-state small{font-size:11px;color:var(--secondary);overflow-wrap:anywhere}
+/* Keep the indicator in the header action slot so it never pushes card content. */
+.update-progress-state{width:clamp(72px,22%,132px);min-width:72px;max-width:132px;opacity:.35;transition:opacity .18s ease}
+.update-progress-state.active{opacity:1}
 .update-row{flex-wrap:wrap}
 .update-row>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
 .update-row>.button{flex:0 0 auto;min-width:0;max-width:100%;white-space:normal;text-align:center}
