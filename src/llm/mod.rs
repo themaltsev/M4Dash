@@ -198,10 +198,11 @@ fn ollama_snapshot(root: serde_json::Value) -> Option<LlmSnapshot> {
     let model = first.and_then(|m| m.get("name").or_else(|| m.get("model")))
         .and_then(|v| v.as_str()).map(str::to_owned);
     let vram_used = first.and_then(|m| m.get("size_vram")).and_then(|v| v.as_u64());
+    let ctx_total = first.and_then(|m| m.get("context_length")).and_then(|v| v.as_u64());
     Some(LlmSnapshot {
         server_available: true, model: model.clone(),
         phase: if model.is_some() { LlmPhase::Idle } else { LlmPhase::NoModel },
-        vram_used, ..Default::default()
+        vram_used, ctx_total, ..Default::default()
     })
 }
 
@@ -227,6 +228,34 @@ fn llama_cpp_snapshot(models: serde_json::Value, slots: Option<serde_json::Value
     })
 }
 
+// Optional llama.cpp Prometheus metrics (--metrics). Only report measured
+// values; counters alone do not prove the current request phase or live TPS.
+fn llama_cpp_metrics(snapshot: &mut LlmSnapshot, metrics: &str) {
+    fn metric(text: &str, names: &[&str]) -> Option<f64> {
+        text.lines().filter(|line| !line.starts_with('#')).find_map(|line| {
+            let (name, value) = line.split_once(char::is_whitespace)?;
+            if !names.iter().any(|wanted| name == *wanted) { return None; }
+            value.trim().split_whitespace().next()?.parse::<f64>().ok()
+                .filter(|v| v.is_finite() && *v >= 0.0)
+        })
+    }
+    let processing = metric(metrics, &["llamacpp:requests_processing", "llamacpp_requests_processing"]);
+    let deferred = metric(metrics, &["llamacpp:requests_deferred", "llamacpp_requests_deferred"]);
+    if snapshot.model.is_some() && processing.unwrap_or(0.0) > 0.0 {
+        snapshot.phase = LlmPhase::Preparing;
+    }
+    // Do not infer Prefill/Decode from queue size: both require phase-specific evidence.
+    if snapshot.model.is_some() && deferred.unwrap_or(0.0) > 0.0
+        && snapshot.phase == LlmPhase::Idle {
+        snapshot.phase = LlmPhase::Preparing;
+    }
+    if let Some(tokens) = metric(metrics, &["llamacpp:kv_cache_usage_ratio", "llamacpp_kv_cache_usage_ratio"]) {
+        if let Some(total) = snapshot.ctx_total {
+            snapshot.ctx_used = Some((tokens.min(1.0) * total as f64).round() as u64);
+        }
+    }
+}
+
 async fn poll_external(api: &reqwest::Client, provider: LlmProvider, settings: &Settings) -> Option<LlmSnapshot> {
     match provider {
         LlmProvider::Ollama => {
@@ -244,7 +273,16 @@ async fn poll_external(api: &reqwest::Client, provider: LlmProvider, settings: &
                 Ok(r) if r.status().is_success() => r.json().await.ok(),
                 _ => None,
             };
-            llama_cpp_snapshot(models, slots)
+            let mut snapshot = llama_cpp_snapshot(models, slots)?;
+            // Metrics are optional and disabled on many default llama.cpp builds.
+            if let Ok(response) = api.get(format!("{base}/metrics")).send().await {
+                if response.status().is_success() {
+                    if let Ok(body) = response.text().await {
+                        llama_cpp_metrics(&mut snapshot, &body);
+                    }
+                }
+            }
+            Some(snapshot)
         }
         _ => None,
     }
@@ -787,5 +825,25 @@ mod external_provider_tests {
         assert_eq!(active.phase,LlmPhase::Preparing);
         assert_eq!(active.ctx_used,Some(100));
         assert_eq!(active.ctx_total,Some(4096));
+    }
+}
+
+#[cfg(test)]
+mod extended_external_metrics_tests {
+    use super::*;
+    #[test]
+    fn ollama_context_is_reported_without_inventing_speed() {
+        let s = ollama_snapshot(serde_json::json!({"models":[{"name":"qwen:latest","size_vram":1024,"context_length":8192}]})).unwrap();
+        assert_eq!(s.ctx_total, Some(8192));
+        assert_eq!(s.vram_used, Some(1024));
+        assert_eq!(s.speed_tps, None);
+    }
+    #[test]
+    fn llama_metrics_are_optional_and_only_update_supported_fields() {
+        let mut s = llama_cpp_snapshot(serde_json::json!({"data":[{"id":"model.gguf"}]}), None).unwrap();
+        llama_cpp_metrics(&mut s, "# HELP test\nllamacpp:requests_processing 1\nllamacpp:kv_cache_usage_ratio 0.5\n");
+        assert_eq!(s.phase, LlmPhase::Preparing);
+        assert_eq!(s.speed_tps, None);
+        assert_eq!(s.prefill_tps, None);
     }
 }
