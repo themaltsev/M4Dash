@@ -317,7 +317,7 @@ fn taskbar_metric(
             parts.join(" ")
         }
         "llm" if settings.show_llm => {
-            let phase = crate::i18n::llm_phase_label(settings.language, llm.phase);
+            let phase = taskbar_llm_phase_label(llm.phase);
             let rate = crate::llm::taskbar_speed(llm);
             let label = if matches!(
                 llm.phase,
@@ -332,7 +332,7 @@ fn taskbar_metric(
                     .unwrap_or_else(|| name("llm", "LLM"))
             };
             format!(
-                "{label}: {phase}{}",
+                "{label} · {phase}{}",
                 rate.map(|(v, approximate)| format!(
                     " · {}{v:.1} t/s",
                     if approximate { "~" } else { "" }
@@ -456,6 +456,21 @@ fn taskbar_metric(
         _ => return None,
     };
     Some(value)
+}
+
+// Keep the taskbar's compact technical states in English regardless of GUI language.
+fn taskbar_llm_phase_label(phase: crate::llm::LlmPhase) -> &'static str {
+    use crate::llm::LlmPhase;
+    match phase {
+        LlmPhase::Pp | LlmPhase::Preparing => "Prefill",
+        LlmPhase::Tg => "Decode",
+        LlmPhase::Loading => "Loading",
+        LlmPhase::Unloading => "Unloading",
+        LlmPhase::Idle => "Idle",
+        LlmPhase::Offline => "Offline",
+        LlmPhase::Unknown => "Unknown",
+        LlmPhase::NoModel => "No Model",
+    }
 }
 
 fn compact_model_name(model: &str) -> String {
