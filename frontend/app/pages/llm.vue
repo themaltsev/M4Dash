@@ -8,6 +8,19 @@ const providerOptions = [
   {value:"rustingstrata",label:"RustingStrata"},
   {value:"lmstudio",label:"LM Studio"},
 ] as const;
+// One endpoint editor; each provider keeps its own persisted address.
+const selectedEndpoint = computed({
+  get: () => c.value.llm_provider === "rustingstrata" ? c.value.strata_api : c.value.llm_api,
+  set: (url: string) => {
+    if (c.value.llm_provider === "rustingstrata") c.value.strata_api = url;
+    else c.value.llm_api = url;
+  },
+});
+const endpointHint = computed(() => c.value.llm_provider === "automatic"
+  ? "Автоопределение: RustingStrata → LM Studio. Здесь редактируется адрес LM Studio; адрес RustingStrata доступен при выборе этого провайдера."
+  : c.value.llm_provider === "lmstudio"
+    ? "LMS CLI определяется автоматически для расширенной локальной телеметрии."
+    : "Подключение выполняет Rust-агент; браузер напрямую к inference API не обращается.");
 const activeProvider = computed(() => l.value?.provider ?? (c.value.llm_provider === "rustingstrata" ? "RustingStrata" : c.value.llm_provider === "lmstudio" ? "LM Studio" : "Автоопределение"));
 const activeEndpoint = computed(() => l.value?.provider === "RustingStrata"
   ? c.value.strata_api
@@ -150,36 +163,21 @@ function clearHistory() {
       class="span-12 tw:[grid-column:span_12]"
       title="Провайдер LLM"
       icon="settings"
-      subtitle="Автоматический режим: RustingStrata → LM Studio"
+      subtitle="Выберите движок и настройте его адрес API"
       ><fieldset :disabled="!d.canEdit.value">
-        <SettingRow label="Режим провайдера"
-          ><M4Select v-model="c.llm_provider" :options="providerOptions" label="Провайдер LLM" /></SettingRow
-        >
-        <div class="provider-grid tw:grid tw:grid-cols-2 tw:gap-[16px] tw:mt-[16px]" :class="{ 'provider-grid-single': c.llm_provider !== 'automatic' }">
-          <div v-if="c.llm_provider !== 'rustingstrata'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
-            <h3>LM Studio</h3>
-            <label
-              >Адрес API<input
-                v-model="c.llm_api"
-                type="url"
-                placeholder="http://127.0.0.1:1234" /></label
-            >
-            <p class="muted">LMS CLI определяется автоматически для расширенной локальной телеметрии.</p>
+        <div class="llm-provider-config">
+          <div class="llm-provider-field">
+            <label for="llm-provider-select">Провайдер</label>
+            <M4Select id="llm-provider-select" v-model="c.llm_provider" :options="providerOptions" label="Провайдер LLM" />
           </div>
-          <div v-if="c.llm_provider !== 'lmstudio'" class="subcard tw:rounded-[14px] tw:p-[17px] tw:min-w-0">
-            <h3>RustingStrata</h3>
-            <label
-              >Адрес API<input
-                v-model="c.strata_api"
-                type="url"
-                placeholder="Адрес сервера на текущей машине"
-            /></label>
-            <p class="muted">
-              Используется адрес из настроек Rust-агента. Frontend напрямую к
-              inference API не подключается.
-            </p>
+          <div class="llm-provider-field">
+            <label for="llm-endpoint">Адрес API</label>
+            <input id="llm-endpoint" v-model="selectedEndpoint" type="url"
+              :placeholder="c.llm_provider === 'rustingstrata' ? 'http://127.0.0.1:18082' : 'http://127.0.0.1:1234'"
+              autocomplete="url" spellcheck="false" />
           </div>
         </div>
+        <p class="muted llm-provider-hint">{{ endpointHint }}</p>
       </fieldset></GlassCard
     >
     <GlassCard
@@ -222,4 +220,13 @@ function clearHistory() {
 /* Keep the LLM history legend comfortably above the card's bottom edge. */
 .llm-hero{padding-bottom:30px}
 .llm-hero :deep(.signature-chart){margin-bottom:8px}
+</style>
+
+<style scoped>
+.llm-provider-config{display:grid;grid-template-columns:minmax(160px,220px) minmax(0,1fr);gap:14px;align-items:end}
+.llm-provider-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.llm-provider-field>label{font-size:12px;font-weight:600;color:var(--secondary)}
+.llm-provider-field>input{width:100%;min-width:0;box-sizing:border-box}
+.llm-provider-hint{margin-top:12px;line-height:1.5}
+@media(max-width:560px){.llm-provider-config{grid-template-columns:minmax(0,1fr)}}
 </style>
