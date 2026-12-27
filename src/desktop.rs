@@ -78,6 +78,7 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
         let theme_proxy = self.proxy.clone();
         let webview = match WebViewBuilder::new()
             .with_url(&url)
+            .with_context_menu(false)
             .with_navigation_handler(|url| url.starts_with("http://127.0.0.1:17856/"))
             .with_ipc_handler(move |request| match request.body().as_str() {
                 "theme:dark" => {

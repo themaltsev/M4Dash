@@ -459,16 +459,14 @@ fn taskbar_metric(
 }
 
 fn compact_model_name(model: &str) -> String {
-    let mut chars = model.chars();
-    let mut prefix = chars.by_ref().take(15).collect::<String>();
-    if chars.next().is_some() {
-        prefix = prefix.chars().take(14).collect();
-        while matches!(prefix.chars().last(), Some('-' | '_' | '.' | ' ')) {
-            prefix.pop();
-        }
-        prefix.push('…');
+    // Taskbar shows the model family/version, not quantization or checkpoint suffixes.
+    // Examples: Qwen4-35B-A3B-UD-Q4_K_M -> Qwen4, Qwen3.8-4B -> Qwen3.8.
+    let trimmed = model.trim();
+    let first = trimmed.split(['-', '_', ' ', '/']).next().unwrap_or("");
+    if !first.is_empty() {
+        return first.to_owned();
     }
-    prefix
+    "LLM".to_owned()
 }
 
 /// Update the native taskbar child from a background worker. The egui viewport

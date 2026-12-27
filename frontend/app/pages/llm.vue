@@ -100,7 +100,7 @@ function clearHistory() {
           ><i />{{ phaseLabel(l?.phase) }}</span
         ></template
       >
-      <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:mb-[28px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
+      <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:leading-[1.2] tw:mb-[36px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
       <div class="llm-stats tw:grid tw:grid-cols-3 tw:gap-[12px]">
         <div>
           <small>{{ liveIsEstimate ? "Оценка по последнему Prefill" : `Текущая скорость · ${phaseLabel(l?.phase)}` }}</small
@@ -217,3 +217,9 @@ function clearHistory() {
     >
   </div>
 </template>
+
+<style scoped>
+/* Keep the LLM history legend comfortably above the card's bottom edge. */
+.llm-hero{padding-bottom:30px}
+.llm-hero :deep(.signature-chart){margin-bottom:8px}
+</style>
