@@ -7,26 +7,39 @@ const providerOptions = [
   {value:"automatic",label:"Автоопределение"},
   {value:"rustingstrata",label:"RustingStrata"},
   {value:"lmstudio",label:"LM Studio"},
+  {value:"llamacpp",label:"llama.cpp"},
+  {value:"ollama",label:"Ollama"},
 ] as const;
 // One endpoint editor; each provider keeps its own persisted address.
 const selectedEndpoint = computed({
-  get: () => c.value.llm_provider === "rustingstrata" ? c.value.strata_api : c.value.llm_api,
+  get: () => ({rustingstrata:c.value.strata_api, llamacpp:c.value.llama_cpp_api, ollama:c.value.ollama_api, lmstudio:c.value.llm_api, automatic:c.value.llm_api}[c.value.llm_provider]),
   set: (url: string) => {
-    if (c.value.llm_provider === "rustingstrata") c.value.strata_api = url;
-    else c.value.llm_api = url;
+    switch (c.value.llm_provider) {
+      case "rustingstrata": c.value.strata_api = url; break;
+      case "llamacpp": c.value.llama_cpp_api = url; break;
+      case "ollama": c.value.ollama_api = url; break;
+      default: c.value.llm_api = url;
+    }
   },
 });
 const endpointHint = computed(() => c.value.llm_provider === "automatic"
   ? "Автоопределение: RustingStrata → LM Studio. Здесь редактируется адрес LM Studio; адрес RustingStrata доступен при выборе этого провайдера."
   : c.value.llm_provider === "lmstudio"
     ? "LMS CLI определяется автоматически для расширенной локальной телеметрии."
-    : "Подключение выполняет Rust-агент; браузер напрямую к inference API не обращается.");
-const activeProvider = computed(() => l.value?.provider ?? (c.value.llm_provider === "rustingstrata" ? "RustingStrata" : c.value.llm_provider === "lmstudio" ? "LM Studio" : "Автоопределение"));
-const activeEndpoint = computed(() => l.value?.provider === "RustingStrata"
-  ? c.value.strata_api
-  : l.value?.provider === "LM Studio"
-    ? c.value.llm_api
-    : c.value.llm_provider === "rustingstrata" ? c.value.strata_api : c.value.llm_api);
+    : c.value.llm_provider === "llamacpp"
+      ? "Читаем /v1/models и /slots (запуск сервера с --slots)."
+      : c.value.llm_provider === "ollama"
+        ? "Читаем /api/ps. Скорость генерации этот endpoint не предоставляет."
+        : "Подключение выполняет Rust-агент; браузер напрямую к inference API не обращается.");
+const activeProvider = computed(() => l.value?.provider ?? ({rustingstrata:"RustingStrata",lmstudio:"LM Studio",llamacpp:"llama.cpp",ollama:"Ollama",automatic:"Автоопределение"}[c.value.llm_provider]));
+const activeEndpoint = computed(() => {
+  switch (l.value?.provider ?? c.value.llm_provider) {
+    case "RustingStrata": case "rustingstrata": return c.value.strata_api;
+    case "llama.cpp": case "llamacpp": return c.value.llama_cpp_api;
+    case "Ollama": case "ollama": return c.value.ollama_api;
+    default: return c.value.llm_api;
+  }
+});
 const vramPct = computed(() =>
   finite(l.value?.vram_used_bytes) &&
   finite(l.value?.vram_total_bytes) &&
@@ -173,7 +186,7 @@ function clearHistory() {
           <div class="llm-provider-field">
             <label for="llm-endpoint">Адрес API</label>
             <input id="llm-endpoint" v-model="selectedEndpoint" type="url"
-              :placeholder="c.llm_provider === 'rustingstrata' ? 'http://127.0.0.1:18082' : 'http://127.0.0.1:1234'"
+              :placeholder="c.llm_provider === 'rustingstrata' ? 'http://127.0.0.1:18082' : c.llm_provider === 'llamacpp' ? 'http://127.0.0.1:8080' : c.llm_provider === 'ollama' ? 'http://127.0.0.1:11434' : 'http://127.0.0.1:1234'"
               autocomplete="url" spellcheck="false" />
           </div>
         </div>

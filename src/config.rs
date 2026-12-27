@@ -126,6 +126,8 @@ pub enum LlmProvider {
     Automatic,
     LmStudio,
     RustingStrata,
+    LlamaCpp,
+    Ollama,
 }
 
 impl ThemeMode {
@@ -288,6 +290,8 @@ pub struct Settings {
     pub llm_provider: LlmProvider,
     pub llm_api: String,
     pub strata_api: String,
+    pub llama_cpp_api: String,
+    pub ollama_api: String,
     pub lms_path: String,
     pub show_taskbar: bool,
     #[serde(default = "default_check_updates_on_start")]
@@ -346,6 +350,8 @@ impl Default for Settings {
             llm_provider: LlmProvider::Automatic,
             llm_api: "http://127.0.0.1:1234".into(),
             strata_api: "http://127.0.0.1:18082".into(),
+            llama_cpp_api: "http://127.0.0.1:8080".into(),
+            ollama_api: "http://127.0.0.1:11434".into(),
             lms_path: String::new(),
             show_taskbar: true,
             check_updates_on_start: default_check_updates_on_start(),

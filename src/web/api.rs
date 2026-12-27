@@ -150,6 +150,8 @@ struct FrontSettings {
     llm_provider: String,
     llm_api: String,
     strata_api: String,
+    llama_cpp_api: String,
+    ollama_api: String,
     lms_path: String,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -505,10 +507,14 @@ fn front_settings(s: &NativeSettings, autostart_enabled: bool) -> FrontSettings 
             LlmProvider::Automatic => "automatic",
             LlmProvider::LmStudio => "lmstudio",
             LlmProvider::RustingStrata => "rustingstrata",
+            LlmProvider::LlamaCpp => "llamacpp",
+            LlmProvider::Ollama => "ollama",
         }
         .into(),
         llm_api: s.llm_api.clone(),
         strata_api: s.strata_api.clone(),
+        llama_cpp_api: s.llama_cpp_api.clone(),
+        ollama_api: s.ollama_api.clone(),
         lms_path: s.lms_path.clone(),
     }
 }
@@ -537,11 +543,15 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
         "automatic" => LlmProvider::Automatic,
         "lmstudio" => LlmProvider::LmStudio,
         "rustingstrata" => LlmProvider::RustingStrata,
+        "llamacpp" => LlmProvider::LlamaCpp,
+        "ollama" => LlmProvider::Ollama,
         _ => return Err("Некорректный LLM provider".into()),
     };
     for (key, value) in [
         ("LM Studio API", &front.llm_api),
         ("RustingStrata API", &front.strata_api),
+        ("llama.cpp API", &front.llama_cpp_api),
+        ("Ollama API", &front.ollama_api),
     ] {
         if !value.starts_with("http://127.0.0.1:") && !value.starts_with("http://localhost:") {
             return Err(format!("{key}: разрешены только localhost адреса"));
@@ -549,6 +559,8 @@ fn apply_front_settings(native: &mut NativeSettings, front: &FrontSettings) -> R
     }
     native.llm_api = front.llm_api.chars().take(512).collect();
     native.strata_api = front.strata_api.chars().take(512).collect();
+    native.llama_cpp_api = front.llama_cpp_api.chars().take(512).collect();
+    native.ollama_api = front.ollama_api.chars().take(512).collect();
     native.lms_path = front.lms_path.chars().take(1024).collect();
     native.custom_names = front
         .aliases

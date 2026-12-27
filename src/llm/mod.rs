@@ -89,7 +89,9 @@ pub fn start(
                     tick.tick().await;
                     let now = Instant::now();
                     let current = read_settings(&poll_settings);
-                    let snapshot = if current.llm_provider != LlmProvider::LmStudio {
+                    let snapshot = if matches!(current.llm_provider, LlmProvider::LlamaCpp | LlmProvider::Ollama) {
+                        poll_external(&poll_api, current.llm_provider, &current).await
+                    } else if current.llm_provider != LlmProvider::LmStudio {
                         let base = current.strata_api.trim_end_matches('/');
                         match poll_api.get(format!("{base}/api/stats")).send().await {
                             Ok(r) if r.status().is_success() => r.json::<RustingStrataStats>().await.ok()
@@ -123,7 +125,7 @@ pub fn start(
             let mut mode_tick = time::interval(Duration::from_secs(1));
             loop {
                 let current = read_settings(&settings);
-                if current.llm_provider == LlmProvider::RustingStrata {
+                if !matches!(current.llm_provider, LlmProvider::Automatic | LlmProvider::LmStudio) {
                     time::sleep(Duration::from_secs(1)).await;
                     continue;
                 }
@@ -151,7 +153,7 @@ pub fn start(
                                     _ => break,
                                 },
                                 _ = inventory_tick.tick() => {
-                                    if read_settings(&settings).llm_provider == LlmProvider::RustingStrata { break; }
+                                    if !matches!(read_settings(&settings).llm_provider, LlmProvider::Automatic | LlmProvider::LmStudio) { break; }
                                     let base = read_settings(&settings).llm_api.trim_end_matches('/').to_owned();
                                     let response = api.get(format!("{base}/api/v1/models")).send().await;
                                     let inventory = match response { Ok(r) if r.status().is_success()=>r.json::<serde_json::Value>().await.ok(), _=>None };
@@ -162,7 +164,7 @@ pub fn start(
                                     publish_selected(&out, &lm_snapshot, &strata_snapshot, &settings, poll_event_tx.as_ref());
                                 },
                                 _ = mode_tick.tick() => {
-                                    if read_settings(&settings).llm_provider == LlmProvider::RustingStrata { break; }
+                                    if !matches!(read_settings(&settings).llm_provider, LlmProvider::Automatic | LlmProvider::LmStudio) { break; }
                                 },
                             }
                         }
@@ -171,7 +173,7 @@ pub fn start(
                 } else {
                     tokio::select! {
                         _ = inventory_tick.tick() => {
-                            if read_settings(&settings).llm_provider == LlmProvider::RustingStrata { continue; }
+                            if !matches!(read_settings(&settings).llm_provider, LlmProvider::Automatic | LlmProvider::LmStudio) { continue; }
                             let base = read_settings(&settings).llm_api.trim_end_matches('/').to_owned();
                             let response = api.get(format!("{base}/api/v1/models")).send().await;
                             let inventory = match response { Ok(r) if r.status().is_success()=>r.json::<serde_json::Value>().await.ok(), _=>None };
@@ -187,6 +189,65 @@ pub fn start(
             }
         });
     }).expect("spawn llm collector");
+}
+
+
+fn ollama_snapshot(root: serde_json::Value) -> Option<LlmSnapshot> {
+    let models = root.get("models")?.as_array()?;
+    let first = models.first();
+    let model = first.and_then(|m| m.get("name").or_else(|| m.get("model")))
+        .and_then(|v| v.as_str()).map(str::to_owned);
+    let vram_used = first.and_then(|m| m.get("size_vram")).and_then(|v| v.as_u64());
+    Some(LlmSnapshot {
+        server_available: true, model: model.clone(),
+        phase: if model.is_some() { LlmPhase::Idle } else { LlmPhase::NoModel },
+        vram_used, ..Default::default()
+    })
+}
+
+fn llama_cpp_snapshot(models: serde_json::Value, slots: Option<serde_json::Value>) -> Option<LlmSnapshot> {
+    let entries = models.get("data")?.as_array()?;
+    let model = entries.iter().find_map(|m| m.get("id").and_then(|v| v.as_str()))
+        .map(str::to_owned);
+    let slots = slots.as_ref().and_then(|v| v.as_array());
+    let active = slots.map(|rows| rows.iter().any(|slot|
+        slot.get("is_processing").and_then(|v| v.as_bool()).unwrap_or(false)
+    )).unwrap_or(false);
+    let ctx_used = slots.and_then(|rows| rows.iter().filter_map(|slot|
+        slot.get("n_past").and_then(|v| v.as_u64())
+    ).max());
+    let ctx_total = slots.and_then(|rows| rows.iter().filter_map(|slot|
+        slot.get("n_ctx").and_then(|v| v.as_u64())
+    ).max());
+    Some(LlmSnapshot {
+        server_available: true, model: model.clone(),
+        phase: if model.is_none() { LlmPhase::NoModel }
+            else if active { LlmPhase::Preparing } else { LlmPhase::Idle },
+        ctx_used, ctx_total, ..Default::default()
+    })
+}
+
+async fn poll_external(api: &reqwest::Client, provider: LlmProvider, settings: &Settings) -> Option<LlmSnapshot> {
+    match provider {
+        LlmProvider::Ollama => {
+            let base = settings.ollama_api.trim_end_matches('/');
+            let response = api.get(format!("{base}/api/ps")).send().await.ok()?;
+            if !response.status().is_success() { return None; }
+            ollama_snapshot(response.json().await.ok()?)
+        }
+        LlmProvider::LlamaCpp => {
+            let base = settings.llama_cpp_api.trim_end_matches('/');
+            let response = api.get(format!("{base}/v1/models")).send().await.ok()?;
+            if !response.status().is_success() { return None; }
+            let models = response.json().await.ok()?;
+            let slots = match api.get(format!("{base}/slots")).send().await {
+                Ok(r) if r.status().is_success() => r.json().await.ok(),
+                _ => None,
+            };
+            llama_cpp_snapshot(models, slots)
+        }
+        _ => None,
+    }
 }
 
 fn strata_snapshot_from_models(root: serde_json::Value) -> Option<LlmSnapshot> {
@@ -533,6 +594,14 @@ fn publish_selected(
             }),
             "RustingStrata",
         ),
+        LlmProvider::LlamaCpp | LlmProvider::Ollama => (
+            preferred.unwrap_or(LlmSnapshot {
+                server_available: false,
+                phase: LlmPhase::Offline,
+                ..Default::default()
+            }),
+            if current.llm_provider == LlmProvider::LlamaCpp { "llama.cpp" } else { "Ollama" },
+        ),
     };
     selected.provider = Some(provider.to_owned());
     if let Ok(mut current) = out.write() {
@@ -695,5 +764,28 @@ mod phase_scenario_tests {
             crate::i18n::llm_phase_label(crate::config::Language::Russian, LlmPhase::Idle),
             "Ожидание"
         );
+    }
+}
+
+#[cfg(test)]
+mod external_provider_tests {
+    use super::*;
+    #[test]
+    fn ollama_loaded_and_empty() {
+        let loaded = ollama_snapshot(serde_json::json!({"models":[{"name":"qwen3:8b","size_vram":2048}]})).unwrap();
+        assert_eq!(loaded.model.as_deref(),Some("qwen3:8b"));
+        assert_eq!(loaded.vram_used,Some(2048));
+        assert_eq!(loaded.phase,LlmPhase::Idle);
+        assert_eq!(ollama_snapshot(serde_json::json!({"models":[]})).unwrap().phase,LlmPhase::NoModel);
+        assert!(ollama_snapshot(serde_json::json!({"error":"failed"})).is_none());
+    }
+    #[test]
+    fn llama_slots_are_optional() {
+        let models=serde_json::json!({"data":[{"id":"qwen.gguf"}]});
+        assert_eq!(llama_cpp_snapshot(models.clone(),None).unwrap().phase,LlmPhase::Idle);
+        let active=llama_cpp_snapshot(models,Some(serde_json::json!([{"is_processing":true,"n_past":100,"n_ctx":4096}]))).unwrap();
+        assert_eq!(active.phase,LlmPhase::Preparing);
+        assert_eq!(active.ctx_used,Some(100));
+        assert_eq!(active.ctx_total,Some(4096));
     }
 }

@@ -113,9 +113,11 @@ export type Settings = {
   units: Record<string, "MB/s" | "Mbit/s">;
   disk_percent_modes?: Record<string, DiskPercentMode>;
   custom_fonts: Record<string, string>;
-  llm_provider: "automatic" | "rustingstrata" | "lmstudio";
+  llm_provider: "automatic" | "rustingstrata" | "lmstudio" | "llamacpp" | "ollama";
   llm_api: string;
   strata_api: string;
+  llama_cpp_api: string;
+  ollama_api: string;
   lms_path: string;
 };
 /** Individual motherboard sensors follow the native widget's opt-in default. */
@@ -190,6 +192,8 @@ export function defaults(): Settings {
     llm_provider: "automatic",
     llm_api: "http://127.0.0.1:1234",
     strata_api: "",
+    llama_cpp_api: "http://127.0.0.1:8080",
+    ollama_api: "http://127.0.0.1:11434",
     lms_path: "",
   };
 }
