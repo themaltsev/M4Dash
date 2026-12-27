@@ -13,7 +13,7 @@ use winit::{
     event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy},
     window::{Window, WindowId},
 };
-use wry::{WebView, WebViewBuilder};
+use wry::{WebView, WebViewBuilder, WebViewBuilderExtWindows};
 
 const SHOW_ID: &str = "m4dash.show";
 const QUIT_ID: &str = "m4dash.quit";
