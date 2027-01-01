@@ -50,6 +50,9 @@ try {
         }
     } catch { Write-ProviderDiagnostic "Memory SMBIOS query failed: $($_.Exception.Message)" }
 
+    # Enumerate mapped network drives periodically; never probe remote paths.
+    $networkDisks = @()
+    $networkDisksUpdated = [datetime]::MinValue
     function Update-BoardHardware($hardware, $sensors) {
         try {
             $hardware.Update()
@@ -71,6 +74,20 @@ try {
     }
 
     while ($true) {
+        if (((Get-Date) - $networkDisksUpdated).TotalSeconds -ge 30) {
+            try {
+                $networkDisks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=4' -ErrorAction Stop | ForEach-Object {
+                    [ordered]@{
+                        id = 'network:' + [string]$_.DeviceID
+                        name = [string]$_.DeviceID
+                        path = [string]$_.ProviderName
+                        totalBytes = if ($null -ne $_.Size) { [double]$_.Size } else { $null }
+                        usedBytes = if ($null -ne $_.Size -and $null -ne $_.FreeSpace) { [double]$_.Size - [double]$_.FreeSpace } else { $null }
+                    }
+                })
+            } catch { Write-ProviderDiagnostic "Network drives query failed: $($_.Exception.Message)" }
+            $networkDisksUpdated = Get-Date
+        }
         $cpuName = $null
         $cpuTemp = $null
         $cpuTempName = $null
@@ -134,6 +151,7 @@ try {
             cpuTemperatureC = $cpuTemp
             cpuTemperatureSensor = $cpuTempName
             cpuFrequencyMhz = $cpuFrequencyMhz
+            networkDisks = @($networkDisks)
             memoryModules = @($memoryModules)
             memoryType = $memoryType
             memorySpeedMhz = $memorySpeedMhz

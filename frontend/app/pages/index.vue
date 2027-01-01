@@ -18,10 +18,12 @@ function setDiskPercentMode(id: string, mode: DiskPercentMode) {
 }
 const networkTotalUnit = computed(() => unit("network:total"));
 const diskAggregateUnit = computed(() => c.value.units["disk:__aggregate__"] ?? "MB/s");
+const localDisks = computed(() => s.value.disks.filter(disk => disk.kind !== "network"));
+const networkDisks = computed(() => s.value.disks.filter(disk => disk.kind === "network"));
 const diskTotal = computed(() => {
   const total = (key: "read_bps" | "write_bps") =>
-    s.value.disks.length > 0 && s.value.disks.every(disk => finite(disk[key]))
-      ? s.value.disks.reduce((sum, disk) => sum + (disk[key] ?? 0), 0)
+    localDisks.value.length > 0 && localDisks.value.every(disk => finite(disk[key]))
+      ? localDisks.value.reduce((sum, disk) => sum + (disk[key] ?? 0), 0)
       : null;
   return { read_bps: total("read_bps"), write_bps: total("write_bps") };
 });
@@ -200,8 +202,9 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
         :max="maxDisk()"
         label="История суммарной скорости чтения и записи всех дисков"
       />
+      <h3 class="disk-section-title">Диски системы</h3>
       <div class="device-list disk-device-list tw:grid tw:gap-[6px]">
-        <div v-for="disk in s.disks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
+        <div v-for="disk in localDisks" :key="disk.id" class="device-row disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
           <div class="disk-identity">
             <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer"
               ><input
@@ -239,6 +242,23 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
           </div>
         </div>
       </div>
+      <template v-if="networkDisks.length">
+        <h3 class="disk-section-title">Сетевые диски</h3>
+        <div class="device-list disk-device-list tw:grid tw:gap-[6px]">
+          <div v-for="disk in networkDisks" :key="disk.id" class="device-row disk-row network-disk-row tw:flex tw:items-center tw:justify-between tw:gap-[12px] tw:min-w-0 tw:text-[12px]">
+            <div class="disk-identity">
+              <label class="check-label tw:flex tw:items-center tw:gap-[8px] tw:min-w-0 tw:cursor-pointer">
+                <input type="checkbox" :checked="enabled(disk.id)" :disabled="!d.canEdit.value"
+                  @change="setEnabled(disk.id, ($event.target as HTMLInputElement).checked)" />
+                <strong>{{ title(disk.id, disk.name) }}</strong>
+              </label>
+              <small :title="disk.detail ?? ''">{{ disk.detail || 'Сетевой ресурс' }}</small>
+              <small>{{ finite(disk.used_bytes) ? gib(disk.used_bytes) : '—' }} / {{ finite(disk.total_bytes) ? gib(disk.total_bytes) : '—' }} · {{ diskUsagePct(disk) === null ? '—%' : fmt(diskUsagePct(disk)) + '%' }}</small>
+            </div>
+            <span class="muted" title="Скорость SMB не измеряется системным дисковым счётчиком">Скорость недоступна</span>
+          </div>
+        </div>
+      </template>
       </template>
       <div v-else class="empty tw:py-[24px] tw:px-[10px] tw:text-center tw:text-[color:var(--muted)] tw:rounded-[12px] tw:text-[13px]">Нет данных о дисках</div></GlassCard
     >
@@ -436,4 +456,11 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
 <style scoped>
 /* RAM part numbers: distinct models appear on separate lines. */
 .dashboard-grid :deep(.card.art-card:has(.ram-readout) .card-heading p){white-space:pre-line;overflow-wrap:anywhere}
+</style>
+
+<style scoped>
+.disk-section-title{font-size:13px;font-weight:650;color:var(--secondary);margin:18px 0 10px}
+.network-disk-row .disk-identity{min-width:0;overflow-wrap:anywhere}
+.network-disk-row .disk-identity small{display:block;overflow-wrap:anywhere}
+.network-disk-row>.muted{font-size:11px;flex:none}
 </style>

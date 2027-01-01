@@ -36,10 +36,21 @@ pub struct ExtraSnapshot {
     pub memory_type: Option<String>,
     #[serde(default)]
     pub memory_modules: Vec<String>,
+    #[serde(default)]
+    pub network_disks: Vec<NetworkDisk>,
     pub memory_speed_mhz: Option<u32>,
     pub motherboard_name: Option<String>,
     pub motherboard_sensors: Vec<BoardSensor>,
     pub provider_error: Option<String>,
+}
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NetworkDisk {
+    pub id: String,
+    pub name: String,
+    pub path: String,
+    pub total_bytes: Option<f64>,
+    pub used_bytes: Option<f64>,
 }
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]

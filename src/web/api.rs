@@ -79,6 +79,8 @@ struct Disk {
     usage_pct: Option<f64>,
     read_bps: Option<f64>,
     write_bps: Option<f64>,
+    kind: String,
+    detail: Option<String>,
 }
 #[derive(Clone, Debug, Serialize)]
 struct Network {
@@ -373,7 +375,23 @@ fn front_snapshot(
             usage_pct: d.usage_pct(),
             read_bps: Some(d.read_bytes_per_sec as f64),
             write_bps: Some(d.written_bytes_per_sec as f64),
+            kind: "local".into(),
+            detail: None,
         })
+        .chain(e.network_disks.iter().map(|d| Disk {
+            id: d.id.clone(),
+            name: d.name.clone(),
+            total_bytes: d.total_bytes,
+            used_bytes: d.used_bytes,
+            usage_pct: match (d.used_bytes, d.total_bytes) {
+                (Some(used), Some(total)) if total > 0.0 => Some(used * 100.0 / total),
+                _ => None,
+            },
+            read_bps: None,
+            write_bps: None,
+            kind: "network".into(),
+            detail: Some(d.path.clone()),
+        }))
         .collect();
     let networks = s
         .networks

@@ -21,6 +21,8 @@ export type Device = {
 export type DiskPercentMode = "used" | "free";
 export type Disk = {
   id: string;
+  kind?: "local" | "network";
+  detail?: string | null;
   name: string;
   detail?: string;
   total_bytes: number | null;
