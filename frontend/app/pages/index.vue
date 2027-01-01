@@ -179,12 +179,6 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       ><template v-if="s.disks.length">
       <div class="network-aggregate-head">
         <strong>Суммарная скорость</strong>
-        <UnitSelect
-          :model-value="diskAggregateUnit"
-          label="Единицы суммарной скорости дисков"
-          :disabled="!d.canEdit.value"
-          @update:model-value="c.units['disk:__aggregate__'] = $event"
-        />
       </div>
       <div class="network-values precision-network-readouts disk-total-readouts">
         <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Чтение · всего</small><strong><MetricValue :value="rateValue(diskTotal.read_bps, diskAggregateUnit)" :unit="diskAggregateUnit" :digits="2" /></strong></div>
