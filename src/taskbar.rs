@@ -458,18 +458,18 @@ fn taskbar_metric(
     Some(value)
 }
 
-// Keep the taskbar's compact technical states in English regardless of GUI language.
+// Keep concise Russian LLM states in the taskbar regardless of GUI language.
 fn taskbar_llm_phase_label(phase: crate::llm::LlmPhase) -> &'static str {
     use crate::llm::LlmPhase;
     match phase {
-        LlmPhase::Pp | LlmPhase::Preparing => "Prefill",
-        LlmPhase::Tg => "Decode",
-        LlmPhase::Loading => "Loading",
-        LlmPhase::Unloading => "Unloading",
-        LlmPhase::Idle => "Idle",
-        LlmPhase::Offline => "Offline",
-        LlmPhase::Unknown => "Unknown",
-        LlmPhase::NoModel => "No Model",
+        LlmPhase::Pp | LlmPhase::Preparing => "Подготовка",
+        LlmPhase::Tg => "Генерация",
+        LlmPhase::Loading => "Загрузка",
+        LlmPhase::Unloading => "Выгрузка",
+        LlmPhase::Idle => "Ожидание",
+        LlmPhase::Offline => "Нет связи",
+        LlmPhase::Unknown => "Неизвестно",
+        LlmPhase::NoModel => "Нет модели",
     }
 }
 
