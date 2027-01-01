@@ -95,9 +95,6 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       :title="title('cpu', 'CPU')"
       icon="cpu"
       :series="d.history.value.cpu ?? []" :times="d.historyTimes.value.cpu ?? []"
-      :enabled="enabled('cpu')"
-      :disabled="!d.canEdit.value"
-      @toggle="setEnabled('cpu', $event)"
     />
     <MetricCard
       class="span-6 tw:[grid-column:span_6]"
@@ -105,9 +102,6 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       :title="title('gpu', 'GPU')"
       icon="gpu"
       :series="d.history.value.gpu ?? []" :times="d.historyTimes.value.gpu ?? []"
-      :enabled="enabled('gpu')"
-      :disabled="!d.canEdit.value"
-      @toggle="setEnabled('gpu', $event)"
     />
     <GlassCard
       class="span-4 tw:[grid-column:span_4]"
@@ -115,13 +109,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       icon="ram"
       art="ram"
       :subtitle="s.ram?.name ?? 'Нет данных'"
-      ><template #action
-        ><GlassToggle
-          :model-value="enabled('ram')"
-          label="Показывать RAM"
-          :disabled="!d.canEdit.value || !s.ram"
-          @update:model-value="setEnabled('ram', $event)"
-      /></template>
+      >
       <div class="metric-body ram-readout">
         <span class="metric-kicker">Использование</span>
         <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="s.ram?.usage_pct" unit="%" /></div>
@@ -141,13 +129,7 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       icon="board"
       art="board"
       :subtitle="s.motherboard?.name ?? 'Нет данных'"
-      ><template #action
-        ><GlassToggle
-          :model-value="enabled('motherboard')"
-          label="Показывать материнскую плату"
-          :disabled="!d.canEdit.value || !s.motherboard"
-          @update:model-value="setEnabled('motherboard', $event)"
-      /></template>
+      >
       <div v-if="s.motherboard?.sensors.length" class="sensor-grid tw:grid tw:grid-cols-2 tw:gap-[9px]">
         <label v-for="(m, i) in s.motherboard.sensors" :key="m.id" class="sensor-tile board-sensor-choice" :class="{ 'sensor-selected': boardSensorSelected(c, m.id) }">
           <span class="sensor-glyph"><DashIcon :name="['cpu', 'activity', 'board', 'fan'][i % 4] ?? 'board'" :size="18" /></span>

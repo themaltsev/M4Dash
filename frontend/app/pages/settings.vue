@@ -257,7 +257,7 @@ const updateDescription = computed(() => {
 @media(max-width:520px){.update-progress-state{top:38px;right:16px;width:clamp(88px,28%,140px)}}
 .update-row{flex-wrap:wrap}
 .update-row>div{flex:1 1 180px;min-width:0;overflow-wrap:anywhere}
-.update-row>.button{flex:0 0 164px;width:164px;height:42px;min-width:164px;max-width:164px;padding:6px 10px;white-space:normal;text-align:center;line-height:1.2}
+.update-row>.button{flex:0 0 auto;width:auto;min-width:188px;max-width:100%;height:42px;padding:6px 14px;white-space:nowrap;text-align:center;line-height:1.2}
 .update-row>.button svg{flex:none}
 .update-progress{height:8px;overflow:hidden;border:1px solid var(--border);border-radius:999px;background:var(--control)}
 .update-progress>div{height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-bright));box-shadow:0 0 10px var(--accent-soft);transition:width .2s ease}

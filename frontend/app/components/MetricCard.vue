@@ -6,10 +6,7 @@ const props = defineProps<{
   icon: string;
   series: number[];
   times?: number[];
-  enabled: boolean;
-  disabled?: boolean;
 }>();
-const emit = defineEmits<{ toggle: [value: boolean] }>();
 </script>
 <template>
   <GlassCard
@@ -21,12 +18,7 @@ const emit = defineEmits<{ toggle: [value: boolean] }>();
     :subtitle="device?.name ?? 'Нет данных'"
     ><template #action
       ><span v-if="finite(device?.temperature_c)" class="temperature"><DashIcon name="thermometer" :size="14" /><MetricValue :value="device?.temperature_c" unit="°C" /></span
-      ><GlassToggle
-        :model-value="enabled"
-        :disabled="disabled || !device"
-        :label="`Показывать ${title}`"
-        @update:model-value="emit('toggle', $event)"
-    /></template>
+      ></template>
     <div class="hero-telemetry">
       <div class="hero-readout">
         <span class="metric-kicker">Загрузка</span>
