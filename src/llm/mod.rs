@@ -593,12 +593,15 @@ fn strata_snapshot_from_stats(
 /// not expose live prefill progress, so use the last measured prefill rate as
 /// an explicitly approximate fallback while a request is preparing.
 pub fn taskbar_speed(l: &LlmSnapshot) -> Option<(f32, bool)> {
+    let measured = l.speed_tps.filter(|v| v.is_finite() && *v >= 0.0);
     match l.phase {
-        LlmPhase::Preparing => l
-            .speed_tps
+        LlmPhase::Preparing | LlmPhase::Pp => measured
             .map(|rate| (rate, false))
-            .or_else(|| l.prefill_tps.map(|rate| (rate, true))),
-        LlmPhase::Pp | LlmPhase::Tg => l.speed_tps.map(|rate| (rate, false)),
+            .or_else(|| l.prefill_tps.filter(|v| v.is_finite() && *v > 0.0).map(|rate| (rate, true))),
+        LlmPhase::Tg => measured
+            .map(|rate| (rate, false))
+            .or_else(|| l.decode_tps.filter(|v| v.is_finite() && *v > 0.0).map(|rate| (rate, true)))
+            .or_else(|| l.final_speed_tps.filter(|v| v.is_finite() && *v > 0.0).map(|rate| (rate, true))),
         LlmPhase::Idle => Some((0.0, false)),
         _ => None,
     }
@@ -845,5 +848,22 @@ mod extended_external_metrics_tests {
         assert_eq!(s.phase, LlmPhase::Preparing);
         assert_eq!(s.speed_tps, None);
         assert_eq!(s.prefill_tps, None);
+    }
+}
+
+#[cfg(test)]
+mod taskbar_rate_fallback_tests {
+    use super::*;
+    #[test]
+    fn prefill_uses_last_measured_rate_when_live_rate_is_absent() {
+        let s = LlmSnapshot { phase: LlmPhase::Pp, prefill_tps: Some(218.5), ..Default::default() };
+        assert_eq!(taskbar_speed(&s), Some((218.5, true)));
+    }
+    #[test]
+    fn decode_prefers_live_rate_and_falls_back_to_last_rate() {
+        let s = LlmSnapshot { phase: LlmPhase::Tg, decode_tps: Some(75.0), ..Default::default() };
+        assert_eq!(taskbar_speed(&s), Some((75.0, true)));
+        let live = LlmSnapshot { speed_tps: Some(82.0), ..s };
+        assert_eq!(taskbar_speed(&live), Some((82.0, false)));
     }
 }
