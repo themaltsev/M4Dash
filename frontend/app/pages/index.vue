@@ -265,12 +265,6 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
       ><template v-if="s.networks.length">
         <div class="network-aggregate-head">
           <strong>Суммарная скорость</strong>
-          <UnitSelect
-            :model-value="networkTotalUnit"
-            label="Единицы суммарной скорости сети"
-            :disabled="!d.canEdit.value"
-            @update:model-value="c.units['network:total'] = $event"
-          />
         </div>
         <div class="network-values precision-network-readouts">
           <div class="net-readout net-rx"><small><span aria-hidden="true">↓</span> Получено · всего</small><strong><MetricValue :value="rateValue(networkTotal.rx_bps, networkTotalUnit)" :unit="networkTotalUnit" :digits="2" /></strong></div>
