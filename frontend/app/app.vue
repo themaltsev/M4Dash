@@ -277,7 +277,7 @@ onBeforeUnmount(() => {
     </main>
     <CPush />
     <footer class="footer tw:flex tw:justify-between tw:gap-[12px] tw:text-[color:var(--muted)] tw:text-[10px] tw:tracking-[1px] tw:[margin:25px_0_10px]">
-      <span>M4 DESIGN SYSTEM <b> / </b> OBSIDIAN GLASS</span
+      <span>M4Design system <b>by Aleksandr Maltsev</b></span
       ><span
         ><i class="footer-dot" />
         {{ d.status.value?.hostname ?? "LOCALHOST" }} ·

@@ -74,20 +74,8 @@ try {
     }
 
     while ($true) {
-        if (((Get-Date) - $networkDisksUpdated).TotalSeconds -ge 30) {
-            try {
-                $networkDisks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=4' -ErrorAction Stop | ForEach-Object {
-                    [ordered]@{
-                        id = 'network:' + [string]$_.DeviceID
-                        name = [string]$_.DeviceID
-                        path = [string]$_.ProviderName
-                        totalBytes = if ($null -ne $_.Size) { [double]$_.Size } else { $null }
-                        usedBytes = if ($null -ne $_.Size -and $null -ne $_.FreeSpace) { [double]$_.Size - [double]$_.FreeSpace } else { $null }
-                    }
-                })
-            } catch { Write-ProviderDiagnostic "Network drives query failed: $($_.Exception.Message)" }
-            $networkDisksUpdated = Get-Date
-        }
+        # Network drive discovery must not delay CPU/board sensor sampling.
+        # Query after publishing each sample, with a bounded CIM operation timeout.
         $cpuName = $null
         $cpuTemp = $null
         $cpuTempName = $null
@@ -165,6 +153,22 @@ try {
         if (-not $script:LoggedSample) {
             Write-ProviderDiagnostic "First sample: cpu='$cpuName' temperature=$cpuTemp source='$cpuTempName' cpuMHz=$cpuFrequencyMhz clocks=$($cpuClockValues.Count) board='$boardName' sensors=$($boardSensors.Count) hardware=$hardwareCount RAM='$memoryType' speedMHz=$memorySpeedMhz"
             $script:LoggedSample = $true
+        }
+        # Network inventory is secondary; never run it before the first LHM sample.
+        # The bounded query may still fail on disconnected network shares.
+        if (((Get-Date) - $networkDisksUpdated).TotalSeconds -ge 30) {
+            $networkDisksUpdated = Get-Date
+            try {
+                $networkDisks = @(Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=4' -OperationTimeoutSec 2 -ErrorAction Stop | ForEach-Object {
+                    [ordered]@{
+                        id = 'network:' + [string]$_.DeviceID
+                        name = [string]$_.DeviceID
+                        path = [string]$_.ProviderName
+                        totalBytes = if ($null -ne $_.Size) { [double]$_.Size } else { $null }
+                        usedBytes = if ($null -ne $_.Size -and $null -ne $_.FreeSpace) { [double]$_.Size - [double]$_.FreeSpace } else { $null }
+                    }
+                })
+            } catch { Write-ProviderDiagnostic "Network drives query failed: $($_.Exception.Message)" }
         }
         Start-Sleep -Milliseconds 1000
     }
