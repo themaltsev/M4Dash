@@ -304,7 +304,26 @@ fn front_snapshot(
     });
     let ram = Some(Device {
         id: "ram".into(),
-        name: "RAM".into(),
+        name: if e.memory_modules.is_empty() {
+            "RAM".into()
+        } else {
+            // Preserve first-seen order; group identical part numbers.
+            let mut grouped: Vec<(String, usize)> = Vec::new();
+            for name in &e.memory_modules {
+                let name = name.trim();
+                if name.is_empty() { continue; }
+                if let Some((_, count)) = grouped.iter_mut().find(|(part, _)| part.eq_ignore_ascii_case(name)) {
+                    *count += 1;
+                } else {
+                    grouped.push((name.to_owned(), 1));
+                }
+            }
+            if grouped.is_empty() { "RAM".into() } else {
+                grouped.into_iter().map(|(part, count)| {
+                    if count > 1 { format!("{part} ×{count}") } else { part }
+                }).collect::<Vec<_>>().join("\n")
+            }
+        },
         detail: e.memory_type.clone(),
         usage_pct: if s.ram_total_bytes > 0 {
             Some(s.ram_used_bytes as f64 * 100.0 / s.ram_total_bytes as f64)

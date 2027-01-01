@@ -26,8 +26,14 @@ try {
 
     $memoryType = $null
     $memorySpeedMhz = $null
+    $memoryModules = @()
     try {
         $modules = @(Get-CimInstance -ClassName Win32_PhysicalMemory -ErrorAction Stop)
+        $memoryModules = @($modules | ForEach-Object {
+            $part = ([string]$_.PartNumber).Trim()
+            $manufacturer = ([string]$_.Manufacturer).Trim()
+            if ($part) { $part } elseif ($manufacturer) { $manufacturer } else { 'Неизвестный модуль' }
+        })
         $speeds = @($modules | ForEach-Object {
             if ($_.ConfiguredClockSpeed -gt 0) { [double]$_.ConfiguredClockSpeed }
             elseif ($_.Speed -gt 0) { [double]$_.Speed }
@@ -128,6 +134,7 @@ try {
             cpuTemperatureC = $cpuTemp
             cpuTemperatureSensor = $cpuTempName
             cpuFrequencyMhz = $cpuFrequencyMhz
+            memoryModules = @($memoryModules)
             memoryType = $memoryType
             memorySpeedMhz = $memorySpeedMhz
             cpuName = $cpuName

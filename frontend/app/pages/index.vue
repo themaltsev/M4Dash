@@ -432,3 +432,8 @@ const fanTotals = computed(() => summarizeFans(s.value.fans));
   .disk-display-controls :deep(.m4-select){height:28px;min-height:28px}
 }
 </style>
+
+<style scoped>
+/* RAM part numbers: distinct models appear on separate lines. */
+.dashboard-grid :deep(.card.art-card:has(.ram-readout) .card-heading p){white-space:pre-line;overflow-wrap:anywhere}
+</style>

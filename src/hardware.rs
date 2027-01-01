@@ -34,6 +34,8 @@ pub struct ExtraSnapshot {
     pub cpu_temperature_sensor: Option<String>,
     pub cpu_frequency_mhz: Option<f32>,
     pub memory_type: Option<String>,
+    #[serde(default)]
+    pub memory_modules: Vec<String>,
     pub memory_speed_mhz: Option<u32>,
     pub motherboard_name: Option<String>,
     pub motherboard_sensors: Vec<BoardSensor>,
