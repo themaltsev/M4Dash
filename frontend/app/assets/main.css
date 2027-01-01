@@ -1457,12 +1457,31 @@ html[data-m4-startup-theme="light"] {--m4-scroll-track:#edf0f4;--m4-scroll-base:
 /* Keep the primary tabs reachable while a long settings page is scrolled. */
 @media screen {.shell > .header.liquid-header {position:sticky;top:12px;z-index:20}}
 
-/* M4 Design: consistent 20px square checkbox and centered tick across dashboard. */
-.shell main.content input[type="checkbox"]{appearance:none;-webkit-appearance:none;display:inline-grid;place-items:center;width:20px;height:20px;min-width:20px;flex:0 0 20px;margin:0;border:1px solid var(--border);border-radius:5px;background:var(--control);color:var(--on-accent);cursor:pointer;transition:background .18s,border-color .18s,transform .18s}
-.shell main.content input[type="checkbox"]::after{content:"";width:12px;height:12px;background:currentColor;clip-path:polygon(14% 48%,38% 70%,85% 20%,98% 32%,39% 92%,3% 60%);opacity:0;transform:scale(.7);transition:opacity .18s,transform .18s}
-.shell main.content input[type="checkbox"]:checked{background:var(--accent);border-color:var(--accent)}
-.shell main.content input[type="checkbox"]:checked::after{opacity:1;transform:scale(1)}
-.shell main.content input[type="checkbox"]:disabled{opacity:.5;cursor:not-allowed}
+/* Checkbox appearance aligned with M4PROXY admin selection controls.
+   Checked state is a filled glass square with an inset highlight, not a tick. */
+.shell main.content input[type="checkbox"]:not([role="switch"]){
+  appearance:none;-webkit-appearance:none;
+  display:inline-block;vertical-align:middle;
+  width:20px;height:20px;min-width:20px;flex:0 0 20px;margin:0;
+  border:1px solid color-mix(in srgb,var(--accent) 42%,var(--border));
+  border-radius:7px;
+  background:color-mix(in srgb,var(--surface) 72%,transparent);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--text) 12%,transparent);
+  color:inherit;cursor:pointer;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.shell main.content input[type="checkbox"]:not([role="switch"])::after{
+  content:none;display:none;
+}
+.shell main.content input[type="checkbox"]:not([role="switch"]):checked{
+  border-color:var(--accent);
+  background:var(--accent);
+  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 62%,white 38%),0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent);
+  transform:rotate(-5deg) scale(1.04);
+}
+.shell main.content input[type="checkbox"]:not([role="switch"]):active{transform:scale(.92)}
+.shell main.content input[type="checkbox"]:not([role="switch"]):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.shell main.content input[type="checkbox"]:not([role="switch"]):disabled{opacity:.5;cursor:not-allowed}
 /* Shared switch geometry: 38x22, 14px thumb, 15px travel. */
 .shell .toggle{width:38px;height:22px;min-width:38px;min-height:22px;padding:3px;border-radius:999px;display:inline-flex;align-items:center;justify-content:flex-start;box-sizing:border-box}
 .shell .toggle span{display:block;flex:0 0 14px;width:14px;height:14px;border-radius:50%;transform:translateX(0)}
