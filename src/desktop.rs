@@ -22,6 +22,7 @@ enum UserEvent {
     Tray(TrayIconEvent),
     Menu(MenuEvent),
     Theme(bool),
+    FontPicked(String, Vec<u8>),
 }
 
 struct DesktopApp {
@@ -84,6 +85,14 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
                 "theme:dark" => {
                     let _ = theme_proxy.send_event(UserEvent::Theme(true));
                 }
+                "font:pick" => {
+                    let proxy = theme_proxy.clone();
+                    std::thread::spawn(move || {
+                        if let Some((name, bytes)) = pick_font_windows() {
+                            let _ = proxy.send_event(UserEvent::FontPicked(name, bytes));
+                        }
+                    });
+                }
                 "theme:light" => {
                     let _ = theme_proxy.send_event(UserEvent::Theme(false));
                 }
@@ -104,6 +113,17 @@ impl ApplicationHandler<UserEvent> for DesktopApp {
 
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
+            UserEvent::FontPicked(name, bytes) => {
+                if let Some(webview) = &self.webview {
+                    // Encode bytes as hex to avoid relying on base64 dependencies.
+                    let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
+                    let name_json = serde_json::to_string(&name).unwrap_or_default();
+                    let script = format!("window.dispatchEvent(new CustomEvent(\"m4dash:font-picked\", {{ detail: {{ name: {name_json}, hex: \"{hex}\" }} }}));");
+                    if let Err(error) = webview.evaluate_script(&script) {
+                        tracing::warn!("Cannot deliver selected font to WebView: {error}");
+                    }
+                }
+            }
             UserEvent::Theme(dark) => {
                 if let Some(window) = &self.window {
                     if let Err(error) = set_windows_titlebar_theme(window, dark) {
@@ -297,4 +317,24 @@ fn install_tray(proxy: &EventLoopProxy<UserEvent>) -> Result<TrayIcon> {
         let _ = menu_proxy.send_event(UserEvent::Menu(event));
     }));
     Ok(tray)
+}
+
+/// Open the Windows file picker on its own STA thread, keeping the WebView responsive.
+fn pick_font_windows() -> Option<(String, Vec<u8>)> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x08000000;
+    let script = r#"Add-Type -AssemblyName System.Windows.Forms; $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Title = 'Добавить шрифт'; $d.Filter = 'Font files (*.ttf;*.otf)|*.ttf;*.otf'; $d.Multiselect = $false; if ($d.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { [Console]::Out.Write($d.FileName) }"#;
+    let output = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-STA", "-Command", script])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .ok()?;
+    if !output.status.success() { return None; }
+    let path = String::from_utf8(output.stdout).ok()?;
+    let path = std::path::PathBuf::from(path.trim());
+    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
+    if ext != "ttf" && ext != "otf" { return None; }
+    let bytes = std::fs::read(&path).ok()?;
+    if bytes.is_empty() || bytes.len() > 16 * 1024 * 1024 { return None; }
+    Some((path.file_name()?.to_str()?.to_owned(), bytes))
 }

@@ -7,22 +7,37 @@ const fontBusy = ref(false);
 const fonts = ["Segoe UI", "Arial", "Inter", "system-ui", "Consolas", "SF Pro Text", "Ubuntu", "Roboto"];
 const fontOptions = computed(() => [...new Set([...fonts, ...Object.keys(c.value.custom_fonts ?? {}), c.value.font_family])].map(value => ({ value, label: value })));
 const options = computed(() => taskbarMetricOptions(c.value, d.status.value, d.snapshot.value));
-async function addFont(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = "";
-  if (!file) return;
+async function uploadPickedFont(file: File) {
   fontBusy.value = true;
   try {
     const family = await d.uploadFont(file);
     c.value.font_family = family;
-    cPush.show({ title: "Шрифт добавлен", text: `${family} сохранён рядом с M4Dash и будет применён автоматически.`, tone: "success" });
+    cPush.show({ title: "Шрифт добавлен", text: family, tone: "success" });
   } catch (error) {
     cPush.show({ title: "Не удалось добавить шрифт", text: error instanceof Error ? error.message : String(error), tone: "error" });
   } finally {
     fontBusy.value = false;
   }
 }
+function pickFont() {
+  if (fontBusy.value || !d.canEdit.value || d.demo.value) return;
+  const ipc = (window as Window & { chrome?: { webview?: { postMessage: (message: string) => void } } }).chrome?.webview;
+  if (!ipc) {
+    cPush.show({ title: "Выбор шрифта", text: "Системный выбор файлов доступен только в Windows-приложении M4Dash", tone: "error" });
+    return;
+  }
+  ipc.postMessage("font:pick");
+}
+function onPickedFont(event: Event) {
+  const { name, hex } = (event as CustomEvent<{ name: string; hex: string }>).detail;
+  if (!name || !hex || hex.length % 2) return;
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  void uploadPickedFont(new File([bytes], name, { type: "application/octet-stream" }));
+}
+onMounted(() => window.addEventListener("m4dash:font-picked", onPickedFont));
+onUnmounted(() => window.removeEventListener("m4dash:font-picked", onPickedFont));
+
 function choices(value: string) {
   const all = options.value.map(m => ({ value: m.id, label: m.label }));
   return value && !all.some(m => m.value === value)
@@ -69,11 +84,9 @@ function reorder(from: number, to: number) {
     <SettingRow label="Шрифт">
       <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
         <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-        <label class="button secondary font-picker-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :class="{ 'font-picker-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
-          <DashIcon name="plus" />
-          <span>{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}</span>
-          <input type="file" class="font-picker-input" accept=".ttf,.otf" aria-label="Выбрать файл шрифта" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
-        </label>
+        <button type="button" class="button secondary tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @click="pickFont">
+          <DashIcon name="plus" />{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}
+        </button>
       </div>
     </SettingRow>
     <SettingRow label="Размер текста">
@@ -211,11 +224,6 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
-.font-picker-label{position:relative;cursor:pointer;overflow:hidden}
-.font-picker-label>svg,.font-picker-label>span{pointer-events:none}
-.font-picker-input{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;padding:0!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:1}
-.font-picker-disabled{opacity:.55;cursor:not-allowed}
-.font-picker-input:disabled{cursor:not-allowed}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
