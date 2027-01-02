@@ -85,22 +85,44 @@ export default defineNuxtPlugin((nuxtApp) => {
     const language = d.settings.value.language
     document.documentElement.lang = language
     document.documentElement.dir = language === 'fa' ? 'rtl' : 'ltr'
-    for (const node of textNodes) translateText(node)
-    for (const element of elements) translateAttributes(element)
+    for (const node of textNodes) {
+      if (node.isConnected) translateText(node)
+      else textNodes.delete(node)
+    }
+    for (const element of elements) {
+      if (element.isConnected) translateAttributes(element)
+      else elements.delete(element)
+    }
     translateTree()
   }
 
   nuxtApp.hook('app:mounted', () => {
     translateTree()
     observer = new MutationObserver(records => {
+      const changedText = new Set<Text>()
+      const changedAttributes = new Set<Element>()
+      const addedRoots = new Set<Element>()
       for (const record of records) {
-        if (record.type === 'characterData' && record.target instanceof Text) translateText(record.target)
-        if (record.type === 'attributes' && record.target instanceof Element) translateAttributes(record.target)
+        if (record.type === 'characterData' && record.target instanceof Text) changedText.add(record.target)
+        if (record.type === 'attributes' && record.target instanceof Element) changedAttributes.add(record.target)
         record.addedNodes.forEach(node => {
-          if (node instanceof Text) translateText(node)
-          else if (node instanceof Element) translateTree(node)
+          if (node instanceof Text) changedText.add(node)
+          else if (node instanceof Element) addedRoots.add(node)
+        })
+        record.removedNodes.forEach(node => {
+          if (node instanceof Text) textNodes.delete(node)
+          else if (node instanceof Element) {
+            const visit = document.createTreeWalker(node, NodeFilter.SHOW_TEXT)
+            let child: Node | null
+            while ((child = visit.nextNode())) if (child instanceof Text) textNodes.delete(child)
+            elements.delete(node)
+            node.querySelectorAll('*').forEach(child => elements.delete(child))
+          }
         })
       }
+      for (const node of changedText) if (node.isConnected) translateText(node)
+      for (const element of changedAttributes) if (element.isConnected) translateAttributes(element)
+      for (const root of addedRoots) if (root.isConnected) translateTree(root)
     })
     observer.observe(document.body, {
       subtree: true, childList: true, characterData: true, attributes: true,
