@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Build M4Dash on Windows (Git Bash) and optionally publish a version tag.
+# On Ubuntu/Linux publish a tag for Windows GitHub Actions; on Windows build locally.
 # Pushing v* triggers .github/workflows/windows-release.yml.
 
 cd "$(dirname "$0")"
@@ -13,6 +13,55 @@ log() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "\nBuild failed at line %s (exit %s).\n" "$LINENO" "$?" >&2' ERR
 
+# Linux hosts publish a version tag; the existing Windows GitHub Actions
+# workflow performs the actual MSVC build, packaging, and Release upload.
+if [[ "$(uname -s)" == "Linux" ]]; then
+  command -v git >/dev/null 2>&1 || fail "Git is required"
+  [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH first"
+  [[ -z "$(git status --porcelain)" ]] ||
+    fail "Working tree is not clean. Commit or stash changes first."
+
+  log "Update source and tags"
+  git pull --ff-only origin "$BRANCH"
+  git fetch origin --tags
+
+  VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\\([^"]*\\)".*/\\1/p' Cargo.toml | head -n 1)"
+  [[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
+  TAG="v$VERSION"
+
+  if git show-ref --verify --quiet "refs/tags/$TAG" ||
+     git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+    fail "$TAG already exists. Increase the Cargo.toml version and commit it."
+  fi
+
+  echo
+  echo "Host: Ubuntu/Linux"
+  echo "Version: $TAG"
+  echo "Build: GitHub Actions windows-latest (Setup.exe + Portable.zip)"
+  printf 'Publish %s and start Windows release build? [y/N] ' "$TAG"
+  read -r confirm
+  if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
+    echo "Cancelled; no tag pushed."
+    exit 0
+  fi
+
+  git fetch origin "$BRANCH"
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$BRANCH")" ]] ||
+    fail "origin/$BRANCH changed. Pull and retry."
+
+  log "Create and push $TAG"
+  git tag -a "$TAG" -m "M4Dash $TAG"
+  git push origin "$TAG"
+
+  echo
+  echo "Windows release build started:"
+  echo "https://github.com/themaltsev/M4Dash/actions/workflows/windows-release.yml"
+  echo "Published files will appear at:"
+  echo "https://github.com/themaltsev/M4Dash/releases/tag/$TAG"
+  exit 0
+fi
+
+# Windows: build locally, then optionally publish the tag.
 for tool in git node npm cargo rustup; do
   command -v "$tool" >/dev/null 2>&1 || fail "$tool is required"
 done
