@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # On Ubuntu cross-compile and package Windows GNU locally; on Windows use MSVC.
-# Pushing v* triggers .github/workflows/windows-release.yml.
+# Ubuntu: publish locally built release assets with gh; --local skips publication.
 
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
@@ -15,6 +15,7 @@ trap 'printf "\nBuild failed at line %s (exit %s).\n" "$LINENO" "$?" >&2' ERR
 
 # Optional explicit version: ./release.sh --v 1.0.11
 REQUESTED_VERSION=""
+LOCAL_ONLY=0
 while (($#)); do
   case "$1" in
     --v|--version)
@@ -22,9 +23,13 @@ while (($#)); do
       REQUESTED_VERSION="$2"
       shift 2
       ;;
+    --local)
+      LOCAL_ONLY=1
+      shift
+      ;;
     -h|--help)
-      echo "Usage: ./release.sh [--v MAJOR.MINOR.PATCH]"
-      echo "Without --v, increment the PATCH version automatically on Ubuntu."
+      echo "Usage: ./release.sh [--v MAJOR.MINOR.PATCH] [--local]"
+      echo "Without --v, increment the PATCH version automatically on Ubuntu.\n      echo "Ubuntu publishes to GitHub Releases by default; --local skips publication.""
       exit 0
       ;;
     *) fail "Unknown argument: $1 (see --help)" ;;
@@ -36,7 +41,7 @@ if [[ -n "$REQUESTED_VERSION" ]]; then
 fi
 
 # Increment PATCH on every local build (1.0.10 -> 1.0.11).
-# Keep the version change in the working tree; do not push or tag automatically.
+# The version is committed and published only after a successful Ubuntu build.
 bump_version() {
   local current major minor patch next
   current="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
@@ -62,7 +67,24 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   done
 
   [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH"
+  if [[ "$LOCAL_ONLY" -eq 0 ]]; then
+    command -v gh >/dev/null 2>&1 || fail "GitHub CLI required: sudo apt install gh; then gh auth login (or use --local)"
+    gh auth status >/dev/null 2>&1 || fail "Authenticate GitHub CLI with gh auth login (or use --local)"
+    [[ -z "$(git status --porcelain --untracked-files=no -- release.sh Cargo.toml Cargo.lock)" ]] ||
+      fail "Commit or stash existing changes to release.sh, Cargo.toml and Cargo.lock before publishing (or use --local)"
+    git fetch origin "$BRANCH" --tags
+    [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$BRANCH")" ]] ||
+      fail "Local main is not aligned with origin/main; pull or commit changes first"
+  fi
   bump_version
+  if [[ "$LOCAL_ONLY" -eq 0 ]]; then
+    if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+      fail "Tag $TAG already exists; choose a new version with --v or build automatically"
+    fi
+    if gh release view "$TAG" --repo themaltsev/M4Dash >/dev/null 2>&1; then
+      fail "GitHub Release $TAG already exists; choose a new version"
+    fi
+  fi
   TARGET="x86_64-pc-windows-gnu"
   export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
   export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
@@ -115,7 +137,35 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   echo
   echo "Local Windows build complete on Ubuntu."
   echo "Note: Windows runtime behavior cannot be validated on Linux."
-  echo "Files are in artifacts/. Cargo.toml was updated locally; no tags or releases were published."
+  if [[ "$LOCAL_ONLY" -eq 1 ]]; then
+    echo "Files are in artifacts/. No tags or releases were published (--local)."
+    exit 0
+  fi
+
+  log "Commit version $VERSION and push main"
+  # Stage only version metadata, never generated frontend files.
+  git add -- Cargo.toml
+  if [[ -f Cargo.lock ]]; then
+    git add -- Cargo.lock
+  fi
+  if git diff --cached --quiet; then
+    fail "No version metadata changes to commit; refusing to publish without a version commit"
+  fi
+  git commit -m "chore(release): $TAG"
+  git push origin "$BRANCH" || fail "Could not push main; no release tag created"
+
+  log "Create and push release tag $TAG"
+  git tag -a "$TAG" -m "M4Dash $TAG"
+  git push origin "$TAG" || fail "Could not push tag $TAG"
+
+  log "Publish locally built Windows artifacts to GitHub Releases"
+  gh release create "$TAG" "$SETUP" "$ZIP" "$SETUP.sha256" \
+    --repo themaltsev/M4Dash \
+    --title "M4Dash $TAG" \
+    --generate-notes \
+    --verify-tag || fail "GitHub release upload failed; retry with: gh release create $TAG artifacts/M4Dash-Setup-$VERSION-x64.exe artifacts/M4Dash-Portable-$TAG-x64.zip artifacts/M4Dash-Setup-$VERSION-x64.exe.sha256 --repo themaltsev/M4Dash --title 'M4Dash $TAG' --generate-notes --verify-tag"
+
+  echo "Published: https://github.com/themaltsev/M4Dash/releases/tag/$TAG"
   exit 0
 fi
 

@@ -1,8 +1,6 @@
 name: Windows installer and Portable release
 
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
@@ -78,13 +76,3 @@ jobs:
             artifacts/M4Dash-Setup-*.exe
             artifacts/M4Dash-Setup-*.exe.sha256
           if-no-files-found: error
-      - name: Publish GitHub release assets
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: M4Dash ${{ github.ref_name }}
-          generate_release_notes: true
-          files: |
-            artifacts/M4Dash-Portable-*.zip
-            artifacts/M4Dash-Setup-*.exe
-            artifacts/M4Dash-Setup-*.exe.sha256
