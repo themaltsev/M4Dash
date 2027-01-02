@@ -232,6 +232,15 @@ function clearHistory() {
 <style scoped>
 /* Keep the LLM history legend comfortably above the card's bottom edge. */
 .llm-hero{padding-bottom:30px}
+.llm-hero .model-name{
+  display:block;
+  position:relative;
+  margin:8px 0 22px;
+  padding:0;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.llm-hero .llm-stats{position:relative;clear:both}
 .llm-hero :deep(.signature-chart){margin-bottom:8px}
 </style>
 
