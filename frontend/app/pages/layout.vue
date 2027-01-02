@@ -3,7 +3,6 @@ import { move, taskbarMetricOptions } from "~/utils/model";
 const d = useDash(),
   c = d.settings;
 const cPush = useCPush();
-const fontInput = ref<HTMLInputElement | null>(null);
 const fontBusy = ref(false);
 const fonts = ["Segoe UI", "Arial", "Inter", "system-ui", "Consolas", "SF Pro Text", "Ubuntu", "Roboto"];
 const fontOptions = computed(() => [...new Set([...fonts, ...Object.keys(c.value.custom_fonts ?? {}), c.value.font_family])].map(value => ({ value, label: value })));
@@ -70,10 +69,10 @@ function reorder(from: number, to: number) {
     <SettingRow label="Шрифт">
       <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
         <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-        <button type="button" class="button secondary tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @click="fontInput?.click()">
-          <DashIcon name="plus" />{{ fontBusy ? "Добавляем…" : "Добавить шрифт…" }}
-        </button>
-        <input ref="fontInput" class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" hidden @change="addFont" />
+        <label class="button secondary font-upload-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :class="{ 'font-upload-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
+          <DashIcon name="plus" />{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}
+          <input class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
+        </label>
       </div>
     </SettingRow>
     <SettingRow label="Размер текста">
@@ -211,6 +210,9 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
+.font-upload-label{position:relative;cursor:pointer}
+.font-file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.font-upload-disabled{opacity:.5;cursor:not-allowed}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
