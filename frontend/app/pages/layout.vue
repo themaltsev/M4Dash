@@ -69,10 +69,12 @@ function reorder(from: number, to: number) {
     <SettingRow label="Шрифт">
       <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
         <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-        <label class="button secondary font-upload-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :class="{ 'font-upload-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
-          <DashIcon name="plus" />{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}
-          <input class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Выбрать файл шрифта TTF или OTF" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
-        </label>
+        <div class="font-upload-control" :class="{ 'font-upload-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
+          <span class="button secondary font-upload-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" aria-hidden="true">
+            <DashIcon name="plus" />{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}
+          </span>
+          <input class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Добавить шрифт TTF или OTF" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
+        </div>
       </div>
     </SettingRow>
     <SettingRow label="Размер текста">
@@ -210,9 +212,12 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
-.font-upload-label{position:relative;cursor:pointer;overflow:hidden}
+.font-upload-control{position:relative;display:inline-flex;cursor:pointer}
+.font-upload-label{pointer-events:none}
+.font-upload-control:hover .font-upload-label{border-color:var(--accent)}
+.font-upload-control:focus-within .font-upload-label{outline:2px solid var(--accent);outline-offset:2px}
 .font-upload-label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.font-file-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.font-file-input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer!important;z-index:2;display:block!important}
 .font-file-input:disabled{cursor:not-allowed}
 .font-upload-disabled{opacity:.5;cursor:not-allowed}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
