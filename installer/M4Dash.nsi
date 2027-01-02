@@ -75,15 +75,15 @@ Function EnsureWebView2
     Return
   ${EndIf}
 
-  MessageBox MB_ICONQUESTION|MB_YESNO "Для работы интерфейса M4Dash требуется Microsoft Edge WebView2 Runtime.$\\r$\\nУстановить его сейчас с сайта Microsoft?" IDYES webview_install
+  MessageBox MB_ICONQUESTION|MB_YESNO "Для работы интерфейса M4Dash требуется Microsoft Edge WebView2 Runtime.$\r$\nУстановить его сейчас с сайта Microsoft?" IDYES webview_install
   Abort "WebView2 Runtime is required to run M4Dash."
 webview_install:
   DetailPrint "Downloading official Microsoft WebView2 Runtime installer..."
   InitPluginsDir
-  inetc::get /SILENT "${WEBVIEW2_DOWNLOAD}" "$PLUGINSDIR\\MicrosoftEdgeWebview2Setup.exe" /END
-  Pop $1
-  ${If} $1 != "OK"
-    MessageBox MB_ICONSTOP "Не удалось загрузить WebView2 Runtime: $1. Проверьте подключение к интернету."
+  File /oname=$PLUGINSDIR\\download-webview2.ps1 "scripts\\download-webview2.ps1"
+  ExecWait '"$SYSDIR\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\\download-webview2.ps1" -Destination "$PLUGINSDIR\\MicrosoftEdgeWebview2Setup.exe"' $1
+  ${If} $1 != 0
+    MessageBox MB_ICONSTOP "Не удалось загрузить WebView2 Runtime. Код ошибки: $1. Проверьте подключение к интернету."
     Abort "WebView2 download failed"
   ${EndIf}
   ExecWait '"$PLUGINSDIR\\MicrosoftEdgeWebview2Setup.exe" /silent /install' $1
