@@ -52,8 +52,51 @@ Function un.onInit
   StrCpy $LegacyInstallDir "$LOCALAPPDATA\Programs\M4 PC Monitor"
 FunctionEnd
 
+!define WEBVIEW2_CLIENT "{F1A9B2D0-4B17-4B0E-9E53-8E7D5C7C57C5}"
+!define WEBVIEW2_DOWNLOAD "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+
+Function EnsureWebView2
+  ; EdgeUpdate registration: machine-wide or current-user Evergreen Runtime.
+  ReadRegStr $0 HKLM "SOFTWARE\\Microsoft\\EdgeUpdate\\Clients\\${WEBVIEW2_CLIENT}" "pv"
+  ${If} $0 == ""
+    ReadRegStr $0 HKCU "SOFTWARE\\Microsoft\\EdgeUpdate\\Clients\\${WEBVIEW2_CLIENT}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+    SetRegView 32
+    ReadRegStr $0 HKLM "SOFTWARE\\Microsoft\\EdgeUpdate\\Clients\\${WEBVIEW2_CLIENT}" "pv"
+    ${If} $0 == ""
+      ReadRegStr $0 HKCU "SOFTWARE\\Microsoft\\EdgeUpdate\\Clients\\${WEBVIEW2_CLIENT}" "pv"
+    ${EndIf}
+    SetRegView 64
+  ${EndIf}
+  ${If} $0 != ""
+  ${AndIf} $0 != "0.0.0.0"
+    DetailPrint "WebView2 Runtime already installed: $0"
+    Return
+  ${EndIf}
+
+  MessageBox MB_ICONQUESTION|MB_YESNO "Для работы интерфейса M4Dash требуется Microsoft Edge WebView2 Runtime.$\\r$\\nУстановить его сейчас с сайта Microsoft?" IDYES webview_install
+  Abort "WebView2 Runtime is required to run M4Dash."
+webview_install:
+  DetailPrint "Downloading official Microsoft WebView2 Runtime installer..."
+  InitPluginsDir
+  inetc::get /SILENT "${WEBVIEW2_DOWNLOAD}" "$PLUGINSDIR\\MicrosoftEdgeWebview2Setup.exe" /END
+  Pop $1
+  ${If} $1 != "OK"
+    MessageBox MB_ICONSTOP "Не удалось загрузить WebView2 Runtime: $1. Проверьте подключение к интернету."
+    Abort "WebView2 download failed"
+  ${EndIf}
+  ExecWait '"$PLUGINSDIR\\MicrosoftEdgeWebview2Setup.exe" /silent /install' $1
+  ${If} $1 != 0
+    MessageBox MB_ICONSTOP "Установка WebView2 Runtime завершилась с кодом $1."
+    Abort "WebView2 installation failed"
+  ${EndIf}
+  DetailPrint "Microsoft WebView2 Runtime installed."
+FunctionEnd
+
 Section "M4Dash" SEC_MAIN
   SectionIn RO
+  Call EnsureWebView2
   DetailPrint "Closing running M4Dash processes before replacing application files."
   ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4Dash.exe'
   ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4PCMonitor.exe'
