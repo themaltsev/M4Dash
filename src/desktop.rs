@@ -207,7 +207,26 @@ fn set_windows_titlebar_theme(window: &Window, dark: bool) -> Result<()> {
 impl DesktopApp {
     fn show_window(&self) {
         if let Some(window) = &self.window {
+            // A hidden window may also be minimized. Winit's set_visible(true)
+            // does not restore a minimized Win32 window.
             window.set_visible(true);
+            if let Ok(handle) = window.window_handle() {
+                if let RawWindowHandle::Win32(handle) = handle.as_raw() {
+                    use windows::Win32::{
+                        Foundation::HWND,
+                        UI::WindowsAndMessaging::{IsIconic, SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW},
+                    };
+                    let hwnd = HWND(handle.hwnd.get() as *mut std::ffi::c_void);
+                    unsafe {
+                        if IsIconic(hwnd).as_bool() {
+                            let _ = ShowWindow(hwnd, SW_RESTORE);
+                        } else {
+                            let _ = ShowWindow(hwnd, SW_SHOW);
+                        }
+                        let _ = SetForegroundWindow(hwnd);
+                    }
+                }
+            }
             window.focus_window();
         }
     }
