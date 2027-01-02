@@ -25,7 +25,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   git pull --ff-only origin "$BRANCH"
   git fetch origin --tags
 
-  VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\\([^"]*\\)".*/\\1/p' Cargo.toml | head -n 1)"
+  VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
   [[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
   TAG="v$VERSION"
 
@@ -84,7 +84,7 @@ log "Pull latest source"
 git pull --ff-only origin "$BRANCH"
 git fetch origin --tags
 
-VERSION="$(sed -n 's/^version[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' Cargo.toml | head -n 1)"
+VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
 [[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
 TAG="v$VERSION"
 
