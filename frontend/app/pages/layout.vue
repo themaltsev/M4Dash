@@ -69,7 +69,11 @@ function reorder(from: number, to: number) {
     <SettingRow label="Шрифт">
       <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
         <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-        <input class="font-native-picker" type="file" accept=".ttf,.otf" aria-label="Добавить шрифт" title="Добавить шрифт" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
+        <label class="button secondary font-picker-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" :class="{ 'font-picker-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
+          <DashIcon name="plus" />
+          <span>{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}</span>
+          <input type="file" class="font-picker-input" accept=".ttf,.otf" aria-label="Выбрать файл шрифта" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
+        </label>
       </div>
     </SettingRow>
     <SettingRow label="Размер текста">
@@ -207,10 +211,11 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
-.font-native-picker{display:block!important;width:165px!important;max-width:100%!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:transparent!important;font-size:0!important;cursor:pointer!important;overflow:hidden!important}
-.font-native-picker::file-selector-button{height:42px;width:165px;max-width:100%;padding:0 12px;border:1px solid var(--accent-border);border-radius:10px;background:var(--control);color:var(--text);font:650 13px inherit;cursor:pointer;content:"Добавить шрифт"}
-.font-native-picker:hover:not(:disabled)::file-selector-button{background:var(--accent-soft)}
-.font-native-picker:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.font-picker-label{position:relative;cursor:pointer;overflow:hidden}
+.font-picker-label>svg,.font-picker-label>span{pointer-events:none}
+.font-picker-input{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;max-width:none!important;padding:0!important;margin:0!important;opacity:0!important;cursor:pointer!important;z-index:1}
+.font-picker-disabled{opacity:.55;cursor:not-allowed}
+.font-picker-input:disabled{cursor:not-allowed}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
