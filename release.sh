@@ -94,10 +94,14 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     gh auth status >/dev/null 2>&1 || fail "Authenticate GitHub CLI with gh auth login (or use --local)"
     [[ -z "$(git status --porcelain --untracked-files=no -- release.sh)" ]] ||
       fail "release.sh has uncommitted changes; commit or stash them first"
-    # Allow version-only edits left by earlier builds, but never overwrite arbitrary changes.
+    # Accept only version-only changes in Cargo.toml and Cargo.lock.
+    # Validate the changed lines rather than rejecting harmless previous builds.
     if ! git diff --quiet -- Cargo.toml Cargo.lock; then
-      local_diff="$(git diff -- Cargo.toml Cargo.lock)"
-      if printf '%s\\n' "$local_diff" | grep -E '^[-+][^-+]' | grep -Ev '^[-+]version[[:space:]]*=[[:space:]]*"[0-9]+\\.[0-9]+\\.[0-9]+"
+      if git diff --unified=0 -- Cargo.toml Cargo.lock | grep -E '^[+-][^+-]' | grep -Ev '^[+-]version = "[0-9]+[.][0-9]+[.][0-9]+"$' | grep -q .; then
+        fail "Cargo metadata has non-version changes; commit or stash first"
+      fi
+      log "Previous local Cargo version changes detected; continuing"
+    fi
     git fetch origin "$BRANCH" --tags
     [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$BRANCH")" ]] ||
       fail "Local main is not aligned with origin/main; pull or commit changes first"
