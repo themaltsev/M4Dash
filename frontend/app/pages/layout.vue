@@ -63,13 +63,6 @@ function reorder(from: number, to: number) {
       <h1>Расположение <span class="accent-text">показателей</span></h1>
       <p>Настройте группы, последовательность и вид системной панели.</p>
     </div>
-    <button
-      class="button primary tw:min-h-[39px] tw:py-[9px] tw:px-[15px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[8px] tw:rounded-[10px] tw:whitespace-nowrap"
-      :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar"
-      @click="add"
-    >
-      <DashIcon name="plus" />Добавить группу
-    </button>
   </div>
   <div v-if="!d.status.value?.capabilities.taskbar" class="banner warning tw:flex tw:gap-[10px] tw:items-center tw:py-[12px] tw:px-[16px] tw:mb-[16px] tw:rounded-[12px] tw:text-[13px] tw:[overflow-wrap:anywhere]">
     Интеграция системной панели на этой платформе пока недоступна.
