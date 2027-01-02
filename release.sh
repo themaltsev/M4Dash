@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# On Ubuntu/Linux publish a tag for Windows GitHub Actions; on Windows build locally.
+# On Ubuntu cross-compile and package Windows GNU locally; on Windows use MSVC.
 # Pushing v* triggers .github/workflows/windows-release.yml.
 
 cd "$(dirname "$0")"
@@ -13,51 +13,69 @@ log() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "\nBuild failed at line %s (exit %s).\n" "$LINENO" "$?" >&2' ERR
 
-# Linux hosts publish a version tag; the existing Windows GitHub Actions
-# workflow performs the actual MSVC build, packaging, and Release upload.
+# Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
 if [[ "$(uname -s)" == "Linux" ]]; then
-  command -v git >/dev/null 2>&1 || fail "Git is required"
-  [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH first"
-  [[ -z "$(git status --porcelain)" ]] ||
-    fail "Working tree is not clean. Commit or stash changes first."
+  for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip makensis sha256sum; do
+    command -v "$tool" >/dev/null 2>&1 || fail "Missing $tool. On Ubuntu: sudo apt install mingw-w64 nsis zip (plus Node.js 22+ and Rust)"
+  done
 
-  log "Update source and tags"
-  git pull --ff-only origin "$BRANCH"
-  git fetch origin --tags
-
+  [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH"
   VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
-  [[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
+  [[ -n "$VERSION" ]] || fail "Cannot read Cargo.toml version"
   TAG="v$VERSION"
+  TARGET="x86_64-pc-windows-gnu"
+  export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
+  export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
+  export CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++
 
-  if git show-ref --verify --quiet "refs/tags/$TAG" ||
-     git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
-    fail "$TAG already exists. Increase the Cargo.toml version and commit it."
-  fi
+  log "Install Rust cross-compilation target $TARGET"
+  rustup target add "$TARGET"
+
+  log "Build Nuxt frontend locally"
+  (
+    cd frontend
+    if [[ -f package-lock.json ]]; then
+      npm ci --no-audit --no-fund
+    else
+      npm install --no-audit --no-fund
+    fi
+    M4DASH_BASE_URL=/ npm run generate
+  )
+  [[ -f frontend/.output/public/index.html ]] || fail "Frontend output missing"
+  mkdir -p assets/dist
+  cp -R frontend/.output/public/. assets/dist/
+
+  log "Cross-compile M4Dash.exe locally (Windows GNU target)"
+  cargo build --release --target "$TARGET"
+  EXE="target/$TARGET/release/M4Dash.exe"
+  [[ -s "$EXE" ]] || fail "Windows executable missing: $EXE"
+
+  log "Package Portable locally"
+  STAGE="artifacts/M4Dash-Portable-$TAG-x64"
+  ZIP="artifacts/M4Dash-Portable-$TAG-x64.zip"
+  SETUP="artifacts/M4Dash-Setup-$VERSION-x64.exe"
+  mkdir -p artifacts
+  rm -rf "$STAGE"
+  mkdir -p "$STAGE/assets/dist"
+  cp "$EXE" "$STAGE/"
+  cp assets/M4Dash.ico README_Portable.md assets/hardware-sensors.ps1 "$STAGE/"
+  cp assets/vendor/LibreHardwareMonitorLib.dll assets/vendor/LICENSE-LibreHardwareMonitor.txt "$STAGE/"
+  cp -R assets/icons "$STAGE/icons"
+  cp -R assets/dist/. "$STAGE/assets/dist/"
+  rm -f "$ZIP"
+  (cd "$STAGE" && zip -qr "../$(basename "$ZIP")" .)
+
+  log "Build Windows NSIS Setup locally"
+  # NSIS script uses Windows-style paths; makensis for Linux supports these.
+  makensis -INPUTCHARSET UTF8 -NOCD -DAPP_VERSION="$VERSION" installer/M4Dash.nsi
+  [[ -s "$SETUP" ]] || fail "Setup missing: $SETUP"
+  sha256sum "$SETUP" | sed "s|  artifacts/|  |" > "$SETUP.sha256"
+  ls -lh "$EXE" "$ZIP" "$SETUP" "$SETUP.sha256"
 
   echo
-  echo "Host: Ubuntu/Linux"
-  echo "Version: $TAG"
-  echo "Build: GitHub Actions windows-latest (Setup.exe + Portable.zip)"
-  printf 'Publish %s and start Windows release build? [y/N] ' "$TAG"
-  read -r confirm
-  if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
-    echo "Cancelled; no tag pushed."
-    exit 0
-  fi
-
-  git fetch origin "$BRANCH"
-  [[ "$(git rev-parse HEAD)" == "$(git rev-parse "origin/$BRANCH")" ]] ||
-    fail "origin/$BRANCH changed. Pull and retry."
-
-  log "Create and push $TAG"
-  git tag -a "$TAG" -m "M4Dash $TAG"
-  git push origin "$TAG"
-
-  echo
-  echo "Windows release build started:"
-  echo "https://github.com/themaltsev/M4Dash/actions/workflows/windows-release.yml"
-  echo "Published files will appear at:"
-  echo "https://github.com/themaltsev/M4Dash/releases/tag/$TAG"
+  echo "Local Windows build complete on Ubuntu."
+  echo "Note: Windows runtime behavior cannot be validated on Linux."
+  echo "Files are in artifacts/. No tags or releases were published."
   exit 0
 fi
 
