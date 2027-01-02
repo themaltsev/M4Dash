@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { fmt, gib, finite, phaseLabel } from "~/utils/model";
+import { fmt, finite, phaseLabel } from "~/utils/model";
 const d = useDash(),
   c = d.settings,
+  gpu = computed(() => d.snapshot.value.gpu),
   l = computed(() => d.snapshot.value.llm);
 const providerOptions = [
   {value:"automatic",label:"Автоопределение"},
@@ -40,13 +41,6 @@ const activeEndpoint = computed(() => {
     default: return c.value.llm_api;
   }
 });
-const vramPct = computed(() =>
-  finite(l.value?.vram_used_bytes) &&
-  finite(l.value?.vram_total_bytes) &&
-  l.value.vram_total_bytes > 0
-    ? (l.value.vram_used_bytes / l.value.vram_total_bytes) * 100
-    : null,
-);
 const live = computed(() =>
   l.value?.phase === "prefill" || l.value?.phase === "decode"
     ? l.value.speed_tps
@@ -127,7 +121,7 @@ function clearHistory() {
         ></template
       >
       <h2 class="model-name tw:text-[length:clamp(20px,2.5vw,28px)] tw:tracking-[-.6px] tw:[overflow-wrap:anywhere] tw:leading-[1.2] tw:mb-[36px]">{{ l?.model ?? "Модель не обнаружена" }}</h2>
-      <div class="llm-stats tw:grid tw:grid-cols-3 tw:gap-[12px]">
+      <div class="llm-stats tw:grid tw:grid-cols-4 tw:gap-[12px]">
         <div>
           <small>{{ liveIsEstimate ? "Оценка по последнему Prefill" : `Текущая скорость · ${phaseLabel(l?.phase)}` }}</small
           ><strong class="live-number"><MetricValue :value="live" unit="t/s" :digits="1" /></strong>
@@ -141,6 +135,15 @@ function clearHistory() {
           <small>Последний Decode</small
           ><strong><MetricValue :value="l?.decode_last_tps" unit="t/s" :digits="1" /></strong
           ><small>Последний запрос</small>
+        </div>
+        <div>
+          <small>Видеокарта · температура / загрузка</small>
+          <strong class="gpu-metrics">
+            <MetricValue :value="gpu?.temperature_c" unit="°C" :digits="0" />
+            <span class="gpu-metrics-divider">/</span>
+            <MetricValue :value="gpu?.usage_pct" unit="%" :digits="0" />
+          </strong>
+          <small>{{ gpu?.name ?? "Нет данных GPU" }}</small>
         </div>
       </div>
       <ProgressBar
@@ -159,21 +162,8 @@ function clearHistory() {
       </div>
       <p class="muted">{{ l?.available ? 'Данные поступают от локального LLM-провайдера.' : 'Проверьте адрес и доступность локального сервера в настройках ниже.' }}</p>
     </GlassCard>
-    <GlassCard class="span-6 tw:[grid-column:span_6]" title="Видеопамять" icon="gpu"
-      ><div class="metric-body tw:flex tw:items-end tw:justify-between tw:gap-[12px] tw:[margin:0_0_13px]">
-        <div class="big-number tw:text-[40px] tw:leading-[1.15] tw:tracking-[-1.4px] tw:font-bold tw:text-[color:var(--text)]"><MetricValue :value="vramPct" unit="%" :digits="1" /></div>
-        <div class="metric-details tw:grid tw:gap-[4px] tw:text-[color:var(--secondary)] tw:text-[12px] tw:text-right tw:max-w-[60%] tw:[overflow-wrap:anywhere]">
-          {{ gib(l?.vram_used_bytes) }} / {{ gib(l?.vram_total_bytes) }}
-        </div>
-      </div>
-      <ProgressBar :value="vramPct" />
-      <p class="muted">
-        {{ l?.device ?? "Нет сведений об устройстве" }} ·
-        {{ l?.backend ?? "—" }}
-      </p></GlassCard
-    >
     <GlassCard
-      class="span-12 tw:[grid-column:span_12]"
+      class="span-6 tw:[grid-column:span_6]"
       title="Провайдер LLM"
       icon="settings"
       subtitle="Выберите движок и настройте его адрес API"
@@ -241,6 +231,10 @@ function clearHistory() {
   overflow-wrap:anywhere;
 }
 .llm-hero .llm-stats{position:relative;clear:both}
+.gpu-metrics{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap}
+.gpu-metrics-divider{color:var(--muted);font-size:18px;font-weight:400}
+@media(max-width:900px){.llm-hero .llm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.llm-hero .llm-stats{grid-template-columns:minmax(0,1fr)}}
 .llm-hero :deep(.signature-chart){margin-bottom:8px}
 </style>
 
