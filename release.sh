@@ -29,7 +29,8 @@ while (($#)); do
       ;;
     -h|--help)
       echo "Usage: ./release.sh [--v MAJOR.MINOR.PATCH] [--local]"
-      echo "Without --v, increment the PATCH version automatically on Ubuntu.\n      echo "Ubuntu publishes to GitHub Releases by default; --local skips publication.""
+      echo "Without --v, increment the PATCH version automatically on Ubuntu."
+      echo "Ubuntu publishes to GitHub Releases by default; --local skips publication."
       exit 0
       ;;
     *) fail "Unknown argument: $1 (see --help)" ;;
