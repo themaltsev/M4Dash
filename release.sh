@@ -84,7 +84,7 @@ cleanup_old_artifacts() {
 
 # Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
 if [[ "$(uname -s)" == "Linux" ]]; then
-  for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip makensis sha256sum; do
+  for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip unzip curl makensis sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "Missing $tool. On Ubuntu: sudo apt install mingw-w64 nsis zip (plus Node.js 22+ and Rust)"
   done
 
@@ -134,6 +134,17 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   EXE="target/$TARGET/release/M4Dash.exe"
   [[ -s "$EXE" ]] || fail "Windows executable missing: $EXE"
 
+  log "Retrieve official Microsoft WebView2Loader.dll (x64)"
+  WEBVIEW2_NUGET_VERSION="1.0.2903.40"
+  WEBVIEW2_TMP="$(mktemp -d)"
+  trap 'rm -rf -- "${WEBVIEW2_TMP:-}"' EXIT
+  curl --fail --location --silent --show-error --retry 3 \
+    "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$WEBVIEW2_NUGET_VERSION/microsoft.web.webview2.$WEBVIEW2_NUGET_VERSION.nupkg" \
+    -o "$WEBVIEW2_TMP/webview2.nupkg"
+  unzip -p "$WEBVIEW2_TMP/webview2.nupkg" "runtimes/win-x64/native/WebView2Loader.dll" \
+    > "$WEBVIEW2_TMP/WebView2Loader.dll"
+  [[ -s "$WEBVIEW2_TMP/WebView2Loader.dll" ]] || fail "WebView2Loader.dll missing in official NuGet package"
+
   log "Package Portable locally"
   STAGE="artifacts/M4Dash-Portable-$TAG-x64"
   ZIP="artifacts/M4Dash-Portable-$TAG-x64.zip"
@@ -142,6 +153,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   rm -rf "$STAGE"
   mkdir -p "$STAGE/assets/dist"
   cp "$EXE" "$STAGE/"
+  cp "$WEBVIEW2_TMP/WebView2Loader.dll" "$STAGE/"
   cp assets/M4Dash.ico README_Portable.md assets/hardware-sensors.ps1 "$STAGE/"
   cp assets/vendor/LibreHardwareMonitorLib.dll assets/vendor/LICENSE-LibreHardwareMonitor.txt "$STAGE/"
   cp -R assets/icons "$STAGE/icons"
@@ -154,7 +166,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   makensis -INPUTCHARSET UTF8 -NOCD -DAPP_VERSION="$VERSION" installer/M4Dash.nsi
   [[ -s "$SETUP" ]] || fail "Setup missing: $SETUP"
   sha256sum "$SETUP" | sed "s|  artifacts/|  |" > "$SETUP.sha256"
-  ls -lh "$EXE" "$ZIP" "$SETUP" "$SETUP.sha256"
+  ls -lh "$EXE" "$STAGE/WebView2Loader.dll" "$ZIP" "$SETUP" "$SETUP.sha256"
 
   echo
   echo "Local Windows build complete on Ubuntu."
