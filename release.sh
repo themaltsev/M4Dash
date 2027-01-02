@@ -13,6 +13,23 @@ log() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "\nBuild failed at line %s (exit %s).\n" "$LINENO" "$?" >&2' ERR
 
+# Increment PATCH on every local build (1.0.10 -> 1.0.11).
+# Keep the version change in the working tree; do not push or tag automatically.
+bump_version() {
+  local current major minor patch next
+  current="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
+  [[ "$current" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] ||
+    fail "Expected numeric MAJOR.MINOR.PATCH in Cargo.toml, got: $current"
+  major="${BASH_REMATCH[1]}"
+  minor="${BASH_REMATCH[2]}"
+  patch="${BASH_REMATCH[3]}"
+  next="$major.$minor.$((10#$patch + 1))"
+  sed -i "0,/^version[[:space:]]*=/s/^version[[:space:]]*=.*/version = \"$next\"/" Cargo.toml
+  VERSION="$next"
+  TAG="v$VERSION"
+  log "Version bumped: $current -> $VERSION (Cargo.toml)"
+}
+
 # Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
 if [[ "$(uname -s)" == "Linux" ]]; then
   for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip makensis sha256sum; do
@@ -20,9 +37,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   done
 
   [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH"
-  VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
-  [[ -n "$VERSION" ]] || fail "Cannot read Cargo.toml version"
-  TAG="v$VERSION"
+  bump_version()
   TARGET="x86_64-pc-windows-gnu"
   export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
   export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
@@ -75,7 +90,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   echo
   echo "Local Windows build complete on Ubuntu."
   echo "Note: Windows runtime behavior cannot be validated on Linux."
-  echo "Files are in artifacts/. No tags or releases were published."
+  echo "Files are in artifacts/. Cargo.toml was updated locally; no tags or releases were published."
   exit 0
 fi
 
