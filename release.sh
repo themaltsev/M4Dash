@@ -13,6 +13,28 @@ log() { printf '\n==> %s\n' "$*"; }
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 trap 'printf "\nBuild failed at line %s (exit %s).\n" "$LINENO" "$?" >&2' ERR
 
+# Optional explicit version: ./release.sh --v 1.0.11
+REQUESTED_VERSION=""
+while (($#)); do
+  case "$1" in
+    --v|--version)
+      (($# >= 2)) || fail "Missing value after $1"
+      REQUESTED_VERSION="$2"
+      shift 2
+      ;;
+    -h|--help)
+      echo "Usage: ./release.sh [--v MAJOR.MINOR.PATCH]"
+      echo "Without --v, increment the PATCH version automatically on Ubuntu."
+      exit 0
+      ;;
+    *) fail "Unknown argument: $1 (see --help)" ;;
+  esac
+done
+if [[ -n "$REQUESTED_VERSION" ]]; then
+  [[ "$REQUESTED_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+    fail "Invalid version '$REQUESTED_VERSION': expected MAJOR.MINOR.PATCH"
+fi
+
 # Increment PATCH on every local build (1.0.10 -> 1.0.11).
 # Keep the version change in the working tree; do not push or tag automatically.
 bump_version() {
@@ -24,10 +46,13 @@ bump_version() {
   minor="${BASH_REMATCH[2]}"
   patch="${BASH_REMATCH[3]}"
   next="$major.$minor.$((10#$patch + 1))"
+  if [[ -n "$REQUESTED_VERSION" ]]; then
+    next="$REQUESTED_VERSION"
+  fi
   sed -i "0,/^version[[:space:]]*=/s/^version[[:space:]]*=.*/version = \"$next\"/" Cargo.toml
   VERSION="$next"
   TAG="v$VERSION"
-  log "Version bumped: $current -> $VERSION (Cargo.toml)"
+  log "Build version: $current -> $VERSION (Cargo.toml)"
 }
 
 # Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
@@ -117,9 +142,13 @@ log "Pull latest source"
 git pull --ff-only origin "$BRANCH"
 git fetch origin --tags
 
-VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
-[[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
-TAG="v$VERSION"
+if [[ -n "$REQUESTED_VERSION" ]]; then
+  bump_version
+else
+  VERSION="$(awk -F '"' '/^[[:space:]]*version[[:space:]]*=/ {print $2; exit}' Cargo.toml)"
+  [[ -n "$VERSION" ]] || fail "Cargo.toml package version not found"
+  TAG="v$VERSION"
+fi
 
 if git show-ref --verify --quiet "refs/tags/$TAG"; then
   fail "$TAG already exists. Bump Cargo.toml version and commit it first."
