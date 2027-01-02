@@ -58,6 +58,12 @@ Section "M4Dash" SEC_MAIN
   ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4Dash.exe'
   ExecWait '"$SYSDIR\taskkill.exe" /F /T /IM M4PCMonitor.exe'
   Sleep 1000
+  ; Stop orphaned PowerShell sensor providers that can keep LibreHardwareMonitorLib.dll locked.
+  InitPluginsDir
+  File /oname=$PLUGINSDIR\\stop-sensor-provider.ps1 "scripts\\stop-sensor-provider.ps1"
+  nsExec::ExecToLog '"$SYSDIR\\WindowsPowerShell\\v1.0\\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$PLUGINSDIR\\stop-sensor-provider.ps1"'
+  Pop $0
+  Sleep 1000
   ${If} ${FileExists} "$LegacyInstallDir\settings.json"
     ${IfNot} ${FileExists} "$INSTDIR\settings.json"
       CopyFiles /SILENT "$LegacyInstallDir\settings.json" "$INSTDIR\settings.json"

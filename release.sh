@@ -154,7 +154,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   mkdir -p "$STAGE/assets/dist"
   cp "$EXE" "$STAGE/"
   cp "$WEBVIEW2_TMP/WebView2Loader.dll" "$STAGE/"
-  cp assets/M4Dash.ico README_Portable.md assets/hardware-sensors.ps1 "$STAGE/"
+  cp assets/M4Dash.ico README_Portable.md assets/hardware-sensors.ps1 scripts/stop-sensor-provider.ps1 "$STAGE/"
   cp assets/vendor/LibreHardwareMonitorLib.dll assets/vendor/LICENSE-LibreHardwareMonitor.txt "$STAGE/"
   cp -R assets/icons "$STAGE/icons"
   cp -R assets/dist/. "$STAGE/assets/dist/"
