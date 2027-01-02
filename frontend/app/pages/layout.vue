@@ -210,8 +210,10 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
-.font-upload-label{position:relative;cursor:pointer}
-.font-file-input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip-path:inset(50%);pointer-events:none}
+.font-upload-label{position:relative;cursor:pointer;overflow:hidden}
+.font-upload-label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.font-file-input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.font-file-input:disabled{cursor:not-allowed}
 .font-upload-disabled{opacity:.5;cursor:not-allowed}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
