@@ -69,12 +69,7 @@ function reorder(from: number, to: number) {
     <SettingRow label="Шрифт">
       <div class="font-control tw:flex tw:items-center tw:gap-[8px] tw:flex-wrap tw:justify-end">
         <M4Select v-model="c.font_family" :options="fontOptions" label="Шрифт системной панели" />
-        <div class="font-upload-control" :class="{ 'font-upload-disabled': !d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy }">
-          <span class="button secondary font-upload-label tw:min-h-[39px] tw:py-[8px] tw:px-[12px] tw:inline-flex tw:items-center tw:justify-center tw:gap-[6px] tw:rounded-[10px] tw:whitespace-nowrap" aria-hidden="true">
-            <DashIcon name="plus" />{{ fontBusy ? "Добавляем" : "Добавить шрифт" }}
-          </span>
-          <input class="font-file-input" type="file" accept=".ttf,.otf,font/ttf,font/otf" aria-label="Добавить шрифт TTF или OTF" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
-        </div>
+        <input class="font-native-picker" type="file" accept=".ttf,.otf" aria-label="Добавить шрифт" title="Добавить шрифт" :disabled="!d.canEdit.value || !d.status.value?.capabilities.taskbar || d.demo.value || fontBusy" @change="addFont" />
       </div>
     </SettingRow>
     <SettingRow label="Размер текста">
@@ -212,14 +207,10 @@ function reorder(from: number, to: number) {
 </template>
 
 <style scoped>
-.font-upload-control{position:relative;display:inline-flex;cursor:pointer}
-.font-upload-label{pointer-events:none}
-.font-upload-control:hover .font-upload-label{border-color:var(--accent)}
-.font-upload-control:focus-within .font-upload-label{outline:2px solid var(--accent);outline-offset:2px}
-.font-upload-label:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.font-file-input{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;max-width:none!important;margin:0!important;padding:0!important;opacity:0!important;cursor:pointer!important;z-index:2;display:block!important}
-.font-file-input:disabled{cursor:not-allowed}
-.font-upload-disabled{opacity:.5;cursor:not-allowed}
+.font-native-picker{display:block!important;width:165px!important;max-width:100%!important;height:42px!important;min-height:42px!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;color:transparent!important;font-size:0!important;cursor:pointer!important;overflow:hidden!important}
+.font-native-picker::file-selector-button{height:42px;width:165px;max-width:100%;padding:0 12px;border:1px solid var(--accent-border);border-radius:10px;background:var(--control);color:var(--text);font:650 13px inherit;cursor:pointer;content:"Добавить шрифт"}
+.font-native-picker:hover:not(:disabled)::file-selector-button{background:var(--accent-soft)}
+.font-native-picker:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .group-title-field{display:grid;gap:4px;flex:1;min-width:0}
 .group-title-field small{color:var(--muted);font-size:10px;line-height:1.2}
 .spacing-slider{appearance:none;-webkit-appearance:none;min-height:32px;height:32px;background:transparent;--spacing-track:color-mix(in srgb,var(--secondary) 25%,var(--control));--spacing-fill:0%}
