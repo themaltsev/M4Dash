@@ -121,6 +121,8 @@ struct FrontSnapshot {
     disks: Vec<Disk>,
     networks: Vec<Network>,
     llm: Option<Llm>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sensor_provider_error: Option<String>,
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct FrontSettings {
@@ -433,6 +435,7 @@ fn front_snapshot(
         disks,
         networks,
         llm,
+        sensor_provider_error: e.provider_error.clone(),
     }
 }
 
@@ -1217,6 +1220,53 @@ mod tests {
         assert_eq!(modes.get("disk-b"), Some(&DiskPercentMode::Used));
         assert_eq!(modes.get("missing").copied().unwrap_or_default(), DiskPercentMode::Used);
         assert_eq!(DiskPercentMode::Free.value(66.0), 34.0);
+    }
+
+    #[tokio::test]
+    async fn lhm_power_shell_sample_reaches_snapshot_api() {
+        let state = test_state();
+        let line = r#"{"cpuTemperatureC":52.75,"cpuTemperatureSensor":"Core (Tctl/Tdie)","cpuFrequencyMhz":4177.0,"networkDisks":[],"memoryModules":["test-module"],"memoryType":"DDR4","memorySpeedMhz":3600,"cpuName":"Test CPU","motherboardName":"Gigabyte B550 GAMING X V2","motherboardSensors":[{"name":"System 1","kind":"Temperature","value":31.5},{"name":"CPU Fan","kind":"Fan","value":875.0}],"providerError":null}"#;
+        *state.extra.write().unwrap() = crate::hardware::parse_lhm_sample(line).unwrap();
+        let router = build_router(state);
+        let response = router
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/snapshot")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::OK);
+        let json: serde_json::Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
+                .unwrap();
+        assert_eq!(json["cpu"]["temperature_c"], 52.75);
+        assert_eq!(json["motherboard"]["name"], "Gigabyte B550 GAMING X V2");
+        assert_eq!(json["motherboard"]["sensors"].as_array().unwrap().len(), 1);
+        assert_eq!(json["motherboard"]["sensors"][0]["value"], 31.5);
+        assert_eq!(json["fans"].as_array().unwrap().len(), 1);
+        assert_eq!(json["fans"][0]["value"], 875.0);
+        assert!(json.get("sensor_provider_error").is_none());
+    }
+
+    #[tokio::test]
+    async fn sensor_provider_errors_are_exposed_by_snapshot_api() {
+        let state = test_state();
+        state.extra.write().unwrap().provider_error = Some("PowerShell parser failed".into());
+        let response = build_router(state)
+            .oneshot(
+                Request::builder()
+                    .uri("/api/v1/snapshot")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let json: serde_json::Value =
+            serde_json::from_slice(&to_bytes(response.into_body(), usize::MAX).await.unwrap())
+                .unwrap();
+        assert_eq!(json["sensor_provider_error"], "PowerShell parser failed");
     }
 
     #[tokio::test]

@@ -1,12 +1,19 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param([Parameter(Mandatory = $true)][string]$LhmPath)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $diagnosticPath = Join-Path $PSScriptRoot 'sensor-provider.log'
+$script:LoggedProviderErrors = @{}
 function Write-ProviderDiagnostic([string]$message) {
     try { Add-Content -LiteralPath $diagnosticPath -Value "$(Get-Date -Format o) $message" -Encoding UTF8 } catch { }
+}
+function Write-ProviderDiagnosticOnce([string]$key, [string]$message) {
+    if (-not $script:LoggedProviderErrors.ContainsKey($key)) {
+        $script:LoggedProviderErrors[$key] = $true
+        Write-ProviderDiagnostic $message
+    }
 }
 Write-ProviderDiagnostic 'Provider starting'
 
@@ -70,7 +77,9 @@ try {
             foreach ($child in $hardware.SubHardware) {
                 Update-BoardHardware $child $sensors
             }
-        } catch { }
+        } catch {
+            Write-ProviderDiagnosticOnce "board-update:$($hardware.Name)" "Motherboard hardware update failed for '$($hardware.Name)': $($_.Exception.Message)"
+        }
     }
 
     while ($true) {
@@ -111,7 +120,9 @@ try {
                             $cpuFallbacks.Add([pscustomobject]@{ name = [string]$sensor.Name; value = $value })
                         }
                     }
-                } catch { }
+                } catch {
+                    Write-ProviderDiagnosticOnce 'cpu-update' "CPU hardware update failed: $($_.Exception.Message)"
+                }
             } elseif ($type -eq 'Motherboard') {
                 $boardName = [string]$hardware.Name
                 Update-BoardHardware $hardware $boardSensors

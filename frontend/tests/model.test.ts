@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import { summarizeDisks, summarizeFans, sumMeasured, diskUsagePct, diskTaskbarText, diskDisplayPct } from '../app/utils/model.ts'
 import assert from 'node:assert/strict'
-import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex,phaseLabel} from '../app/utils/model.ts'
+import {boardSensorSelected,boardSensorAvailable,taskbarMetricOptions,smoothChartPath,accentLogoFilter,chartPoints,clamp,defaults,emptySnapshot,finite,fmt,gib,move,onAccent,parseSnapshot,pushHistory,rate,rateValue,validHex,phaseLabel} from '../app/utils/model.ts'
 test('Unknown is not zero',()=>{assert.equal(fmt(null),'—');assert.equal(gib(undefined),'—');assert.equal(rate(null),'—');assert.equal(fmt(0),'0')})
 test('LLM phase labels cover all supported languages and waiting states',()=>{for(const lang of ['ru','en','pt-BR','fa','es','fr','it','zh-CN'] as const){assert.ok(phaseLabel('idle',lang));assert.ok(phaseLabel('no-model',lang));assert.ok(phaseLabel('preparing',lang));assert.ok(phaseLabel('unloading',lang))}assert.equal(phaseLabel('idle','en'),'Waiting');assert.equal(phaseLabel('no-model','en'),'No model loaded')})
 test('Binary and decimal rates',()=>{assert.match(rate(1048576,'MiB/s'),/^1,00 MiB\/s$/);assert.match(rate(1048576),/^1,05 MB\/s$/);assert.match(rate(125000,'Mbit/s'),/^1,00 Mbit\/s$/)})
@@ -67,4 +67,21 @@ test('Disk taskbar percentage mode supports free space and missing capacity', ()
   assert.equal(diskDisplayPct({...disk, used_bytes: 0}, 'free'), 100);
   assert.equal(diskDisplayPct({...disk, used_bytes: 200}, 'free'), 0);
   assert.equal(diskDisplayPct({...disk, used_bytes: null}, 'free'), null);
+});
+
+
+test('LHM CPU temperature, motherboard sensors and fans survive frontend snapshot parsing',()=>{
+ const snapshot=parseSnapshot({
+  timestamp_ms:10,
+  cpu:{id:'cpu',name:'Test CPU',usage_pct:20,temperature_c:52.75},
+  gpu:null,ram:null,
+  motherboard:{name:'Test board',sensors:[{id:'board-temp',name:'System 1',value:31.5,unit:'°C'}]},
+  fans:[{id:'board-fan',name:'CPU Fan',value:875,unit:'RPM'}],
+  disks:[],networks:[],llm:null,sensor_provider_error:null,
+ });
+ assert.equal(snapshot.cpu?.temperature_c,52.75);
+ assert.equal(finite(snapshot.cpu?.temperature_c),true);
+ assert.equal(snapshot.motherboard?.name,'Test board');
+ assert.equal(snapshot.motherboard?.sensors[0]?.value,31.5);
+ assert.equal(snapshot.fans[0]?.value,875);
 });

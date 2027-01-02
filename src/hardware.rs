@@ -59,6 +59,11 @@ pub struct BoardSensor {
     pub kind: String,
     pub value: f32,
 }
+
+pub(crate) fn parse_lhm_sample(line: &str) -> Result<ExtraSnapshot, serde_json::Error> {
+    serde_json::from_str(line)
+}
+
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct DiskMetric {
     pub id: String,
@@ -232,17 +237,29 @@ fn start_lhm_provider(
                 .ok()
                 .and_then(|p| p.parent().map(ToOwned::to_owned))
             else {
+                let message = "Unable to locate the M4Dash executable directory for LHM".to_owned();
+                tracing::error!("{}", message);
+                if let Ok(mut sample) = out.write() {
+                    sample.provider_error = Some(message);
+                }
                 return;
             };
             let script = dir.join("hardware-sensors.ps1");
             let library = dir.join("LibreHardwareMonitorLib.dll");
             if !script.is_file() || !library.is_file() {
+                let message = format!(
+                    "LHM sensor provider files are missing (script={}, library={})",
+                    script.is_file(),
+                    library.is_file()
+                );
+                tracing::error!("{}", message);
                 if let Ok(mut sample) = out.write() {
-                    sample.provider_error = Some("LHM sensor provider files are missing".into());
+                    sample.provider_error = Some(message);
                 }
                 return;
             }
 
+            tracing::info!("Starting LHM sensor provider");
             let mut child = match Command::new("powershell.exe")
                 .args([
                     "-NoLogo",
@@ -252,24 +269,47 @@ fn start_lhm_provider(
                     "Bypass",
                     "-File",
                 ])
-                .arg(script)
+                .arg(&script)
                 .arg("-LhmPath")
-                .arg(library)
+                .arg(&library)
                 .creation_flags(CREATE_NO_WINDOW)
                 .stdout(Stdio::piped())
-                .stderr(Stdio::null())
+                .stderr(Stdio::piped())
                 .spawn()
             {
                 Ok(child) => child,
                 Err(error) => {
+                    let message = format!("Unable to start LHM PowerShell provider: {error}");
+                    tracing::error!("{}", message);
                     if let Ok(mut sample) = out.write() {
-                        sample.provider_error =
-                            Some(format!("Unable to start sensor provider: {error}"));
+                        sample.provider_error = Some(message);
                     }
                     return;
                 }
             };
 
+            let stderr_reader = child.stderr.take().map(|mut stderr| {
+                thread::spawn(move || {
+                    use std::io::Read;
+
+                    // Drain stderr to avoid blocking PowerShell, but keep the diagnostic bounded.
+                    let mut captured = Vec::with_capacity(4096);
+                    let mut buffer = [0u8; 1024];
+                    loop {
+                        match stderr.read(&mut buffer) {
+                            Ok(0) | Err(_) => break,
+                            Ok(read) => {
+                                let remaining = 4096usize.saturating_sub(captured.len());
+                                captured.extend_from_slice(&buffer[..read.min(remaining)]);
+                            }
+                        }
+                    }
+                    String::from_utf8_lossy(&captured).into_owned()
+                })
+            });
+
+            let mut stream_error = None;
+            let mut line_number = 0usize;
             if let Some(stdout) = child.stdout.take() {
                 let reader = BufReader::new(stdout);
                 for line in reader.lines() {
@@ -278,34 +318,88 @@ fn start_lhm_provider(
                     }
                     match line {
                         Ok(line) if !line.trim().is_empty() => {
-                            match serde_json::from_str::<ExtraSnapshot>(&line) {
+                            line_number += 1;
+                            match parse_lhm_sample(&line) {
                                 Ok(sample) => {
                                     if let Ok(mut target) = out.write() {
                                         *target = sample;
                                     }
                                 }
                                 Err(error) => {
-                                    tracing::debug!("Invalid LHM sensor sample: {error}");
+                                    let message = format!(
+                                        "Invalid LHM JSON sample at line {line_number} ({} bytes): {error}",
+                                        line.len()
+                                    );
+                                    tracing::warn!("{}", message);
                                     if let Ok(mut sample) = out.write() {
-                                        sample.provider_error =
-                                            Some(format!("Invalid LHM sample: {error}"));
+                                        sample.provider_error = Some(message);
                                     }
                                 }
                             }
                         }
                         Ok(_) => {}
                         Err(error) => {
-                            tracing::warn!("LHM sensor provider stream failed: {error}");
-                            if let Ok(mut sample) = out.write() {
-                                sample.provider_error = Some(format!("LHM stream failed: {error}"));
-                            }
+                            let message = format!("LHM sensor provider stream failed: {error}");
+                            tracing::warn!("{}", message);
+                            stream_error = Some(message);
                             break;
                         }
                     }
                 }
+            } else {
+                stream_error = Some("LHM sensor provider stdout is unavailable".to_owned());
             }
+
             let _ = child.kill();
-            let _ = child.wait();
+            let status = child
+                .wait()
+                .map(|status| status.to_string())
+                .unwrap_or_else(|error| format!("unknown status ({error})"));
+            let stderr = stderr_reader
+                .and_then(|reader| reader.join().ok())
+                .unwrap_or_default();
+            if !shutdown.load(Ordering::Acquire) {
+                let stderr = stderr.split_whitespace().collect::<Vec<_>>().join(" ");
+                let stderr: String = stderr.chars().take(1200).collect();
+                let message = if let Some(error) = stream_error {
+                    error
+                } else if stderr.is_empty() {
+                    format!("LHM PowerShell provider exited unexpectedly ({status})")
+                } else {
+                    format!("LHM PowerShell provider exited ({status}): {stderr}")
+                };
+                tracing::error!("{}", message);
+                if let Ok(mut sample) = out.write() {
+                    sample.provider_error = Some(message);
+                }
+            }
         })
         .expect("spawn LHM hardware provider");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lhm_sample_uses_the_power_shell_camel_case_contract() {
+        let line = r#"{"cpuTemperatureC":52.75,"cpuTemperatureSensor":"Core (Tctl/Tdie)","cpuFrequencyMhz":4177.0,"networkDisks":[],"memoryModules":["test-module"],"memoryType":"DDR4","memorySpeedMhz":3600,"cpuName":"Test CPU","motherboardName":"Test board","motherboardSensors":[{"name":"System 1","kind":"Temperature","value":31.5},{"name":"CPU Fan","kind":"Fan","value":875.0}],"providerError":null}"#;
+        let sample = parse_lhm_sample(line).expect("PowerShell sample should deserialize");
+        assert_eq!(sample.cpu_temperature_c, Some(52.75));
+        assert_eq!(sample.cpu_temperature_sensor.as_deref(), Some("Core (Tctl/Tdie)"));
+        assert_eq!(sample.motherboard_name.as_deref(), Some("Test board"));
+        assert_eq!(sample.motherboard_sensors.len(), 2);
+        assert_eq!(sample.motherboard_sensors[1].kind, "Fan");
+        assert_eq!(sample.motherboard_sensors[1].value, 875.0);
+        assert!(sample.provider_error.is_none());
+    }
+
+    #[test]
+    fn lhm_power_shell_script_has_utf8_bom_for_windows_powershell_51() {
+        const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+        assert!(
+            include_bytes!("../assets/hardware-sensors.ps1").starts_with(UTF8_BOM),
+            "Windows PowerShell 5.1 needs the UTF-8 BOM to parse non-ASCII script text"
+        );
+    }
 }

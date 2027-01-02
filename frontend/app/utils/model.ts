@@ -75,6 +75,7 @@ export type Snapshot = {
   disks: Disk[];
   networks: Network[];
   llm: Llm | null;
+  sensor_provider_error?: string | null;
 };
 export type Status = {
   version: string;
