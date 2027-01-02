@@ -61,6 +61,27 @@ bump_version() {
   log "Build version: $current -> $VERSION (Cargo.toml)"
 }
 
+# Remove only old M4Dash build packages, retaining the current version.
+# Run after successful local packaging or GitHub publication.
+cleanup_old_artifacts() {
+  local file name
+  [[ -d artifacts ]] || return 0
+  log "Clean up old local M4Dash packages (keep $TAG)"
+  shopt -s nullglob
+  for file in artifacts/M4Dash-Setup-*-x64.exe artifacts/M4Dash-Setup-*-x64.exe.sha256 artifacts/M4Dash-Portable-v*-x64.zip artifacts/M4Dash-Portable-v*-x64; do
+    name="${file##*/}"
+    case "$name" in
+      "M4Dash-Setup-$VERSION-x64.exe"|"M4Dash-Setup-$VERSION-x64.exe.sha256"|"M4Dash-Portable-$TAG-x64.zip"|"M4Dash-Portable-$TAG-x64")
+        continue ;;
+    esac
+    if [[ -f "$file" || -d "$file" ]]; then
+      rm -rf -- "$file"
+      printf 'Removed: %s\\n' "$file"
+    fi
+  done
+  shopt -u nullglob
+}
+
 # Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
 if [[ "$(uname -s)" == "Linux" ]]; then
   for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip makensis sha256sum; do
@@ -139,6 +160,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   echo "Local Windows build complete on Ubuntu."
   echo "Note: Windows runtime behavior cannot be validated on Linux."
   if [[ "$LOCAL_ONLY" -eq 1 ]]; then
+    cleanup_old_artifacts
     echo "Files are in artifacts/. No tags or releases were published (--local)."
     exit 0
   fi
@@ -166,6 +188,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     --generate-notes \
     --verify-tag || fail "GitHub release upload failed; retry with: gh release create $TAG artifacts/M4Dash-Setup-$VERSION-x64.exe artifacts/M4Dash-Portable-$TAG-x64.zip artifacts/M4Dash-Setup-$VERSION-x64.exe.sha256 --repo themaltsev/M4Dash --title 'M4Dash $TAG' --generate-notes --verify-tag"
 
+  cleanup_old_artifacts
   echo "Published: https://github.com/themaltsev/M4Dash/releases/tag/$TAG"
   exit 0
 fi
