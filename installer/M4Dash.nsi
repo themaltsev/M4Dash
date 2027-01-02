@@ -52,7 +52,7 @@ Function un.onInit
   StrCpy $LegacyInstallDir "$LOCALAPPDATA\Programs\M4 PC Monitor"
 FunctionEnd
 
-!define WEBVIEW2_CLIENT "{F1A9B2D0-4B17-4B0E-9E53-8E7D5C7C57C5}"
+!define WEBVIEW2_CLIENT "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
 !define WEBVIEW2_DOWNLOAD "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
 
 Function EnsureWebView2
@@ -128,6 +128,7 @@ Section "M4Dash" SEC_MAIN
   ${EndIf}
   SetOutPath "$INSTDIR"
   File "${APP_STAGE}\M4Dash.exe"
+  File "${APP_STAGE}\WebView2Loader.dll"
   File "${APP_STAGE}\M4Dash.ico"
   File "${APP_STAGE}\hardware-sensors.ps1"
   File "${APP_STAGE}\LibreHardwareMonitorLib.dll"
@@ -191,6 +192,7 @@ Section "Uninstall"
   RMDir "$SMPROGRAMS\M4 PC Monitor"
   RMDir "$SMPROGRAMS\M4Dash"
   Delete "$INSTDIR\${APP_EXE}"
+  Delete "$INSTDIR\WebView2Loader.dll"
   Delete "$INSTDIR\M4PCMonitor.exe"
   Delete "$INSTDIR\M4Dash.ico"
   Delete "$INSTDIR\M4PCMonitor.ico"

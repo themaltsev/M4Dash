@@ -84,9 +84,11 @@ cleanup_old_artifacts() {
 
 # Linux: cross-compile Windows GNU binaries locally, package using Linux tools.
 if [[ "$(uname -s)" == "Linux" ]]; then
-  for tool in git node npm cargo rustup x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip unzip curl makensis sha256sum; do
+  for tool in git node npm cargo rustup python3 x86_64-w64-mingw32-gcc x86_64-w64-mingw32-g++ zip unzip curl makensis sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || fail "Missing $tool. On Ubuntu: sudo apt install mingw-w64 nsis zip (plus Node.js 22+ and Rust)"
   done
+  SEVEN_ZIP="$(command -v 7z || command -v 7zz || command -v 7za || true)"
+  [[ -n "$SEVEN_ZIP" ]] || fail "7-Zip is required to verify the Setup payload before publication"
 
   [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH"
   if [[ "$LOCAL_ONLY" -eq 0 ]]; then
@@ -143,7 +145,8 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   [[ -s "$EXE" ]] || fail "Windows executable missing: $EXE"
 
   log "Retrieve official Microsoft WebView2Loader.dll (x64)"
-  WEBVIEW2_NUGET_VERSION="1.0.2903.40"
+  WEBVIEW2_NUGET_VERSION="$(tr -d '[:space:]' < scripts/webview2-loader.version)"
+  [[ "$WEBVIEW2_NUGET_VERSION" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || fail "Invalid WebView2 NuGet version: $WEBVIEW2_NUGET_VERSION"
   WEBVIEW2_TMP="$(mktemp -d)"
   trap 'rm -rf -- "${WEBVIEW2_TMP:-}"' EXIT
   curl --fail --location --silent --show-error --retry 3 \
@@ -152,6 +155,30 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   unzip -p "$WEBVIEW2_TMP/webview2.nupkg" "runtimes/win-x64/native/WebView2Loader.dll" \
     > "$WEBVIEW2_TMP/WebView2Loader.dll"
   [[ -s "$WEBVIEW2_TMP/WebView2Loader.dll" ]] || fail "WebView2Loader.dll missing in official NuGet package"
+  python3 - "$WEBVIEW2_TMP/WebView2Loader.dll" <<'PY' || fail "WebView2Loader.dll is not a valid PE32+ x86-64 DLL"
+import os
+import struct
+import sys
+
+path = sys.argv[1]
+if os.path.getsize(path) == 0:
+    raise SystemExit("empty DLL")
+with open(path, "rb") as dll:
+    if dll.read(2) != b"MZ":
+        raise SystemExit("missing DOS header")
+    dll.seek(0x3C)
+    pe_offset = struct.unpack("<I", dll.read(4))[0]
+    if pe_offset + 26 > os.path.getsize(path):
+        raise SystemExit("truncated PE header")
+    dll.seek(pe_offset)
+    if dll.read(4) != b"PE\0\0":
+        raise SystemExit("missing PE signature")
+    machine = struct.unpack("<H", dll.read(2))[0]
+    dll.seek(pe_offset + 24)
+    optional_magic = struct.unpack("<H", dll.read(2))[0]
+if machine != 0x8664 or optional_magic != 0x20B:
+    raise SystemExit(f"wrong PE architecture: machine=0x{machine:04x}, optional=0x{optional_magic:04x}")
+PY
 
   log "Package Portable locally"
   STAGE="artifacts/M4Dash-Portable-$TAG-x64"
@@ -168,12 +195,29 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   cp -R assets/dist/. "$STAGE/assets/dist/"
   rm -f "$ZIP"
   (cd "$STAGE" && zip -qr "../$(basename "$ZIP")" .)
+  unzip -tqq "$ZIP" || fail "Portable ZIP is corrupt"
+  ZIP_ENTRIES="$(unzip -Z1 "$ZIP")" || fail "Could not inspect Portable ZIP contents"
+  if ! grep -Fxq 'WebView2Loader.dll' <<< "$ZIP_ENTRIES"; then
+    fail "WebView2Loader.dll is missing from Portable ZIP"
+  fi
+  unzip -p "$ZIP" WebView2Loader.dll > "$WEBVIEW2_TMP/portable-WebView2Loader.dll"
+  [[ -s "$WEBVIEW2_TMP/portable-WebView2Loader.dll" ]] || fail "Portable ZIP contains an empty WebView2Loader.dll"
+  cmp -s "$WEBVIEW2_TMP/WebView2Loader.dll" "$WEBVIEW2_TMP/portable-WebView2Loader.dll" ||
+    fail "Portable ZIP WebView2Loader.dll does not match the official NuGet DLL"
 
   log "Build Windows NSIS Setup locally"
   # NSIS script uses Windows-style paths; makensis for Linux supports these.
   makensis -INPUTCHARSET UTF8 -NOCD -DAPP_VERSION="$VERSION" installer/M4Dash.nsi
   [[ -s "$SETUP" ]] || fail "Setup missing: $SETUP"
+  "$SEVEN_ZIP" x -so "$SETUP" WebView2Loader.dll > "$WEBVIEW2_TMP/setup-WebView2Loader.dll" 2>/dev/null ||
+    fail "Could not inspect WebView2Loader.dll in NSIS Setup"
+  [[ -s "$WEBVIEW2_TMP/setup-WebView2Loader.dll" ]] || fail "WebView2Loader.dll is missing from NSIS Setup"
+  cmp -s "$WEBVIEW2_TMP/WebView2Loader.dll" "$WEBVIEW2_TMP/setup-WebView2Loader.dll" ||
+    fail "NSIS Setup WebView2Loader.dll does not match the official NuGet DLL"
   sha256sum "$SETUP" | sed "s|  artifacts/|  |" > "$SETUP.sha256"
+  (cd artifacts && sha256sum -c "$(basename "$SETUP.sha256")" >/dev/null) || fail "Setup SHA-256 verification failed"
+  PORTABLE_SHA256="$(sha256sum "$ZIP" | awk '{print $1}')"
+  [[ "$PORTABLE_SHA256" =~ ^[0-9a-f]{64}$ ]] || fail "Portable ZIP SHA-256 calculation failed"
   ls -lh "$EXE" "$STAGE/WebView2Loader.dll" "$ZIP" "$SETUP" "$SETUP.sha256"
 
   echo

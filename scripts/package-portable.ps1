@@ -18,6 +18,9 @@ New-Item -ItemType Directory -Force -Path $out | Out-Null
 $version = (Select-String -Path (Join-Path $root 'Cargo.toml') -Pattern '^version\s*=\s*"([^"]+)"').Matches[0].Groups[1].Value
 $stage = Join-Path $out "M4Dash-Portable-v$version-x64"
 New-Item -ItemType Directory -Force -Path $stage | Out-Null
+$webView2Loader = Join-Path $stage 'WebView2Loader.dll'
+& (Join-Path $PSScriptRoot 'download-webview2-loader.ps1') -Destination $webView2Loader
+if (!(Test-Path -LiteralPath $webView2Loader) -or (Get-Item -LiteralPath $webView2Loader).Length -le 0) { throw 'Official x64 WebView2Loader.dll was not staged.' }
 Copy-Item -LiteralPath $exe -Destination $stage
 Copy-Item -LiteralPath $icon -Destination $stage
 Copy-Item -LiteralPath $readme -Destination $stage
@@ -29,4 +32,16 @@ Copy-Item -LiteralPath $frontendDist -Destination (Join-Path $stage 'assets\dist
 $zip = Join-Path $out "M4Dash-Portable-v$version-x64.zip"
 if (Test-Path $zip) { Remove-Item $zip -Force }
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+try {
+  $entry = $archive.GetEntry('WebView2Loader.dll')
+  if (!$entry -or $entry.Length -ne (Get-Item -LiteralPath $webView2Loader).Length) { throw 'Portable ZIP is missing the staged WebView2Loader.dll.' }
+  $entryStream = $entry.Open()
+  $sha256 = [System.Security.Cryptography.SHA256]::Create()
+  try { $entryHash = [BitConverter]::ToString($sha256.ComputeHash($entryStream)).Replace('-', '').ToLowerInvariant() }
+  finally { $entryStream.Dispose(); $sha256.Dispose() }
+  $sourceHash = (Get-FileHash -LiteralPath $webView2Loader -Algorithm SHA256).Hash.ToLowerInvariant()
+  if ($entryHash -ne $sourceHash) { throw 'Portable ZIP WebView2Loader.dll differs from the validated source DLL.' }
+} finally { $archive.Dispose() }
 Get-FileHash -Algorithm SHA256 $zip
