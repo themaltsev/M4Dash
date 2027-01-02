@@ -37,7 +37,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
   done
 
   [[ "$(git branch --show-current)" == "$BRANCH" ]] || fail "Switch to $BRANCH"
-  bump_version()
+  bump_version
   TARGET="x86_64-pc-windows-gnu"
   export CARGO_TARGET_X86_64_PC_WINDOWS_GNU_LINKER=x86_64-w64-mingw32-gcc
   export CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc
